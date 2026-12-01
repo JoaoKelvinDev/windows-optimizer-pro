@@ -1,3 +1,41 @@
+// ------------------------------------------------------------ métricas em tempo real (2A)
+
+export interface MetricsSample {
+  t: number;
+  ts: string;
+  cpu: { percent: number | null; per_core: number[] };
+  memory: { percent: number; total_bytes: number; used_bytes: number; available_bytes: number };
+  disk: { active_percent: number | null; read_bps: number | null; write_bps: number | null };
+  processes: number;
+  uptime_seconds: number;
+  volumes: { mountpoint: string; total_bytes: number; free_bytes: number; percent_used: number }[];
+  /** métrica → motivo de estar indisponível */
+  unavailable: Record<string, string>;
+  sources: Record<string, string>;
+}
+
+export interface HistoryPoint {
+  t: number;
+  cpu: number | null;
+  ram: number | null;
+  disk: number | null;
+}
+
+export interface Alert {
+  id: string;
+  severity: "warning" | "critical";
+  title: string;
+  message: string;
+  evidence: Record<string, unknown>;
+  note: string;
+}
+
+export interface AppSettings {
+  "dashboard.refresh_seconds": number;
+}
+
+// ------------------------------------------------------------ inventário (1B)
+
 /** Campo coletado pelo motor: valor com fonte, ou null com motivo (nunca inventado). */
 export interface Field<T = unknown> {
   value: T | null;

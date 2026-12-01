@@ -1,307 +1,268 @@
 import {
-  BatteryMedium,
-  CircuitBoard,
+  Activity,
+  CircleAlert,
   Cpu,
   HardDrive,
-  Info,
-  LoaderCircle,
   MemoryStick,
-  Monitor,
-  RefreshCw,
-  Thermometer,
+  Pause,
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { FieldValue, Row } from "../components/FieldValue";
-import { formatBytes, formatDateTime, formatDuration, formatPercent } from "../lib/format";
-import { call, EngineError } from "../lib/rpc";
-import type { SystemInfo, Volume } from "../lib/types";
+import { useState } from "react";
+import { LineChart } from "../components/LineChart";
+import { SystemInventory, UsageBar } from "../components/SystemInventory";
+import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
+import type { Alert, HistoryPoint } from "../lib/types";
+import { REFRESH_OPTIONS, useLiveMetrics } from "../lib/useLiveMetrics";
 
-type State =
-  | { kind: "loading" }
-  | { kind: "error"; message: string }
-  | { kind: "ready"; info: SystemInfo; refreshing: boolean };
+const RANGES = [
+  { label: "1 min", seconds: 60 },
+  { label: "5 min", seconds: 300 },
+  { label: "15 min", seconds: 900 },
+  { label: "30 min", seconds: 1800 },
+];
+
+/** Indicadores da spec 2.1 que dependem de módulos ainda não implementados. */
+const PENDING = [
+  { label: "Saúde geral do sistema", phase: "Fase 3 (3D)", note: "com metodologia documentada" },
+  { label: "Aplicativos instalados", phase: "Fase 2 (2C)" },
+  { label: "Programas na inicialização", phase: "Fase 2 (2D)" },
+  { label: "Arquivos temporários", phase: "Fase 3 (3B)" },
+  { label: "Espaço potencialmente recuperável", phase: "Fase 3 (3B)", note: "sempre como estimativa" },
+  { label: "Recomendações pendentes", phase: "Fase 3" },
+  { label: "Última análise completa", phase: "Fase 3" },
+];
 
 export function Dashboard() {
-  const [state, setState] = useState<State>({ kind: "loading" });
-
-  const load = useCallback(async () => {
-    setState((s) => (s.kind === "ready" ? { ...s, refreshing: true } : { kind: "loading" }));
-    try {
-      const info = await call<SystemInfo>("system.info");
-      setState({ kind: "ready", info, refreshing: false });
-    } catch (e) {
-      const message = e instanceof EngineError ? e.message : "Falha inesperada ao consultar o motor.";
-      setState({ kind: "error", message });
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+  const live = useLiveMetrics();
+  const [range, setRange] = useState(300);
+  const s = live.latest;
+  const now = s?.t ?? Date.now() / 1000;
+  const series = (key: keyof Omit<HistoryPoint, "t">) => live.points.map((p) => ({ t: p.t, v: p[key] }));
 
   return (
-    <div className="mx-auto max-w-6xl px-8 py-8">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <div className="mx-auto max-w-6xl space-y-8 px-8 py-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Dashboard</h1>
-          <p className="mt-1 text-sm text-muted">
-            {state.kind === "ready"
-              ? `Informações coletadas em ${formatDateTime(state.info.collected_at)} (${state.info.duration_ms} ms) — somente leitura.`
-              : "Informações deste computador — somente leitura."}
+          <p className="mt-1 flex items-center gap-2 text-sm text-muted">
+            {live.paused ? (
+              <>
+                <Pause size={14} /> Atualização pausada enquanto a janela está minimizada.
+              </>
+            ) : (
+              <>
+                {/* indicador fixo: animação contínua redesenharia a tela o tempo todo */}
+                <span className="inline-flex size-2 rounded-full bg-ok" aria-hidden />
+
+                {s ? `Ao vivo · última leitura ${formatDateTime(s.ts)}` : "Iniciando leituras…"}
+              </>
+            )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load()}
-          disabled={state.kind === "loading" || (state.kind === "ready" && state.refreshing)}
-          className="inline-flex items-center gap-2 rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
-        >
-          <RefreshCw size={14} className={state.kind === "ready" && state.refreshing ? "animate-spin" : ""} />
-          Atualizar informações
-        </button>
+        <label className="flex items-center gap-2 text-[13px] text-muted">
+          Atualizar a cada
+          <select
+            value={live.refreshSeconds}
+            onChange={(e) => void live.setRefreshSeconds(Number(e.target.value))}
+            className="rounded-md border border-line bg-panel-2 px-2 py-1 text-fg"
+          >
+            {REFRESH_OPTIONS.map((o) => (
+              <option key={o} value={o}>
+                {o} s
+              </option>
+            ))}
+          </select>
+        </label>
       </header>
 
-      <div className="mb-6 flex items-start gap-2.5 rounded-lg border border-accent/25 bg-accent/5 px-4 py-3 text-[13px] text-muted">
-        <Info size={16} className="mt-0.5 shrink-0 text-accent" />
-        <span>
-          Indicadores em tempo real (CPU, RAM, disco), índice de saúde e recomendações chegam na Fase 2.
-          Por enquanto, este painel mostra o inventário do computador.
-        </span>
-      </div>
-
-      {state.kind === "loading" && (
-        <div className="flex items-center gap-2 py-16 text-muted" role="status">
-          <LoaderCircle size={18} className="animate-spin" /> Coletando informações do sistema…
+      {live.error && (
+        <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
+          <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
+          <span>
+            <span className="font-medium text-bad">Leituras em tempo real indisponíveis.</span>{" "}
+            <span className="text-muted">{live.error} Nova tentativa a cada {live.refreshSeconds} s.</span>
+          </span>
         </div>
       )}
 
-      {state.kind === "error" && (
-        <div role="alert" className="rounded-xl border border-bad/40 bg-bad/5 p-5">
-          <div className="mb-1 flex items-center gap-2 font-medium text-bad">
-            <TriangleAlert size={16} /> Não foi possível obter as informações
-          </div>
-          <p className="mb-4 text-sm text-muted">{state.message}</p>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="rounded-md border border-line bg-panel-2 px-3 py-1.5 text-[13px] hover:border-accent/60"
-          >
-            Tentar novamente
-          </button>
-        </div>
-      )}
+      {live.alerts.length > 0 && <Alerts alerts={live.alerts} />}
 
-      {state.kind === "ready" && <SystemCards info={state.info} />}
-    </div>
-  );
-}
+      <section aria-label="Uso atual" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile
+          icon={Cpu}
+          label="CPU"
+          value={s?.cpu.percent ?? null}
+          reason={s?.unavailable.cpu}
+          sub={s ? `${s.cpu.per_core.length} processadores lógicos` : undefined}
+          source={s?.sources.cpu}
+        />
+        <StatTile
+          icon={MemoryStick}
+          label="Memória RAM"
+          value={s?.memory.percent ?? null}
+          sub={s ? `${formatBytes(s.memory.available_bytes)} disponíveis de ${formatBytes(s.memory.total_bytes)}` : undefined}
+          source={s?.sources.memory}
+        />
+        <StatTile
+          icon={HardDrive}
+          label="Disco (tempo ativo)"
+          value={s?.disk.active_percent ?? null}
+          reason={s?.unavailable.disk_active}
+          sub={s && s.disk.read_bps !== null && s.disk.write_bps !== null
+            ? `Leitura ${formatBytes(s.disk.read_bps)}/s · Escrita ${formatBytes(s.disk.write_bps)}/s`
+            : undefined}
+          source={s?.sources.disk_active}
+        />
+        <StatTile
+          icon={Activity}
+          label="Processos ativos"
+          value={s?.processes ?? null}
+          isCount
+          sub="Detalhes no módulo Processos (Fase 2B)"
+          source={s?.sources.processes}
+        />
+      </section>
 
-function Card({ icon: Icon, title, children, wide }: { icon: LucideIcon; title: string; children: ReactNode; wide?: boolean }) {
-  return (
-    <section className={`rounded-xl border border-line bg-panel p-5 ${wide ? "lg:col-span-2" : ""}`}>
-      <h2 className="mb-3 flex items-center gap-2 text-[13px] font-semibold tracking-wide text-muted uppercase">
-        <Icon size={15} className="text-accent" />
-        {title}
-      </h2>
-      {children}
-    </section>
-  );
-}
-
-function UsageBar({ percent }: { percent: number }) {
-  const tone = percent >= 90 ? "bg-bad" : percent >= 75 ? "bg-warn" : "bg-ok";
-  return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-line" aria-hidden>
-      <div className={`h-full ${tone}`} style={{ width: `${Math.min(100, Math.max(0, percent))}%` }} />
-    </div>
-  );
-}
-
-function Unavailable({ reason }: { reason?: string }) {
-  return <FieldValue field={{ value: null, reason }} />;
-}
-
-function SystemCards({ info }: { info: SystemInfo }) {
-  const { os, cpu, board, memory } = info;
-  const mhz = (v: number) => `${(v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 2 })} GHz`;
-
-  return (
-    <div className="grid gap-4 lg:grid-cols-2">
-      {info.errors.length > 0 && (
-        <div role="alert" className="rounded-lg border border-warn/40 bg-warn/5 px-4 py-3 text-[13px] text-warn lg:col-span-2">
-          Coleta parcial: {info.errors.map((e) => e.section).join(", ")} falharam. Detalhes no log local.
-        </div>
-      )}
-
-      <Card icon={Monitor} title="Windows">
-        <dl>
-          <Row label="Sistema"><FieldValue field={os.name} /></Row>
-          <Row label="Versão"><FieldValue field={os.display_version} /></Row>
-          <Row label="Compilação"><FieldValue field={os.build} /></Row>
-          <Row label="Edição"><FieldValue field={os.edition} /></Row>
-          <Row label="Arquitetura"><FieldValue field={os.architecture} /></Row>
-          <Row label="Ligado há"><FieldValue field={os.uptime_seconds} format={formatDuration} /></Row>
-        </dl>
-      </Card>
-
-      <Card icon={Cpu} title="Processador">
-        <dl>
-          <Row label="Modelo"><FieldValue field={cpu.model} /></Row>
-          <Row label="Fabricante"><FieldValue field={cpu.manufacturer} /></Row>
-          <Row label="Núcleos / threads">
-            <FieldValue field={cpu.cores} /> / <FieldValue field={cpu.threads} />
-          </Row>
-          <Row label="Clock base"><FieldValue field={cpu.max_clock_mhz} format={mhz} /></Row>
-        </dl>
-      </Card>
-
-      <Card icon={MemoryStick} title="Memória RAM">
-        <dl>
-          <Row label="Total"><FieldValue field={memory.total_bytes} format={formatBytes} /></Row>
-          <Row label="Disponível agora"><FieldValue field={memory.available_bytes} format={formatBytes} /></Row>
-          <Row label="Em uso agora"><FieldValue field={memory.percent_used} format={formatPercent} /></Row>
-        </dl>
-        <h3 className="mt-3 mb-1 text-[12px] text-faint">Módulos</h3>
-        {memory.modules.value === null ? (
-          <Unavailable reason={memory.modules.reason} />
-        ) : (
-          <ul className="space-y-1.5 text-[13px]">
-            {memory.modules.value.map((m, i) => (
-              <li key={i} className="rounded-md bg-panel-2 px-3 py-2">
-                <div className="flex flex-wrap gap-x-2">
-                  <FieldValue field={m.capacity_bytes} format={formatBytes} />
-                  <FieldValue field={m.type} />
-                  <FieldValue field={m.speed_mhz} format={(v) => `${v} MT/s`} />
-                </div>
-                <div className="text-[12px] text-muted">
-                  <FieldValue field={m.slot} /> · <FieldValue field={m.manufacturer} /> · <FieldValue field={m.part_number} />
-                </div>
-              </li>
+      <section aria-labelledby="charts-title" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="charts-title" className="font-display text-lg font-semibold">Uso ao longo da sessão</h2>
+          <div role="group" aria-label="Período exibido" className="flex rounded-md border border-line bg-panel p-0.5">
+            {RANGES.map((r) => (
+              <button
+                key={r.seconds}
+                type="button"
+                aria-pressed={range === r.seconds}
+                onClick={() => setRange(r.seconds)}
+                className={`rounded px-2.5 py-1 text-[12px] ${range === r.seconds ? "bg-panel-2 text-fg" : "text-muted hover:text-fg"}`}
+              >
+                {r.label}
+              </button>
             ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card icon={CircuitBoard} title="Equipamento">
-        <dl>
-          <Row label="Fabricante"><FieldValue field={board.system_manufacturer} /></Row>
-          <Row label="Modelo"><FieldValue field={board.system_model} /></Row>
-          <Row label="Tipo"><FieldValue field={board.form_factor} /></Row>
-          <Row label="Placa-mãe">
-            <FieldValue field={board.board_manufacturer} /> <FieldValue field={board.board_model} />
-          </Row>
-          <Row label="BIOS">
-            <FieldValue field={board.bios_manufacturer} /> <FieldValue field={board.bios_version} />
-          </Row>
-        </dl>
-      </Card>
-
-      <Card icon={HardDrive} title="Armazenamento" wide>
-        <div className="grid gap-5 md:grid-cols-2">
-          <div>
-            <h3 className="mb-1 text-[12px] text-faint">Unidades</h3>
-            {info.volumes.value === null ? (
-              <Unavailable reason={info.volumes.reason} />
-            ) : (
-              <ul className="space-y-3">
-                {info.volumes.value.map((v, i) => (
-                  <VolumeRow key={i} v={v} />
-                ))}
-              </ul>
-            )}
-          </div>
-          <div>
-            <h3 className="mb-1 text-[12px] text-faint">Discos físicos</h3>
-            {info.physical_disks.value === null ? (
-              <Unavailable reason={info.physical_disks.reason} />
-            ) : (
-              <ul className="space-y-1.5 text-[13px]">
-                {info.physical_disks.value.map((d, i) => (
-                  <li key={i} className="rounded-md bg-panel-2 px-3 py-2">
-                    <FieldValue field={d.model} />
-                    <div className="text-[12px] text-muted">
-                      <FieldValue field={d.type} /> · <FieldValue field={d.bus} /> ·{" "}
-                      <FieldValue field={d.size_bytes} format={formatBytes} />
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
         </div>
-      </Card>
+        <div className="grid gap-4 lg:grid-cols-3">
+          {([["CPU", "cpu"], ["Memória RAM", "ram"], ["Disco (tempo ativo)", "disk"]] as const).map(([title, key]) => (
+            <figure key={key} className="rounded-xl border border-line bg-panel p-4">
+              <figcaption className="mb-2 text-[13px] font-medium text-muted">{title}</figcaption>
+              <LineChart title={title} points={series(key)} windowSeconds={range} now={now} />
+            </figure>
+          ))}
+        </div>
+        <p className="text-[12px] text-faint">
+          Histórico mantido apenas durante esta sessão (até 30 min). Passe o mouse sobre um gráfico para ver cada leitura.
+        </p>
+      </section>
 
-      <Card icon={Monitor} title="Vídeo">
-        {info.gpus.value === null ? (
-          <Unavailable reason={info.gpus.reason} />
-        ) : (
-          <ul className="space-y-1.5 text-[13px]">
-            {info.gpus.value.map((g, i) => (
-              <li key={i} className="rounded-md bg-panel-2 px-3 py-2">
-                <FieldValue field={g.name} />
-                <dl className="mt-1">
-                  <Row label="Memória dedicada"><FieldValue field={g.dedicated_memory_bytes} format={formatBytes} /></Row>
-                  <Row label="Driver"><FieldValue field={g.driver_version} /></Row>
-                </dl>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
-
-      <Card icon={BatteryMedium} title="Energia e sensores">
-        <dl>
-          {info.battery.value === null ? (
-            <Row label="Bateria"><Unavailable reason={info.battery.reason} /></Row>
-          ) : (
-            <>
-              <Row label="Bateria"><FieldValue field={info.battery.value.percent} format={formatPercent} /></Row>
-              <Row label="Na tomada">
-                <FieldValue field={info.battery.value.plugged_in} format={(v) => (v ? "Sim" : "Não")} />
-              </Row>
-              <Row label="Tempo restante">
-                <FieldValue field={info.battery.value.seconds_left} format={formatDuration} />
-              </Row>
-            </>
-          )}
-          <Row label="Temperatura">
-            {info.temperatures.value === null ? (
-              <span className="inline-flex gap-1.5">
-                <Thermometer size={14} className="mt-0.5 shrink-0 text-faint" />
-                <Unavailable reason={info.temperatures.reason} />
-              </span>
-            ) : (
-              info.temperatures.value.map((t, i) => (
-                <div key={i}>
-                  <FieldValue field={t.celsius} format={(c) => `${c.toLocaleString("pt-BR")} °C`} />
+      {s && s.volumes.length > 0 && (
+        <section aria-labelledby="space-title">
+          <h2 id="space-title" className="mb-3 font-display text-lg font-semibold">Espaço livre</h2>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {s.volumes.map((v) => (
+              <div key={v.mountpoint} className="rounded-xl border border-line bg-panel p-4" title={`Fonte: ${s.sources.volumes}`}>
+                <div className="mb-2 flex items-baseline justify-between">
+                  <span className="font-medium">{v.mountpoint}</span>
+                  <span className="text-[12px] text-muted">{formatPercent(v.percent_used)} usado</span>
                 </div>
-              ))
-            )}
-          </Row>
-        </dl>
-      </Card>
+                <UsageBar percent={v.percent_used} />
+                <div className="mt-2 text-[12px] text-muted">
+                  {formatBytes(v.free_bytes)} livres de {formatBytes(v.total_bytes)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section aria-labelledby="pending-title">
+        <h2 id="pending-title" className="mb-1 font-display text-lg font-semibold">Indicadores que dependem da análise</h2>
+        <p className="mb-3 text-[13px] text-muted">
+          Ainda não calculados: dependem de módulos das próximas fases. Nenhum valor é estimado sem dados.
+        </p>
+        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {PENDING.map((p) => (
+            <li key={p.label} className="rounded-lg border border-dashed border-line px-4 py-3">
+              <div className="text-[13px] text-fg">{p.label}</div>
+              <div className="mt-0.5 text-[12px] text-faint">
+                {p.phase}
+                {p.note ? ` · ${p.note}` : ""}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <SystemInventory />
     </div>
   );
 }
 
-function VolumeRow({ v }: { v: Volume }) {
-  const pct = v.percent_used.value;
+function level(v: number): { tone: string; label: string } | null {
+  if (v >= 90) return { tone: "text-bad", label: "Muito alto" };
+  if (v >= 75) return { tone: "text-warn", label: "Alto" };
+  return null;
+}
+
+interface TileProps {
+  icon: LucideIcon;
+  label: string;
+  value: number | null;
+  sub?: string;
+  reason?: string;
+  source?: string;
+  isCount?: boolean;
+}
+
+function StatTile({ icon: Icon, label, value, sub, reason, source, isCount }: TileProps) {
+  const lvl = value !== null && !isCount ? level(value) : null;
   return (
-    <li className="text-[13px]">
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="font-medium">
-          <FieldValue field={v.mountpoint} /> <span className="text-[12px] text-faint"><FieldValue field={v.filesystem} /></span>
+    <div className="rounded-xl border border-line bg-panel p-4" title={source ? `Fonte: ${source}` : undefined}>
+      <div className="mb-2 flex items-center justify-between text-[13px] text-muted">
+        <span className="flex items-center gap-2">
+          <Icon size={15} className="text-accent" /> {label}
         </span>
-        {pct !== null && (
-          <span className="text-[12px] text-muted">
-            <FieldValue field={v.free_bytes} format={formatBytes} /> livres de{" "}
-            <FieldValue field={v.total_bytes} format={formatBytes} />
+        {lvl && (
+          <span className={`flex items-center gap-1 text-[12px] font-medium ${lvl.tone}`}>
+            <CircleAlert size={13} /> {lvl.label}
           </span>
         )}
       </div>
-      {pct !== null ? <UsageBar percent={pct} /> : <Unavailable reason={v.percent_used.reason} />}
-    </li>
+      {value === null ? (
+        <div>
+          <div className="font-display text-2xl text-faint">—</div>
+          <div className="mt-1 text-[12px] text-faint">{reason ?? "Aguardando leitura…"}</div>
+        </div>
+      ) : (
+        <>
+          <div className="font-display text-3xl font-semibold tabular-nums">
+            {isCount ? value.toLocaleString("pt-BR") : formatPercent(value)}
+          </div>
+          {sub && <div className="mt-1 text-[12px] text-muted">{sub}</div>}
+        </>
+      )}
+    </div>
+  );
+}
+
+function Alerts({ alerts }: { alerts: Alert[] }) {
+  return (
+    <section aria-label="Alertas" className="space-y-2">
+      {alerts.map((a) => {
+        const critical = a.severity === "critical";
+        return (
+          <div
+            key={a.id}
+            role="status"
+            className={`rounded-lg border px-4 py-3 text-[13px] ${critical ? "border-bad/40 bg-bad/5" : "border-warn/40 bg-warn/5"}`}
+          >
+            <div className={`flex items-center gap-2 font-medium ${critical ? "text-bad" : "text-warn"}`}>
+              <TriangleAlert size={15} /> {critical ? "Crítico" : "Atenção"}: {a.title}
+            </div>
+            <p className="mt-1 text-fg">{a.message}</p>
+            <p className="mt-1 text-[12px] text-muted">{a.note}</p>
+          </div>
+        );
+      })}
+    </section>
   );
 }

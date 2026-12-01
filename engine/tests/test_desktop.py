@@ -55,6 +55,12 @@ def test_ui_index_points_to_single_file_build():
     assert "<script" in html and "assets/" not in html
 
 
+def test_visibility_script_only_accepts_known_states():
+    assert "'hidden'" in app.visibility_script("hidden")
+    with pytest.raises(ValueError):
+        app.visibility_script("');alert(1);//")
+
+
 # ------------------------------------------------------------------ janela real
 
 @pytest.mark.gui
@@ -73,4 +79,6 @@ def test_real_window(tmp_path: Path):
     assert result["navCount"] == 13
     assert result["h1"] == "Dashboard"
     assert result["hasCpuCard"] and not result["hasError"], result["text"]
+    assert result["liveText"], result["text"]                 # leituras em tempo real chegando
+    assert result["chartLines"] >= 2, result                  # gráficos de CPU e RAM desenhados
     assert proc.returncode == 0, proc.stderr

@@ -38,7 +38,7 @@ def create_window(*, dev: bool = False) -> Any:
 
     url = DEV_URL if dev else ui_index().as_uri()
     log.info("Abrindo janela (%s)", "dev" if dev else "produção")
-    return webview.create_window(
+    window = webview.create_window(
         TITLE,
         url=url,
         js_api=Bridge(),
@@ -48,6 +48,31 @@ def create_window(*, dev: bool = False) -> Any:
         background_color="#0B0D12",
         text_select=True,
     )
+    _forward_visibility(window)
+    return window
+
+
+def visibility_script(state: str) -> str:
+    if state not in ("hidden", "visible"):
+        raise ValueError(state)
+    return f"window.dispatchEvent(new CustomEvent('wop:visibility', {{ detail: '{state}' }}))"
+
+
+def _forward_visibility(window: Any) -> None:
+    """Avisa a página quando a janela é minimizada/restaurada, para pausar a coleta
+    em tempo real (o WebView2 nem sempre altera document.visibilityState)."""
+
+    def send(state: str) -> None:
+        log.info("Janela %s: coleta em tempo real %s", "minimizada" if state == "hidden" else "restaurada",
+                 "pausada" if state == "hidden" else "retomada")
+        try:
+            window.evaluate_js(visibility_script(state))
+        except Exception as exc:  # janela fechando: nada a fazer
+            log.debug("Falha ao avisar visibilidade: %s", exc)
+
+    window.events.minimized += lambda: send("hidden")
+    window.events.restored += lambda: send("visible")
+    window.events.maximized += lambda: send("visible")
 
 
 def run(*, dev: bool = False, debug: bool = False,

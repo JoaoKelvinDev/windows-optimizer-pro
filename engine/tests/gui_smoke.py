@@ -24,7 +24,11 @@ PROBE = r"""
   const bad = await api.call("os.system", { cmd: "dir" });
   const badParams = await api.call("system.ping", { echo: 1 });
   for (let i = 0; i < 150 && !document.body.textContent.includes("Processador"); i++) await wait(100);
+  // espera ao menos 2 leituras ao vivo (intervalo padrão de 2 s) para haver uma linha no gráfico
+  for (let i = 0; i < 100 && document.querySelectorAll('figure path[fill="none"]').length < 2; i++) await wait(100);
   return JSON.stringify({
+    liveText: document.body.textContent.includes("Ao vivo"),
+    chartLines: document.querySelectorAll('figure path[fill="none"]').length,
     keys,
     title: document.title,
     h1: document.querySelector("h1") && document.querySelector("h1").textContent,

@@ -9,9 +9,12 @@ explícita e dupla confirmação.
 
 ## Estado atual
 
-Fase 1 (Fundação) concluída: motor, banco local, logs, inventário de hardware/Windows e janela
-com o dashboard de informações do sistema. Os demais módulos aparecem na barra lateral com a
-fase em que serão implementados — **sem dados simulados nem botões fictícios**.
+- **Fase 1 (Fundação)** concluída: motor, banco local, logs, inventário de hardware/Windows e janela.
+- **Etapa 2A** concluída: dashboard em tempo real (CPU, RAM, disco, processos, espaço livre),
+  gráficos da sessão, alertas com evidências e intervalo de atualização configurável.
+
+Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
+**sem dados simulados nem botões fictícios**.
 
 ## Desenvolvimento
 

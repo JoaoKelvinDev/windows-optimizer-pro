@@ -19,6 +19,25 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 | Bateria | `psutil.sensors_battery` | Tempo restante não é estimado enquanto carrega | "Não estimado pelo Windows" |
 | Temperaturas | WMI `MSAcpi_ThermalZoneTemperature` | Exige administrador; muitos firmwares não expõem ou retornam valores fixos | Só exibe leituras entre 5 °C e 110 °C; caso contrário "não disponível" |
 
+## Dashboard em tempo real (`metrics.sample`, Etapa 2A)
+
+| Métrica | Fonte | Observação |
+|---|---|---|
+| CPU | Variação de `psutil.cpu_times` entre leituras | Média de todos os processadores lógicos. Pode diferir alguns pontos do Gerenciador de Tarefas, que usa "% Utilidade do processador" (considera turbo/frequência). |
+| RAM | `psutil.virtual_memory` | "Em uso" = total − disponível. |
+| Disco (tempo ativo) | Contador `\PhysicalDisk(_Total)\% Idle Time` (PDH) | Mesmo princípio do Gerenciador de Tarefas. Se os contadores de desempenho estiverem desativados/corrompidos, aparece "indisponível" com o motivo. |
+| Leitura/escrita | `psutil.disk_io_counters` | Soma de todos os discos. |
+
+- Histórico mantido **só em memória durante a sessão** (30 min). A persistência e a comparação
+  entre sessões ficam para a Fase 5.
+- Alertas exigem consumo **sustentado** (CPU/disco ≥ 90% por 30 s; RAM ≥ 90% por 60 s) e mostram
+  as evidências; espaço livre gera alerta abaixo de 10% ou de 5 GB. Picos isolados não geram alerta.
+- A coleta pausa quando a janela é minimizada. Medição nesta máquina (12 processadores lógicos,
+  intervalo de 2 s): ~0,2% da CPU total com a janela aberta, ~0,01% minimizada; ~500 MB de RAM
+  somando o processo Python e os processos do WebView2.
+- Detalhe técnico: `psutil.cpu_percent(interval=None)` guarda estado por thread (psutil 7) e
+  retornava 0 nas chamadas da interface; por isso a CPU é calculada pelo próprio amostrador.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

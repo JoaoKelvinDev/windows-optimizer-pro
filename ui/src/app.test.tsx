@@ -44,19 +44,21 @@ describe("FieldValue", () => {
 });
 
 describe("dashboard", () => {
-  it("só consulta o motor com system.info (leitura) ao abrir", async () => {
+  it("ao abrir, só chama métodos de leitura (nenhuma gravação)", async () => {
     const api = { call: vi.fn(() => new Promise(() => {})) };
     setBridge(api.call);
     render(<App />);
-    await vi.waitFor(() => expect(api.call).toHaveBeenCalled());
-    const methods = api.call.mock.calls.map((c: unknown[]) => c[0]);
-    expect(new Set(methods)).toEqual(new Set(["system.info"]));
+    await vi.waitFor(() => expect(api.call.mock.calls.length).toBeGreaterThanOrEqual(3));
+    const methods = new Set(api.call.mock.calls.map((c: unknown[]) => c[0]));
+    const READ_ONLY = new Set(["system.info", "settings.get_all", "metrics.history", "metrics.sample"]);
+    for (const m of methods) expect(READ_ONLY).toContain(m);
   });
 
   it("exibe erro do motor em vez de dados", async () => {
     setBridge(vi.fn().mockResolvedValue({ ok: false, error: { code: -32603, message: "Erro interno do motor." } }));
     render(<App />);
-    expect(await screen.findByRole("alert")).toHaveTextContent("Erro interno do motor.");
+    const alerts = await screen.findAllByRole("alert");
+    expect(alerts.some((a) => a.textContent?.includes("Erro interno do motor."))).toBe(true);
   });
 });
 
