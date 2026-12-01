@@ -1,0 +1,76 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from wop_engine.core import errors
+from wop_engine.desktop import app
+from wop_engine.desktop.bridge import Bridge
+
+
+# ------------------------------------------------------------------ ponte (sem janela)
+
+def public_members(obj) -> list[str]:
+    return sorted(n for n in dir(obj) if not n.startswith("_"))
+
+
+def test_bridge_exposes_only_call():
+    """O pywebview expõe todo membro público: só `call` pode existir."""
+    assert public_members(Bridge()) == ["call"]
+
+
+def test_bridge_ok():
+    assert Bridge().call("system.ping", {"echo": "x"}) == {"ok": True, "result": {"pong": True, "echo": "x"}}
+
+
+def test_bridge_params_default_to_empty():
+    assert Bridge().call("system.ping")["ok"] is True
+
+
+@pytest.mark.parametrize(
+    "method,params,code",
+    [
+        ("os.system", {"cmd": "dir"}, errors.METHOD_NOT_FOUND),
+        ("system.ping", {"echo": 1}, errors.INVALID_PARAMS),
+        ("system.ping", ["x"], errors.INVALID_PARAMS),
+        (None, None, errors.INVALID_REQUEST),
+        (123, None, errors.INVALID_REQUEST),
+    ],
+)
+def test_bridge_rejections(method, params, code):
+    resp = Bridge().call(method, params)
+    assert resp["ok"] is False and resp["error"]["code"] == code
+
+
+def test_ui_index_points_to_single_file_build():
+    index = app.ui_index()
+    html = index.read_text(encoding="utf-8")
+    assert index.name == "index.html"
+    # build em arquivo único: nenhum script/CSS externo nem URL remota
+    assert 'src="http' not in html and 'href="http' not in html
+    assert "<script" in html and "assets/" not in html
+
+
+# ------------------------------------------------------------------ janela real
+
+@pytest.mark.gui
+def test_real_window(tmp_path: Path):
+    out = tmp_path / "gui.json"
+    proc = subprocess.run(
+        [sys.executable, str(Path(__file__).with_name("gui_smoke.py")), str(out)],
+        capture_output=True, text=True, timeout=120,
+    )
+    assert out.exists(), f"sem resultado; stderr:\n{proc.stderr}"
+    result = json.loads(out.read_text(encoding="utf-8"))
+    assert "fatal" not in result, result
+    assert result["keys"] == ["call"]                         # a página só enxerga `call`
+    assert result["badCode"] == errors.METHOD_NOT_FOUND        # método não registrado é recusado
+    assert result["badParamsCode"] == errors.INVALID_PARAMS
+    assert result["navCount"] == 13
+    assert result["h1"] == "Dashboard"
+    assert result["hasCpuCard"] and not result["hasError"], result["text"]
+    assert proc.returncode == 0, proc.stderr

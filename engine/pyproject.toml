@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wop-engine"
+version = "0.1.0"
+description = "Windows Optimizer Pro — motor de diagnóstico e operações controladas"
+requires-python = ">=3.12"
+dependencies = [
+    "psutil>=6.0",
+    "pywin32>=308; sys_platform == 'win32'",
+    "pywebview>=6.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+include = ["wop_engine*"]
+
+[tool.setuptools.package-data]
+"wop_engine.core" = ["migrations/*.sql"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Testes que abrem a janela real ficam fora da execução padrão: rode com `pytest -m gui`.
+addopts = "-m 'not gui'"
+markers = ["gui: abre a janela real do aplicativo (WebView2)"]

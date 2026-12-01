@@ -1,0 +1,68 @@
+"""Teste de fumaça da janela real (executado em subprocesso por test_desktop.py).
+
+Abre o aplicativo de produção (ui/dist), espera o dashboard renderizar com dados reais
+do motor, inspeciona a ponte pelo lado JavaScript, grava o resultado em JSON e fecha.
+Uso: python gui_smoke.py <arquivo_saida.json>
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+import time
+
+from wop_engine.core.logging_setup import setup_logging
+from wop_engine.desktop import app
+
+PROBE = r"""
+(async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  for (let i = 0; i < 100 && !(window.pywebview && window.pywebview.api); i++) await wait(100);
+  const api = window.pywebview.api;
+  const keys = Object.keys(api).filter((k) => typeof api[k] === "function").sort();
+  const bad = await api.call("os.system", { cmd: "dir" });
+  const badParams = await api.call("system.ping", { echo: 1 });
+  for (let i = 0; i < 150 && !document.body.textContent.includes("Processador"); i++) await wait(100);
+  return JSON.stringify({
+    keys,
+    title: document.title,
+    h1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    navCount: document.querySelectorAll("nav li").length,
+    hasCpuCard: document.body.textContent.includes("Processador"),
+    hasError: !!document.querySelector('[role="alert"]'),
+    badCode: bad.error && bad.error.code,
+    badParamsCode: badParams.error && badParams.error.code,
+    text: document.body.innerText.slice(0, 4000),
+  });
+})()
+"""
+
+
+def probe(window, out_path: str) -> None:
+    result: dict = {}
+    try:
+        if not window.events.loaded.wait(30):
+            result = {"fatal": "janela não carregou em 30 s"}
+        else:
+            # Para Promises, o pywebview entrega o valor resolvido ao callback.
+            done = threading.Event()
+            box: list = []
+            window.evaluate_js(PROBE, lambda value: (box.append(value), done.set()))
+            if not done.wait(60):
+                result = {"fatal": "a sonda JavaScript não respondeu em 60 s"}
+            else:
+                raw = box[0]
+                result = json.loads(raw) if isinstance(raw, str) else {"fatal": f"retorno inesperado: {raw!r}"}
+    except Exception as exc:  # o teste precisa do motivo, não de um travamento
+        result = {"fatal": f"{type(exc).__name__}: {exc}"}
+    finally:
+        with open(out_path, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, ensure_ascii=False)
+        time.sleep(0.5)
+        window.destroy()
+
+
+if __name__ == "__main__":
+    setup_logging()
+    app.run(on_start=lambda w: probe(w, sys.argv[1]))

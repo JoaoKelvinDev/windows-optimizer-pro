@@ -1,0 +1,47 @@
+# Windows Optimizer Pro
+
+Diagnóstico, limpeza e otimização **segura** do Windows 10/11. Nada é alterado sem seleção
+explícita e dupla confirmação.
+
+- Especificação: [`WINDOWS_OPTIMIZER_PRO_especificacao.md`](WINDOWS_OPTIMIZER_PRO_especificacao.md)
+- Arquitetura e plano de etapas: [`ARCHITECTURE.md`](ARCHITECTURE.md)
+- Limitações conhecidas: [`docs/LIMITACOES.md`](docs/LIMITACOES.md)
+
+## Estado atual
+
+Fase 1 (Fundação) concluída: motor, banco local, logs, inventário de hardware/Windows e janela
+com o dashboard de informações do sistema. Os demais módulos aparecem na barra lateral com a
+fase em que serão implementados — **sem dados simulados nem botões fictícios**.
+
+## Desenvolvimento
+
+Requisitos: Windows 10/11 64 bits, Python 3.12+, Node.js 20+ (o WebView2 já vem no Windows).
+
+```powershell
+# Motor
+cd engine
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[dev]"
+
+# Interface
+cd ..\ui
+npm install
+npm run build          # gera ui/dist/index.html (arquivo único)
+
+# Abrir o aplicativo
+cd ..\engine
+.\.venv\Scripts\python.exe -m wop_engine
+```
+
+Opções: `--dev` (usa `npm run dev` da pasta `ui`, com recarga automática), `--debug` (DevTools),
+`--headless` (JSON-RPC por stdin/stdout, sem janela).
+
+## Testes
+
+```powershell
+cd engine; .\.venv\Scripts\python.exe -m pytest -q                          # motor
+cd engine; .\.venv\Scripts\python.exe -m pytest -q -m gui -o addopts=""     # abre a janela real
+cd ui; npm test                                                               # interface
+```
+
+Dados locais: `%LOCALAPPDATA%\WindowsOptimizerPro` (banco `wop.db` e `logs\`). Nada é enviado para a internet.
