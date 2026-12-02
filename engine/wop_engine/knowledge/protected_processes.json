@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "description": "Processos essenciais do Windows. A classificação exige NOME + CAMINHO esperado + assinatura Microsoft válida (spec 3.2: nunca só pelo nome). Caminhos usam variáveis de ambiente e curingas fnmatch.",
+  "pseudo_processes": {
+    "System Idle Process": {"pid": 0, "role": "Representa o tempo ocioso do processador; não é um programa."},
+    "System": {"pid": 4, "role": "Núcleo do Windows (kernel) e drivers."},
+    "Registry": {"parent_pid": 4, "role": "Armazena o Registro do Windows em memória."},
+    "Memory Compression": {"parent_pid": 4, "role": "Compressão de memória do Windows."},
+    "MemCompression": {"parent_pid": 4, "role": "Compressão de memória do Windows."},
+    "Secure System": {"parent_pid": 4, "role": "Segurança baseada em virtualização (VBS)."}
+  },
+  "critical": {
+    "smss.exe": {"paths": ["%SystemRoot%\\System32\\smss.exe"], "role": "Gerenciador de sessões do Windows."},
+    "csrss.exe": {"paths": ["%SystemRoot%\\System32\\csrss.exe"], "role": "Subsistema cliente/servidor do Windows."},
+    "wininit.exe": {"paths": ["%SystemRoot%\\System32\\wininit.exe"], "role": "Inicialização do Windows."},
+    "winlogon.exe": {"paths": ["%SystemRoot%\\System32\\winlogon.exe"], "role": "Logon e bloqueio de sessão."},
+    "services.exe": {"paths": ["%SystemRoot%\\System32\\services.exe"], "role": "Gerenciador de serviços do Windows."},
+    "lsass.exe": {"paths": ["%SystemRoot%\\System32\\lsass.exe"], "role": "Autenticação e políticas de segurança."},
+    "lsaiso.exe": {"paths": ["%SystemRoot%\\System32\\lsaiso.exe"], "role": "Credential Guard (isolamento de credenciais)."},
+    "svchost.exe": {"paths": ["%SystemRoot%\\System32\\svchost.exe", "%SystemRoot%\\SysWOW64\\svchost.exe"], "role": "Hospeda serviços do Windows."},
+    "fontdrvhost.exe": {"paths": ["%SystemRoot%\\System32\\fontdrvhost.exe"], "role": "Driver de fontes em modo usuário."},
+    "dwm.exe": {"paths": ["%SystemRoot%\\System32\\dwm.exe"], "role": "Gerenciador de janelas da área de trabalho."},
+    "explorer.exe": {"paths": ["%SystemRoot%\\explorer.exe"], "role": "Área de trabalho, barra de tarefas e Explorador de Arquivos."},
+    "MsMpEng.exe": {"paths": ["%ProgramData%\\Microsoft\\Windows Defender\\Platform\\*\\MsMpEng.exe", "%ProgramFiles%\\Windows Defender\\MsMpEng.exe"], "role": "Antivírus Microsoft Defender."},
+    "NisSrv.exe": {"paths": ["%ProgramData%\\Microsoft\\Windows Defender\\Platform\\*\\NisSrv.exe", "%ProgramFiles%\\Windows Defender\\NisSrv.exe"], "role": "Inspeção de rede do Microsoft Defender."},
+    "SecurityHealthService.exe": {"paths": ["%SystemRoot%\\System32\\SecurityHealthService.exe"], "role": "Central de Segurança do Windows."}
+  }
+}

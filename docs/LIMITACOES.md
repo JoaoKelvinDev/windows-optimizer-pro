@@ -38,6 +38,29 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - Detalhe técnico: `psutil.cpu_percent(interval=None)` guarda estado por thread (psutil 7) e
   retornava 0 nas chamadas da interface; por isso a CPU é calculada pelo próprio amostrador.
 
+## Processos (`processes.list`, Etapa 2B)
+
+| Dado | Fonte | Limitação | Comportamento |
+|---|---|---|---|
+| Lista, PID, threads, memória | `NtQuerySystemInformation(SystemProcessInformation)` | — | Uma única chamada para todos os processos (~6 ms) |
+| CPU por processo | Variação do tempo de CPU entre duas leituras | A primeira leitura não tem base de comparação | Aparece "—" até a segunda leitura (3 s depois). Valor em % do total de todos os núcleos |
+| Caminho do executável | `psutil` | Sem administrador, o Windows nega o acesso a processos protegidos (ex.: `csrss.exe`, `MsMpEng.exe` em alguns casos) | Mostra "acesso negado pelo Windows" e classifica como "Protegido", nunca como seguro por nome |
+| Assinatura digital | `Get-AuthenticodeSignature` (PowerShell), em lotes e em segundo plano | Verificar centenas de arquivos leva alguns segundos | Classificação marcada como **provisória** até a verificação terminar; resultado guardado em cache por arquivo (caminho + tamanho + data) |
+| Fabricante / descrição | Recurso de versão do arquivo | Programas podem informar qualquer texto | Só é usado como evidência complementar, nunca para declarar o processo seguro |
+| Serviços hospedados | Gerenciador de serviços (`psutil.win_service_iter`) | — | Lista os serviços de cada `svchost.exe` |
+
+- **Classificação**: um processo só é considerado essencial do Windows com nome **+ local esperado +
+  assinatura da Microsoft**. Nome de processo essencial fora do local esperado é marcado como
+  "merece atenção". Isso não é prova de algo malicioso, e nome desconhecido também não é.
+- **Consumo elevado** (≥ 25% da CPU total ou ≥ 10% da RAM, mínimo de 1,5 GB) é só um indicador:
+  não significa que o processo seja desnecessário.
+- A tela é **somente leitura**, sem botão de encerrar. O risco de encerrar e o motivo aparecem
+  no painel de detalhes. O encerramento, quando permitido, fica para a Fase 4, com seleção e dupla
+  confirmação. Processos essenciais, protegidos, do Windows e o próprio aplicativo nunca são
+  oferecidos para encerramento.
+- Atualiza a cada 3 s e pausa com a janela minimizada. Medição nesta máquina: ~65–130 ms por
+  leitura de ~280 processos.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

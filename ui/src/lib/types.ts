@@ -117,3 +117,59 @@ export interface SystemInfo {
   battery: Field<{ percent: Field<number>; plugged_in: Field<boolean>; seconds_left: Field<number> }>;
   temperatures: Field<{ zone: Field<string>; celsius: Field<number> }[]>;
 }
+
+// ------------------------------------------------------------ processos (2B)
+
+export type ProcessCategory = "critical" | "protected" | "windows" | "user_app" | "third_party" | "unknown";
+export type ProcessFlag = "high_usage" | "unexpected_location" | "signature_mismatch" | "signature_problem" | "self";
+
+export interface ProcessSignature {
+  status: string;
+  status_text: string;
+  signer: string | null;
+  kind: string | null;
+}
+
+export interface ProcessInfo {
+  pid: number;
+  ppid: number | null;
+  create_time: number | null;
+  name: string;
+  exe: string | null;
+  description: string | null;
+  company: string | null;
+  related_app: string | null;
+  signature: ProcessSignature;
+  cpu_percent: number | null;
+  memory_bytes: number | null;
+  threads: number | null;
+  running_seconds: number | null;
+  owner: string | null;
+  has_window: boolean;
+  services: { name: string; display_name: string }[];
+  category: ProcessCategory;
+  category_label: string;
+  risk: "protected" | "high" | "moderate" | "low";
+  confidence: "high" | "medium" | "low";
+  provisional: boolean;
+  flags: ProcessFlag[];
+  evidence: string[];
+  recommendation: string;
+  termination: { allowed: boolean; reason: string };
+}
+
+export interface ProcessList {
+  t: number;
+  processes: ProcessInfo[];
+  summary: {
+    total: number;
+    by_category: Record<ProcessCategory, number>;
+    category_labels: Record<ProcessCategory, string>;
+    high_usage: number;
+    attention: number;
+  };
+  signatures_pending: number;
+  details_denied: number;
+  cpu_note: string;
+  memory_note: string;
+}

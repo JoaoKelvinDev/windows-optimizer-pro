@@ -82,3 +82,9 @@ def test_real_window(tmp_path: Path):
     assert result["liveText"], result["text"]                 # leituras em tempo real chegando
     assert result["chartLines"] >= 2, result                  # gráficos de CPU e RAM desenhados
     assert proc.returncode == 0, proc.stderr
+    # tela de Processos (2B)
+    assert result["procH1"] == "Processos"
+    assert not result["procError"], result["procText"]
+    assert result["procRows"] >= 20 and result["procHasSystem"], result
+    assert result["procPanel"], result["procText"]
+    assert result["procKillButtons"] == 0

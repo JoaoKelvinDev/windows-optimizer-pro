@@ -26,7 +26,7 @@ PROBE = r"""
   for (let i = 0; i < 150 && !document.body.textContent.includes("Processador"); i++) await wait(100);
   // espera ao menos 2 leituras ao vivo (intervalo padrão de 2 s) para haver uma linha no gráfico
   for (let i = 0; i < 100 && document.querySelectorAll('figure path[fill="none"]').length < 2; i++) await wait(100);
-  return JSON.stringify({
+  const dash = {
     liveText: document.body.textContent.includes("Ao vivo"),
     chartLines: document.querySelectorAll('figure path[fill="none"]').length,
     keys,
@@ -38,6 +38,27 @@ PROBE = r"""
     badCode: bad.error && bad.error.code,
     badParamsCode: badParams.error && badParams.error.code,
     text: document.body.innerText.slice(0, 4000),
+  };
+  // Tela de Processos (2B): dados reais, painel de detalhes e nenhum botão de encerrar.
+  const navBtn = [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Processos");
+  navBtn.click();
+  for (let i = 0; i < 150 && document.querySelectorAll("tbody tr").length < 5; i++) await wait(100);
+  const rows = document.querySelectorAll("tbody tr");
+  const t0 = performance.now();
+  for (let i = 0; i < 60 && performance.now() - t0 < 3500; i++) await wait(100);
+  if (rows[0]) rows[0].click();
+  for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
+  const aside = document.querySelector("aside");
+  const allButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
+  return JSON.stringify({
+    ...dash,
+    procH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    procRows: document.querySelectorAll("tbody tr").length,
+    procHasSystem: [...document.querySelectorAll("tbody tr td:first-child")].some((td) => td.textContent.startsWith("System")),
+    procPanel: !!aside && aside.textContent.includes("Por que esta classificação"),
+    procKillButtons: allButtons.filter((t) => /encerrar|finalizar|matar/i.test(t)).length,
+    procError: !!document.querySelector('[role="alert"]'),
+    procText: document.body.textContent.slice(0, 3000),
   });
 })()
 """

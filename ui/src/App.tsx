@@ -3,6 +3,7 @@ import { Sidebar } from "./components/Sidebar";
 import { ModulePlaceholder } from "./components/ModulePlaceholder";
 import { NAV_ITEMS } from "./nav";
 import { Dashboard } from "./pages/Dashboard";
+import { Processes } from "./pages/Processes";
 
 export default function App() {
   const [active, setActive] = useState("dashboard");
@@ -12,7 +13,13 @@ export default function App() {
     <div className="flex h-full">
       <Sidebar active={active} onSelect={setActive} />
       <main className="min-w-0 flex-1 overflow-y-auto">
-        {item.id === "dashboard" ? <Dashboard /> : <ModulePlaceholder item={item} />}
+        {item.id === "dashboard" ? (
+          <Dashboard />
+        ) : item.id === "processes" ? (
+          <Processes />
+        ) : (
+          <ModulePlaceholder item={item} />
+        )}
       </main>
     </div>
   );

@@ -1,0 +1,38 @@
+"""Carregamento das bases curadas (somente leitura)."""
+
+from __future__ import annotations
+
+import fnmatch
+import json
+import os
+from functools import lru_cache
+from importlib import resources
+from typing import Any
+
+
+@lru_cache(maxsize=None)
+def protected_processes() -> dict[str, Any]:
+    raw = resources.files("wop_engine.knowledge").joinpath("protected_processes.json").read_text(encoding="utf-8")
+    data = json.loads(raw)
+    # nomes de arquivo no Windows não diferenciam maiúsculas
+    data["critical"] = {k.lower(): v for k, v in data["critical"].items()}
+    return data
+
+
+def normalize_path(path: str) -> str:
+    return os.path.normcase(os.path.normpath(os.path.expandvars(path)))
+
+
+def expected_path_matches(name: str, exe: str | None) -> bool | None:
+    """True/False se o caminho bate com o esperado para um nome crítico; None se o nome não é crítico."""
+    entry = protected_processes()["critical"].get(name.lower())
+    if entry is None:
+        return None
+    if not exe:
+        return False
+    target = normalize_path(exe)
+    return any(fnmatch.fnmatch(target, normalize_path(p)) for p in entry["paths"])
+
+
+def windows_dir() -> str:
+    return normalize_path(os.environ.get("SystemRoot", r"C:\Windows"))

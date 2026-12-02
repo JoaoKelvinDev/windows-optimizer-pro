@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { call, EngineError } from "./rpc";
 import type { Alert, AppSettings, HistoryPoint, MetricsSample } from "./types";
+import { useAppHidden } from "./useAppVisibility";
 
 export const HISTORY_SECONDS = 30 * 60;
 export const REFRESH_OPTIONS = [1, 2, 5, 10] as const;
@@ -30,7 +31,7 @@ export function useLiveMetrics(): LiveMetrics {
   const [alerts, setAlerts] = useState<Alert[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [refreshSeconds, setRefresh] = useState<number | null>(null);
-  const [hidden, setHidden] = useState(false);
+  const hidden = useAppHidden();
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Configuração e histórico da sessão (o motor guarda os últimos 30 min).
@@ -49,17 +50,6 @@ export function useLiveMetrics(): LiveMetrics {
       });
     return () => {
       alive = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const onApp = (e: Event) => setHidden((e as CustomEvent<string>).detail === "hidden");
-    const onDoc = () => setHidden(document.visibilityState === "hidden");
-    window.addEventListener("wop:visibility", onApp);
-    document.addEventListener("visibilitychange", onDoc);
-    return () => {
-      window.removeEventListener("wop:visibility", onApp);
-      document.removeEventListener("visibilitychange", onDoc);
     };
   }, []);
 

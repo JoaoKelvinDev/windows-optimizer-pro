@@ -12,6 +12,9 @@ explícita e dupla confirmação.
 - **Fase 1 (Fundação)** concluída: motor, banco local, logs, inventário de hardware/Windows e janela.
 - **Etapa 2A** concluída: dashboard em tempo real (CPU, RAM, disco, processos, espaço livre),
   gráficos da sessão, alertas com evidências e intervalo de atualização configurável.
+- **Etapa 2B** concluída: processos em execução (somente leitura) com consumo, caminho,
+  assinatura digital, fabricante, serviços hospedados e classificação com evidências e nível de
+  confiança; filtros, busca, ordenação e painel de detalhes. Nenhum processo é encerrado.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.
