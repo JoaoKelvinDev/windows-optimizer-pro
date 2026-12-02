@@ -10,7 +10,7 @@ import psutil
 
 from ..analyzers import processes as analyzer
 from ..collectors.processes import ProcessCollector
-from ..collectors.signatures import SignatureVerifier, version_info
+from ..collectors.signatures import SignatureVerifier, shared_verifier, version_info
 from .registry import method
 
 _lock = threading.Lock()
@@ -23,7 +23,7 @@ def _deps() -> tuple[ProcessCollector, SignatureVerifier]:
     with _lock:
         if _collector is None:
             _collector = ProcessCollector()
-            _verifier = SignatureVerifier()
+            _verifier = shared_verifier()
         assert _verifier is not None
         return _collector, _verifier
 

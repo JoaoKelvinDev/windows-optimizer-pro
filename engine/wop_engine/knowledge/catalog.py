@@ -19,6 +19,12 @@ def protected_processes() -> dict[str, Any]:
     return data
 
 
+@lru_cache(maxsize=None)
+def startup_known() -> dict[str, Any]:
+    raw = resources.files("wop_engine.knowledge").joinpath("startup_known.json").read_text(encoding="utf-8")
+    return json.loads(raw)
+
+
 def normalize_path(path: str) -> str:
     return os.path.normcase(os.path.normpath(os.path.expandvars(path)))
 

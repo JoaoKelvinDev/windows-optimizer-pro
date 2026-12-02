@@ -168,6 +168,19 @@ class SignatureVerifier:
                     self._queued.discard(key)
 
 
+_shared: SignatureVerifier | None = None
+_shared_lock = threading.Lock()
+
+
+def shared_verifier() -> SignatureVerifier:
+    """Um único verificador (e cache) para todas as telas: cada arquivo é verificado uma vez."""
+    global _shared
+    with _shared_lock:
+        if _shared is None:
+            _shared = SignatureVerifier()
+        return _shared
+
+
 # ------------------------------------------------------------------ informações de versão
 
 _version_cache: dict[tuple[str, int, int], dict[str, str | None]] = {}

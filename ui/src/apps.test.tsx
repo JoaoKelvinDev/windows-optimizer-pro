@@ -23,7 +23,7 @@ function app(over: Partial<InstalledApp>): InstalledApp {
     uninstall: { kind: "exe", label: "Desinstalador do fabricante", command: '"C:\\Program Files\\App\\unins000.exe"' },
     registry_key: "HKLM\\X", non_removable: false, category, category_label: LABELS[category], type: "Programa tradicional",
     size: { status: "ok", bytes: 100 * 1024 ** 2, files: null, source: "Informado pelo instalador (pode estar desatualizado)", reason: null },
-    services: [], evidence: ["Fabricante registrado: Fabricante."], recommendation: "Recomendação de teste.", removal_note: null,
+    services: [], startup: [], evidence: ["Fabricante registrado: Fabricante."], recommendation: "Recomendação de teste.", removal_note: null,
     ...over,
   };
 }
@@ -36,10 +36,11 @@ function list(apps: InstalledApp[], over: Partial<AppList> = {}): AppList {
     summary: {
       total: apps.length, by_category: by as AppList["summary"]["by_category"], category_labels: LABELS,
       with_services: apps.filter((a) => a.services.length).length,
+      with_startup: apps.filter((a) => a.startup.some((x) => x.enabled)).length,
       large: sized.filter((a) => (a.size.bytes ?? 0) >= GB).length,
       known_size_bytes: sized.reduce((t, a) => t + (a.size.bytes ?? 0), 0), known_size_count: sized.length,
     },
-    large_threshold_bytes: GB, sizes_pending: 0, appx_error: null, hidden_system_packages: 39, services_error: null,
+    large_threshold_bytes: GB, sizes_pending: 0, appx_error: null, hidden_system_packages: 39, services_error: null, startup_error: null,
     collected_at: 1, duration_ms: 1500,
     ...over,
   };
@@ -47,7 +48,9 @@ function list(apps: InstalledApp[], over: Partial<AppList> = {}): AppList {
 
 const BASE = [
   app({ name: "VALORANT", size: { status: "ok", bytes: 33 * GB, files: null, source: "Informado pelo instalador", reason: null } }),
-  app({ name: "Git", install_date: "2025-11-19" }),
+  app({ name: "Git", install_date: "2025-11-19",
+    startup: [{ name: "Git Tray", source_label: "Registro (Run)", status_label: "Ativado", enabled: true }] }),
+  app({ name: "Steam", startup: [{ name: "Steam", source_label: "Registro (Run)", status_label: "Desativado", enabled: false }] }),
   app({ name: "Microsoft Visual C++ 2013", category: "runtime", publisher: "Microsoft Corporation", install_date: null,
     size: { status: "unavailable", bytes: null, files: null, source: null, reason: "O instalador não informou o tamanho nem a pasta de instalação." } }),
   app({ name: "PostgreSQL 18", services: [{ name: "pg18", display_name: "PostgreSQL Server 18" }],
@@ -128,6 +131,10 @@ describe("tela de aplicativos instalados", () => {
     expect(firstCells()[0]).toMatch(/^Microsoft Visual C\+\+/);
     fireEvent.click(screen.getByRole("button", { name: /^Com serviços/ }));
     expect(firstCells()[0]).toMatch(/^PostgreSQL/);
+
+    // só conta como "inicia com o Windows" quando a entrada está ativada
+    fireEvent.click(screen.getByRole("button", { name: /^Com inicialização automática/ }));
+    expect(firstCells().map((c) => c.split("Fabricante")[0])).toEqual(["Git"]);
 
     fireEvent.click(screen.getByRole("button", { name: /^Todos/ }));
     fireEvent.change(screen.getByRole("searchbox"), { target: { value: "postgresql server" } });

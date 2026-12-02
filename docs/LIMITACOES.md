@@ -72,7 +72,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 | Pasta de instalação | `InstallLocation`; sem ela, a pasta do desinstalador do próprio app | Ausente em muitos instaladores | A origem é indicada. Desinstaladores em caches (`Package Cache`) ou em outro programa (ex.: `steam.exe`) não definem a pasta |
 | Tamanho | `EstimatedSize` (informado pelo instalador); sem ele, soma da pasta em segundo plano | `EstimatedSize` pode estar desatualizado; pastas podem ter itens sem acesso | A origem é indicada. Pastas genéricas (raiz, Arquivos de Programas, pasta do Windows) e pastas compartilhadas por vários itens **não são medidas**, pois o número não seria do aplicativo |
 | Serviços associados | Serviços do Windows (`psutil.win_service_iter`) | Só associa quando o executável do serviço está dentro da pasta do app | Apps sem pasta conhecida não têm associação |
-| Inicialização automática | — | Depende do coletor de inicialização | Filtro chega na Etapa 2D |
+| Inicialização automática | Itens da tela de Inicialização (Etapa 2D) | Só associa quando o executável fica dentro da pasta do app | O item pertence ao app de pasta mais específica (um jogo dentro de `steamapps` é do jogo, não do Steam). O filtro conta só entradas ativadas |
 | Potencialmente não utilizados | — | Sem administrador, não há evidência confiável de uso de todos os apps | Fica para a Fase 3, apenas com evidências suficientes |
 
 - **Classificação**: terceiros, Microsoft, componente do Windows, runtime/biblioteca, driver ou
@@ -85,6 +85,32 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   (`ms-settings:appsfeatures`, endereço fixo) e não desinstala nada.
 - A lista é lida ao abrir a tela e no botão "Atualizar lista" (programas mudam pouco). Medição
   nesta máquina: ~1,6 s para ~95 aplicativos, a maior parte sendo a inicialização do PowerShell.
+
+## Inicialização (`startup.list`, Etapa 2D)
+
+| Fonte | Onde | Status lido de | Observação |
+|---|---|---|---|
+| Registro Run | HKCU e HKLM (64 e 32 bits) | `Explorer\StartupApproved\Run` / `Run32` (o mesmo do Gerenciador de Tarefas) | Sem registro em StartupApproved = ativado (padrão do Windows) |
+| Registro RunOnce | HKCU e HKLM | — | Executa uma vez no próximo logon; o Windows remove sozinho |
+| Políticas | `Policies\Explorer\Run` (HKCU e HKLM) | — | Definido por política de grupo; não alterável pelo aplicativo |
+| Pastas de Inicialização | Usuário e todos os usuários | `StartupApproved\StartupFolder` | Atalhos `.lnk` têm o destino resolvido (IShellLink) |
+| Apps da Microsoft Store | Manifesto (`windows.startupTask`) + repositório de pacotes do Registro | `AppModel\SystemAppData` (estado gravado pelo Windows); sem ele, o padrão do manifesto | Nome e pasta vêm do Registro, sem PowerShell |
+| Tarefas agendadas | Agendador de Tarefas (COM), gatilhos "ao fazer logon" e "ao iniciar" | Tarefa ativada/desativada | As da pasta `\Microsoft` são do próprio Windows: só contadas, não listadas |
+
+- **Classificação** (com evidências): aplicativo, software de hardware (fabricante identificado
+  no arquivo ou na assinatura), driver (executável no `DriverStore`), segurança (nome conhecido
+  **+ pasta do Windows + assinatura da Microsoft**), componente do Windows, entrada órfã (arquivo
+  não existe mais) ou sem informações suficientes. Nome de componente de segurança fora do local
+  esperado é marcado como "merece atenção", sem afirmar que seja malicioso.
+- **Não alteráveis**: segurança, componentes do Windows, drivers, políticas e RunOnce. Os demais
+  mostram como seria a desativação reversível na Fase 4 (StartupApproved, estado da tarefa da
+  Store ou desativar a tarefa agendada, nunca apagar a entrada).
+- **Impacto na inicialização**: o dado usado pelo Gerenciador de Tarefas exige administrador e
+  não é estimado. A tela mostra "não medido" com o motivo. Como evidência real, mostra se o
+  programa está **em execução agora** e quanta RAM/CPU usa (ele pode ter sido aberto de outra forma).
+  A medição própria fica para a Fase 3 (Desempenho).
+- Assinaturas usam o mesmo verificador (e cache) da tela de Processos. Medição nesta máquina:
+  ~1,2 s para ler 23 itens (a maior parte é o Agendador de Tarefas).
 
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.

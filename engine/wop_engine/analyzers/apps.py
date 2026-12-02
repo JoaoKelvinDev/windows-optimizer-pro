@@ -93,6 +93,31 @@ def associate_services(app: dict[str, Any], services: list[dict[str, str]], loca
     return [{"name": s["name"], "display_name": s["display_name"]} for s in services if is_within(s["exe"], app["location"])]
 
 
+def startup_owners(startup_items: list[dict[str, Any]], locations: list[str]) -> dict[str, str]:
+    """id do item de inicialização → pasta do app dono. Vence a pasta mais específica
+    (ex.: um jogo dentro de steamapps pertence ao jogo, não ao Steam)."""
+    owners = {}
+    for item in startup_items:
+        exe = item.get("exe")
+        matches = [loc for loc in locations if exe and is_within(exe, loc)]
+        if matches:
+            owners[item["id"]] = max(matches, key=len)
+    return owners
+
+
+def associate_startup(app: dict[str, Any], startup_items: list[dict[str, Any]], owners: dict[str, str]) -> list[dict[str, Any]]:
+    """Itens de inicialização cujo executável fica dentro da pasta deste aplicativo."""
+    loc = app.get("location")
+    if not loc:
+        return []
+    return [
+        {"name": i["name"], "source_label": i["source_label"], "status_label": i["status"]["label"],
+         "enabled": i["status"]["state"] in ("enabled", "policy", "run_once")}
+        for i in startup_items
+        if owners.get(i["id"]) == loc
+    ]
+
+
 def analyze(app: dict[str, Any], size: dict[str, Any], services: list[dict[str, str]]) -> dict[str, Any]:
     category, evidence = classify(app)
     if app["source"] == "appx":

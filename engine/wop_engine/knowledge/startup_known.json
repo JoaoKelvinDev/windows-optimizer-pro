@@ -1,0 +1,14 @@
+{
+  "_doc": "Base curada para classificar itens de inicialização. Nomes de arquivo em minúsculas. Só vale junto com local esperado + assinatura (ver analyzers/startup.py).",
+  "security_executables": {
+    "securityhealthsystray.exe": "Ícone da Segurança do Windows (antivírus e proteção do sistema)",
+    "msascuil.exe": "Interface do Microsoft Defender (versões antigas do Windows)",
+    "msmpeng.exe": "Mecanismo do Microsoft Defender"
+  },
+  "hardware_vendors": [
+    "realtek", "intel", "nvidia", "advanced micro devices", "amd", "synaptics", "elan microelectronics",
+    "dolby", "dts", "conexant", "waves audio", "logitech", "razer", "corsair", "steelseries", "acer",
+    "asustek", "lenovo", "hp inc", "hewlett-packard", "dell", "micro-star", "ulic tek", "rivet networks",
+    "killer networking", "qualcomm", "broadcom", "cirrus logic", "nahimic", "a-volute", "alps", "wacom"
+  ]
+}

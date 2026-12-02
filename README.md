@@ -18,6 +18,10 @@ explícita e dupla confirmação.
 - **Etapa 2C** concluída: aplicativos instalados (Registro + Microsoft Store) com fabricante,
   versão, data, pasta, tamanho, tipo, serviços associados, forma oficial de desinstalar e
   recomendação. Nada é desinstalado; há só um atalho para Configurações › Aplicativos do Windows.
+- **Etapa 2D** concluída: itens de inicialização (Registro Run/RunOnce e políticas, pastas de
+  Inicialização, apps da Store e tarefas agendadas de logon/inicialização) com status real,
+  fabricante, assinatura, classificação, risco, consumo atual e forma de reversão. Nada é
+  desativado. O filtro "Com inicialização automática" da tela de Aplicativos passou a funcionar.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.
@@ -49,7 +53,7 @@ Opções: `--dev` (usa `npm run dev` da pasta `ui`, com recarga automática), `-
 
 ```powershell
 cd engine; .\.venv\Scripts\python.exe -m pytest -q                          # motor
-cd engine; .\.venv\Scripts\python.exe -m pytest -q -m gui -o addopts=""     # abre a janela real
+cd engine; .\.venv\Scripts\python.exe -m pytest -q -m gui -o addopts=""     # abre a janela real (não use o PC durante o teste)
 cd ui; npm test                                                               # interface
 ```
 

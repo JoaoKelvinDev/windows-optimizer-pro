@@ -70,9 +70,7 @@ PROBE = r"""
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const appAside = document.querySelector("aside");
   const appButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
-  return JSON.stringify({
-    ...dash,
-    ...proc,
+  const apps = {
     appsH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     appsRows: appRows.length,
     appsPanel: !!appAside && appAside.textContent.includes("Forma oficial de desinstalar"),
@@ -80,6 +78,26 @@ PROBE = r"""
     appsSettingsButton: appButtons.some((t) => t.includes("Abrir Configurações")),
     appsError: !!document.querySelector('[role="alert"]'),
     appsText: document.body.textContent.slice(0, 3000),
+  };
+  // Tela de Inicialização (2D): dados reais, painel e nenhum botão de desativar.
+  [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Inicialização").click();
+  for (let i = 0; i < 50 && !h1Is("Inicialização"); i++) await wait(100);
+  for (let i = 0; i < 300 && document.querySelectorAll("tbody tr").length < 1; i++) await wait(100);
+  const stRows = [...document.querySelectorAll("tbody tr")];
+  if (stRows[0]) stRows[0].click();
+  for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
+  const stAside = document.querySelector("aside");
+  const stButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
+  return JSON.stringify({
+    ...dash,
+    ...proc,
+    ...apps,
+    stH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    stRows: stRows.length,
+    stPanel: !!stAside && stAside.textContent.includes("Risco de desativar"),
+    stChangeButtons: stButtons.filter((t) => /^\s*(desativar|ativar|remover|excluir)/i.test(t)).length,
+    stError: !!document.querySelector('[role="alert"]'),
+    stText: document.body.textContent.slice(0, 3000),
   });
 })()
 """

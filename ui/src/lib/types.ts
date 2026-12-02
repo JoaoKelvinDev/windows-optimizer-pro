@@ -206,6 +206,7 @@ export interface InstalledApp {
   type: string;
   size: AppSize;
   services: { name: string; display_name: string }[];
+  startup: { name: string; source_label: string; status_label: string; enabled: boolean }[];
   evidence: string[];
   recommendation: string;
   removal_note: string | null;
@@ -218,6 +219,7 @@ export interface AppList {
     by_category: Record<AppCategory, number>;
     category_labels: Record<AppCategory, string>;
     with_services: number;
+    with_startup: number;
     large: number;
     known_size_bytes: number;
     known_size_count: number;
@@ -227,6 +229,64 @@ export interface AppList {
   appx_error: string | null;
   hidden_system_packages: number;
   services_error: string | null;
+  startup_error: string | null;
+  collected_at: number;
+  duration_ms: number;
+}
+
+// ------------------------------------------------------------ inicialização (2D)
+
+export type StartupCategory = "app" | "hardware" | "driver" | "security" | "windows" | "orphan" | "unknown";
+export type StartupSource = "run" | "runonce" | "policy" | "startup_folder" | "appx" | "task";
+export type StartupState = "enabled" | "disabled" | "run_once" | "policy" | "disabled_policy";
+
+export interface StartupItem {
+  id: string;
+  source: StartupSource;
+  source_label: string;
+  origin: string;
+  name: string;
+  command: string;
+  exe: string | null;
+  exe_exists: boolean;
+  scope: "user" | "machine";
+  architecture: string | null;
+  status: { state: StartupState; label: string; since: string | null; source: string | null };
+  trigger?: string;
+  author?: string | null;
+  publisher: string | null;
+  description: string | null;
+  signature: ProcessSignature;
+  category: StartupCategory;
+  category_label: string;
+  risk: "protected" | "high" | "moderate" | "low";
+  confidence: "high" | "medium" | "low";
+  provisional: boolean;
+  flags: string[];
+  evidence: string[];
+  recommendation: string;
+  change: { allowed: boolean; reason: string; reversal: string | null };
+  impact: { status: "not_measured"; reason: string };
+  running: { instances: number; memory_bytes: number; cpu_percent: number | null } | null;
+}
+
+export interface StartupList {
+  items: StartupItem[];
+  summary: {
+    total: number;
+    enabled: number;
+    disabled: number;
+    by_source: Partial<Record<StartupSource, number>>;
+    source_labels: Record<StartupSource, string>;
+    by_category: Record<StartupCategory, number>;
+    category_labels: Record<StartupCategory, string>;
+    protected: number;
+    orphans: number;
+    attention: number;
+  };
+  signatures_pending: number;
+  microsoft_tasks_hidden: number;
+  errors: string[];
   collected_at: number;
   duration_ms: number;
 }

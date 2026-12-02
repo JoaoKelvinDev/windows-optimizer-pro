@@ -94,3 +94,9 @@ def test_real_window(tmp_path: Path):
     assert result["appsRows"] >= 10, result["appsText"]
     assert result["appsPanel"], result["appsText"]
     assert result["appsUninstallButtons"] == 0 and result["appsSettingsButton"]
+    # tela de Inicialização (2D)
+    assert result["stH1"] == "Inicialização"
+    assert not result["stError"], result["stText"]
+    assert result["stRows"] >= 1, result["stText"]
+    assert result["stPanel"], result["stText"]
+    assert result["stChangeButtons"] == 0

@@ -243,6 +243,19 @@ def test_recommendations_never_call_an_app_unnecessary():
         assert "desnecessári" not in text.lower() or "não indicam" in text.lower()
 
 
+def test_startup_belongs_to_most_specific_app_folder():
+    steam = os.path.normcase(r"C:\Steam")
+    game = os.path.normcase(r"C:\Steam\steamapps\common\jogo")
+    items = [{"id": "w", "name": "Jogo", "exe": os.path.join(game, "jogo.exe"), "source_label": "Registro (Run)",
+              "status": {"state": "disabled", "label": "Desativado"}},
+             {"id": "s", "name": "Steam", "exe": os.path.join(steam, "steam.exe"), "source_label": "Registro (Run)",
+              "status": {"state": "enabled", "label": "Ativado"}}]
+    owners = analyzer.startup_owners(items, [steam, game])
+    assert [s["name"] for s in analyzer.associate_startup(app("Steam", location=steam), items, owners)] == ["Steam"]
+    jogo = analyzer.associate_startup(app("Jogo", location=game), items, owners)
+    assert jogo == [{"name": "Jogo", "source_label": "Registro (Run)", "status_label": "Desativado", "enabled": False}]
+
+
 def test_services_associated_only_inside_app_folder():
     services = [
         {"name": "pg", "display_name": "PostgreSQL", "exe": os.path.normcase(r"C:\Program Files\PostgreSQL\18\bin\pg_ctl.exe")},
@@ -278,6 +291,13 @@ def fake_engine(monkeypatch, tmp_path):
                 "appx_error": None, "hidden_system_packages": 7, "services_error": None, "collected_at": 1.0, "duration_ms": 5}
 
     monkeypatch.setattr(methods_apps, "_collect", collect)
+    startup = [
+        {"id": "a", "name": "Meu App Tray", "exe": os.path.join(loc, "bin", "tray.exe"), "source_label": "Registro (Run)",
+         "status": {"state": "enabled", "label": "Ativado"}},
+        {"id": "b", "name": "Outro", "exe": os.path.normcase(r"C:\Outro\x.exe"), "source_label": "Registro (Run)",
+         "status": {"state": "enabled", "label": "Ativado"}},
+    ]
+    monkeypatch.setattr(methods_apps, "_startup_items", lambda: (startup, None))
     monkeypatch.setattr(methods_apps, "_snapshot", None)
     monkeypatch.setattr(methods_apps, "_sizer", col.FolderSizer())
     return collects
@@ -308,6 +328,8 @@ def test_apps_list_sizes_services_and_cache(fake_engine):
     assert meu["size"]["bytes"] == 2048 and meu["size"]["source"] == "Calculado a partir da pasta de instalação"
     assert done["summary"]["large"] == 1 and done["summary"]["with_services"] == 1
     assert done["hidden_system_packages"] == 7
+    assert meu["startup"] == [{"name": "Meu App Tray", "source_label": "Registro (Run)", "status_label": "Ativado", "enabled": True}]
+    assert done["summary"]["with_startup"] == 1
     assert len(fake_engine) == 1  # coleta guardada; só refresh coleta de novo
     methods_apps.list_apps(refresh=True)
     assert len(fake_engine) == 2

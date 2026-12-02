@@ -5,6 +5,7 @@ import { NAV_ITEMS } from "./nav";
 import { Apps } from "./pages/Apps";
 import { Dashboard } from "./pages/Dashboard";
 import { Processes } from "./pages/Processes";
+import { Startup } from "./pages/Startup";
 
 export default function App() {
   const [active, setActive] = useState("dashboard");
@@ -20,6 +21,8 @@ export default function App() {
           <Processes />
         ) : item.id === "apps" ? (
           <Apps />
+        ) : item.id === "startup" ? (
+          <Startup />
         ) : (
           <ModulePlaceholder item={item} />
         )}

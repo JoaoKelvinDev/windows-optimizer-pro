@@ -16,7 +16,7 @@ const CATEGORY_STYLE: Record<AppCategory, string> = {
 };
 
 type SortKey = "name" | "date" | "size" | "category";
-type Filter = "all" | "third_party" | "ms_windows" | "runtime" | "driver" | "services" | "large";
+type Filter = "all" | "third_party" | "ms_windows" | "runtime" | "driver" | "services" | "startup" | "large";
 
 export function matchesApp(a: InstalledApp, q: string): boolean {
   if (!q) return true;
@@ -62,6 +62,7 @@ export function Apps() {
         case "runtime": if (a.category !== "runtime") return false; break;
         case "driver": if (a.category !== "driver") return false; break;
         case "services": if (a.services.length === 0) return false; break;
+        case "startup": if (!a.startup.some((st) => st.enabled)) return false; break;
         case "large": if (!(a.size.status === "ok" && (a.size.bytes ?? 0) >= large)) return false; break;
       }
       return matchesApp(a, q);
@@ -86,6 +87,7 @@ export function Apps() {
     { id: "runtime", label: "Runtimes e bibliotecas", count: s?.by_category.runtime },
     { id: "driver", label: "Drivers", count: s?.by_category.driver },
     { id: "services", label: "Com serviços", count: s?.with_services },
+    { id: "startup", label: "Com inicialização automática", count: s?.with_startup },
     { id: "large", label: `Maiores (≥ ${formatBytes(large)})`, count: s?.large },
   ];
 
@@ -129,9 +131,9 @@ export function Apps() {
             <span className="text-muted">{error ?? settingsError}</span>
           </div>
         )}
-        {data && (data.appx_error || data.services_error) && (
+        {data && (data.appx_error || data.services_error || data.startup_error) && (
           <p className="flex items-center gap-1.5 text-[12px] text-warn">
-            <TriangleAlert size={13} /> {[data.appx_error, data.services_error].filter(Boolean).join(" ")}
+            <TriangleAlert size={13} /> {[data.appx_error, data.services_error, data.startup_error].filter(Boolean).join(" ")}
           </p>
         )}
 
@@ -175,7 +177,6 @@ export function Apps() {
                 esconde em Configurações.
               </span>
             )}
-            <span>Inicialização automática: disponível na etapa 2D.</span>
           </p>
         )}
       </div>
@@ -336,6 +337,21 @@ function AppDetails({ a, onClose, onOpenSettings }: { a: InstalledApp; onClose: 
             <dd className="break-all selectable">{value}</dd>
           </div>
         ))}
+        {a.startup.length > 0 && (
+          <div>
+            <dt className="text-faint">Inicia com o Windows ({a.startup.length})</dt>
+            <dd className="selectable">
+              <ul className="mt-0.5 space-y-0.5">
+                {a.startup.map((st) => (
+                  <li key={`${st.source_label}:${st.name}`}>
+                    {st.name} <span className={st.enabled ? "text-ok" : "text-faint"}>· {st.status_label}</span>{" "}
+                    <span className="text-faint">({st.source_label})</span>
+                  </li>
+                ))}
+              </ul>
+            </dd>
+          </div>
+        )}
         {a.services.length > 0 && (
           <div>
             <dt className="text-faint">Serviços associados ({a.services.length})</dt>
