@@ -112,6 +112,34 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - Assinaturas usam o mesmo verificador (e cache) da tela de Processos. Medição nesta máquina:
   ~1,2 s para ler 23 itens (a maior parte é o Agendador de Tarefas).
 
+## Serviços do Windows (`services.list`, Etapa 2E)
+
+| Dado | Fonte | Limitação | Comportamento |
+|---|---|---|---|
+| Lista, estado, PID | Gerenciador de Controle de Serviços (SCM), só com direitos de consulta | — | ~300 serviços em ~0,5 s. Drivers de kernel ficam de fora (decisão da Etapa 2E) |
+| Tipo de inicialização, executável, conta, dependências | `QueryServiceConfig` | O Windows pode negar acesso a serviços protegidos (1 nesta máquina) | Campo "não disponível"; a classe usa a base curada ou fica "Importante" |
+| Descrição, atraso na inicialização | `QueryServiceConfig2` | Alguns serviços não têm descrição | Mostra só o que o Windows informa (já traduzido) |
+| Disparado por gatilho | Subchave `TriggerInfo` no Registro | — | Indicado junto ao tipo de inicialização |
+| DLL do serviço | `Parameters\ServiceDll` no Registro | Serviços em `svchost.exe` não têm executável próprio | A DLL é usada para identificar fabricante e assinatura |
+| Dependentes | Calculados invertendo as dependências de todos os serviços | Dependências de **grupo** (`+Grupo`) não apontam um serviço | Mostradas como "Grupo de serviços" |
+| Memória/CPU | Processo do serviço (mesmo coletor da tela de Processos) | Vários serviços dividem o mesmo `svchost.exe` | O valor é do processo inteiro, com quantos serviços o dividem |
+
+- **5 classes (spec 5.1)**: essencial, importante, opcional, de terceiros, desconhecido.
+  A base curada `knowledge/windows_services.json` (~150 serviços) dá classe e função em
+  português, mas **só vale com assinatura da Microsoft** (Windows ou Microsoft Corporation, exceto a
+  de compatibilidade de hardware, que a Microsoft dá a fabricantes). Serviço do Windows fora da
+  base é tratado como **importante** (na dúvida, não recomendado modificar).
+- **Assinatura não confirmável**: alguns arquivos legítimos do Windows (ex.: drivers de impressão)
+  são assinados por catálogo de driver, que a verificação não alcança. Se o nome está na base e o
+  arquivo fica na pasta do Windows (onde só administradores gravam), a classe da base é mantida
+  com **confiança baixa** e o motivo é mostrado. Nome de serviço do Windows **fora** da pasta do
+  Windows e sem assinatura da Microsoft é marcado como "merece atenção".
+- **Restrições (spec 5.3)**: segurança, rede, armazenamento, atualização e recuperação nunca são
+  "opcionais" (verificado em teste). Nenhuma recomendação sugere desativar para reduzir a
+  quantidade de serviços; opcionais explicam **quando** o recurso é necessário.
+- Alterar tipo de inicialização, iniciar/parar e restaurar ficam para a Fase 4, registrando o
+  estado anterior. Nesta etapa não existe nenhum método de escrita (verificado em teste).
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

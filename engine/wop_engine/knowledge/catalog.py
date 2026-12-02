@@ -42,3 +42,20 @@ def expected_path_matches(name: str, exe: str | None) -> bool | None:
 
 def windows_dir() -> str:
     return normalize_path(os.environ.get("SystemRoot", r"C:\Windows"))
+
+
+@lru_cache(maxsize=None)
+def windows_services() -> dict[str, dict[str, Any]]:
+    raw = resources.files("wop_engine.knowledge").joinpath("windows_services.json").read_text(encoding="utf-8")
+    return {k.lower(): v for k, v in json.loads(raw)["services"].items()}
+
+
+def hardware_vendor(*names: str | None) -> str | None:
+    """Primeiro nome (fabricante/assinante) que corresponde a um fabricante de hardware conhecido."""
+    vendors = startup_known()["hardware_vendors"]
+    for n in names:
+        low = (n or "").lower()
+        for v in vendors:
+            if low.startswith(v) or f" {v}" in f" {low}":
+                return n
+    return None

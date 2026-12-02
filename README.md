@@ -22,6 +22,9 @@ explícita e dupla confirmação.
   Inicialização, apps da Store e tarefas agendadas de logon/inicialização) com status real,
   fabricante, assinatura, classificação, risco, consumo atual e forma de reversão. Nada é
   desativado. O filtro "Com inicialização automática" da tela de Aplicativos passou a funcionar.
+- **Etapa 2E** concluída: serviços do Windows com descrição, estado, tipo de inicialização,
+  executável/DLL, fabricante, assinatura, conta, dependências e dependentes, consumo do processo
+  e as 5 classes da especificação com justificativa. Nenhum serviço é iniciado, parado ou alterado.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

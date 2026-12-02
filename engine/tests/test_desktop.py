@@ -100,3 +100,10 @@ def test_real_window(tmp_path: Path):
     assert result["stRows"] >= 1, result["stText"]
     assert result["stPanel"], result["stText"]
     assert result["stChangeButtons"] == 0
+    # tela de Serviços do Windows (2E)
+    assert result["svH1"] == "Serviços do Windows"
+    assert not result["svError"], result["svText"]
+    assert result["svRows"] >= 100, result["svText"]
+    assert result["svRpcEssential"], result["svText"]
+    assert result["svPanel"], result["svText"]
+    assert result["svChangeButtons"] == 0

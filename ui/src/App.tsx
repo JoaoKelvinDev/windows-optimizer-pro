@@ -5,6 +5,7 @@ import { NAV_ITEMS } from "./nav";
 import { Apps } from "./pages/Apps";
 import { Dashboard } from "./pages/Dashboard";
 import { Processes } from "./pages/Processes";
+import { Services } from "./pages/Services";
 import { Startup } from "./pages/Startup";
 
 export default function App() {
@@ -23,6 +24,8 @@ export default function App() {
           <Apps />
         ) : item.id === "startup" ? (
           <Startup />
+        ) : item.id === "services" ? (
+          <Services />
         ) : (
           <ModulePlaceholder item={item} />
         )}

@@ -88,16 +88,36 @@ PROBE = r"""
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const stAside = document.querySelector("aside");
   const stButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
-  return JSON.stringify({
-    ...dash,
-    ...proc,
-    ...apps,
+  const st = {
     stH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     stRows: stRows.length,
     stPanel: !!stAside && stAside.textContent.includes("Risco de desativar"),
     stChangeButtons: stButtons.filter((t) => /^\s*(desativar|ativar|remover|excluir)/i.test(t)).length,
     stError: !!document.querySelector('[role="alert"]'),
     stText: document.body.textContent.slice(0, 3000),
+  };
+  // Tela de Serviços (2E): dados reais, painel com dependências e nenhum botão de alterar.
+  [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Serviços do Windows").click();
+  for (let i = 0; i < 50 && !h1Is("Serviços do Windows"); i++) await wait(100);
+  for (let i = 0; i < 300 && document.querySelectorAll("tbody tr").length < 20; i++) await wait(100);
+  const svRows = [...document.querySelectorAll("tbody tr")];
+  const rpcRow = svRows.find((r) => r.textContent.includes("RpcSs")) || svRows[0];
+  if (rpcRow) rpcRow.click();
+  for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
+  const svAside = document.querySelector("aside");
+  const svButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
+  return JSON.stringify({
+    ...dash,
+    ...proc,
+    ...apps,
+    ...st,
+    svH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    svRows: svRows.length,
+    svRpcEssential: !!rpcRow && rpcRow.textContent.includes("Essencial"),
+    svPanel: !!svAside && svAside.textContent.includes("Serviços que dependem dele"),
+    svChangeButtons: svButtons.filter((t) => /^\s*(iniciar|parar|interromper|desativar|ativar|alterar|reiniciar)/i.test(t)).length,
+    svError: !!document.querySelector('[role="alert"]'),
+    svText: document.body.textContent.slice(0, 3000),
   });
 })()
 """

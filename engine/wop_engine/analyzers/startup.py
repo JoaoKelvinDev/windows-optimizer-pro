@@ -73,16 +73,6 @@ IMPACT = {
 }
 
 
-def _hardware_vendor(*names: str | None) -> str | None:
-    vendors = catalog.startup_known()["hardware_vendors"]
-    for n in names:
-        low = (n or "").lower()
-        for v in vendors:
-            if low.startswith(v) or f" {v}" in f" {low}":
-                return n
-    return None
-
-
 def classify(item: dict[str, Any], sig: Signature, version: dict[str, str | None]) -> tuple[str, str, bool, list[str], list[str]]:
     """(categoria, confiança, provisório, evidências, sinais de atenção)."""
     exe = item.get("exe")
@@ -123,7 +113,7 @@ def classify(item: dict[str, Any], sig: Signature, version: dict[str, str | None
         evidence.append(f"Fica na pasta do Windows e é assinado por \"{sig.signer}\".")
         return "windows", "high", False, evidence, flags
 
-    vendor = _hardware_vendor(company, sig.signer)
+    vendor = catalog.hardware_vendor(company, sig.signer)
     if vendor:
         evidence.append(f"Fabricante de hardware identificado: {vendor}.")
         return "hardware", "high" if sig.valid else ("low" if provisional else "medium"), provisional, evidence, flags

@@ -290,3 +290,66 @@ export interface StartupList {
   collected_at: number;
   duration_ms: number;
 }
+
+// ------------------------------------------------------------ serviços (2E)
+
+export type ServiceClass = "essential" | "important" | "optional" | "third_party" | "unknown";
+export type ServiceState = "stopped" | "start_pending" | "stop_pending" | "running" | "continue_pending" | "pause_pending" | "paused";
+export type ServiceStart = "auto" | "auto_delayed" | "manual" | "disabled" | "boot" | "system";
+
+export interface ServiceInfo {
+  name: string;
+  display_name: string;
+  description: string | null;
+  state: ServiceState;
+  state_label: string;
+  start_type: ServiceStart | null;
+  start_label: string;
+  triggered: boolean;
+  pid: number | null;
+  binpath: string | null;
+  exe: string | null;
+  service_dll: string | null;
+  file: string | null;
+  file_exists: boolean;
+  shared_process: boolean;
+  account: string | null;
+  per_user: boolean;
+  template: string | null;
+  dependencies: { name: string; kind: "service" | "group"; exists: boolean | null }[];
+  dependents: string[];
+  config_denied: boolean;
+  publisher: string | null;
+  file_description: string | null;
+  signature: ProcessSignature;
+  class: ServiceClass;
+  class_label: string;
+  role: string | null;
+  confidence: "high" | "medium" | "low";
+  provisional: boolean;
+  flags: string[];
+  evidence: string[];
+  recommendation: string;
+  change: { level: "blocked" | "not_recommended" | "evaluate" | "investigate"; reason: string; restore: string };
+  running: { pid: number; memory_bytes: number | null; cpu_percent: number | null; shared_with: number } | null;
+}
+
+export interface ServiceList {
+  items: ServiceInfo[];
+  summary: {
+    total: number;
+    running: number;
+    stopped: number;
+    by_class: Record<ServiceClass, number>;
+    class_labels: Record<ServiceClass, string>;
+    by_start: Partial<Record<ServiceStart | "unknown", number>>;
+    third_party_running: number;
+    attention: number;
+    per_user: number;
+  };
+  signatures_pending: number;
+  denied: string[];
+  collected_at: number;
+  duration_ms: number;
+  memory_note: string;
+}
