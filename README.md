@@ -25,6 +25,10 @@ explícita e dupla confirmação.
 - **Etapa 2E** concluída: serviços do Windows com descrição, estado, tipo de inicialização,
   executável/DLL, fabricante, assinatura, conta, dependências e dependentes, consumo do processo
   e as 5 classes da especificação com justificativa. Nenhum serviço é iniciado, parado ou alterado.
+- **Etapa 2F** concluída: armazenamento por unidade (capacidade, usado, livre), análise em segundo
+  plano com progresso e cancelamento, mapa de ocupação navegável, categorias, tipos de arquivo,
+  arquivos grandes, aplicativos mais pesados e pastas que mais cresceram entre análises.
+  Nada é excluído; há só "Mostrar no Explorador". **Fase 2 (Diagnóstico) concluída.**
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

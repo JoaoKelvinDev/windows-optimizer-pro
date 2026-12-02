@@ -353,3 +353,68 @@ export interface ServiceList {
   duration_ms: number;
   memory_note: string;
 }
+
+// ------------------------------------------------------------ armazenamento (2F)
+
+export interface StorageVolume {
+  mountpoint: string;
+  label: string | null;
+  fstype: string;
+  total_bytes: number;
+  used_bytes: number;
+  free_bytes: number;
+  percent_used: number;
+  system: boolean;
+  scan_state: string | null;
+}
+
+export interface ScanProgress {
+  state: "none" | "running" | "done" | "cancelled" | "error";
+  root?: string;
+  files?: number;
+  dirs?: number;
+  bytes?: number;
+  denied?: number;
+  skipped_links?: number;
+  cloud_only?: number;
+  current?: string;
+  error?: string | null;
+  elapsed_s?: number;
+  started_at?: number | null;
+  finished_at?: number | null;
+  summary?: {
+    categories: { id: string; label: string; bytes: number }[];
+    categories_available: boolean;
+    types: { id: string; label: string; bytes: number; files: number; percent: number }[];
+    large_files: { path: string; name: string; bytes: number; modified: string | null; type: string; type_label: string }[];
+    large_threshold_bytes: number;
+  };
+}
+
+export interface FolderItem {
+  name: string;
+  path: string | null;
+  bytes: number;
+  files: number | null;
+  kind: "folder" | "group" | "files";
+  category: string | null;
+  has_children: boolean;
+}
+
+export interface FolderView {
+  path: string;
+  bytes: number;
+  files: number;
+  denied: number;
+  category: string;
+  items: FolderItem[];
+  breadcrumbs: { name: string; path: string }[];
+  category_labels: Record<string, string>;
+}
+
+export interface StorageHistory {
+  scans: { id: number; finished_at: string; total_bytes: number; files: number }[];
+  growth: { path: string; before_bytes: number | null; now_bytes: number; delta_bytes: number }[];
+  compared: { id: number; finished_at: string }[];
+  growth_min_bytes: number;
+}

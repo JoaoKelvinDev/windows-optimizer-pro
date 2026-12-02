@@ -7,6 +7,7 @@ import { Dashboard } from "./pages/Dashboard";
 import { Processes } from "./pages/Processes";
 import { Services } from "./pages/Services";
 import { Startup } from "./pages/Startup";
+import { Storage } from "./pages/Storage";
 
 export default function App() {
   const [active, setActive] = useState("dashboard");
@@ -26,6 +27,8 @@ export default function App() {
           <Startup />
         ) : item.id === "services" ? (
           <Services />
+        ) : item.id === "storage" ? (
+          <Storage />
         ) : (
           <ModulePlaceholder item={item} />
         )}

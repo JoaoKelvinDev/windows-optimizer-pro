@@ -8,6 +8,7 @@ Uso: python gui_smoke.py <arquivo_saida.json>
 from __future__ import annotations
 
 import json
+import os
 import sys
 import threading
 import time
@@ -106,11 +107,7 @@ PROBE = r"""
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const svAside = document.querySelector("aside");
   const svButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
-  return JSON.stringify({
-    ...dash,
-    ...proc,
-    ...apps,
-    ...st,
+  const sv = {
     svH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     svRows: svRows.length,
     svRpcEssential: !!rpcRow && rpcRow.textContent.includes("Essencial"),
@@ -118,9 +115,43 @@ PROBE = r"""
     svChangeButtons: svButtons.filter((t) => /^\s*(iniciar|parar|interromper|desativar|ativar|alterar|reiniciar)/i.test(t)).length,
     svError: !!document.querySelector('[role="alert"]'),
     svText: document.body.textContent.slice(0, 3000),
+  };
+  // Tela de Armazenamento (2F): unidades reais; a análise completa do disco leva minutos, então a
+  // varredura é testada pela ponte real numa pasta pequena (__SCAN_ROOT__).
+  [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Armazenamento").click();
+  for (let i = 0; i < 50 && !h1Is("Armazenamento"); i++) await wait(100);
+  for (let i = 0; i < 100 && !document.querySelector('section[aria-label="Unidades"] button'); i++) await wait(100);
+  for (let i = 0; i < 100 && ![...document.querySelectorAll("main button")].some((b) => /Analisar/.test(b.textContent)); i++) await wait(100);
+  const stoVolumes = document.querySelectorAll('section[aria-label="Unidades"] button').length;
+  const stoAnalyzeButton = [...document.querySelectorAll("main button")].some((b) => /Analisar (unidade|de novo)/.test(b.textContent));
+  const stoDeleteButtons = [...document.querySelectorAll("main button")].filter((b) => /excluir|apagar|remover|mover|limpar/i.test(b.textContent)).length;
+  const root = __SCAN_ROOT__;
+  await api.call("storage.scan_start", { root });
+  let status = { state: "running" };
+  for (let i = 0; i < 300 && status.state === "running"; i++) { await wait(100); status = (await api.call("storage.scan_status", { root })).result; }
+  const folderResp = await api.call("storage.folder", { root, path: root });
+  const revealBad = await api.call("storage.reveal", { path: "C:\\Windows\\System32\\cmd.exe" });
+  return JSON.stringify({
+    ...dash,
+    ...proc,
+    ...apps,
+    ...st,
+    ...sv,
+    stoH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    stoVolumes,
+    stoAnalyzeButton,
+    stoDeleteButtons,
+    stoError: !!document.querySelector('[role="alert"]'),
+    stoText: document.body.textContent.slice(0, 2000),
+    stoScanState: status.state,
+    stoScanFiles: status.files,
+    stoFolderItems: folderResp.ok ? folderResp.result.items.length : -1,
+    stoRevealBadCode: revealBad.error && revealBad.error.code,
   });
 })()
 """
+SCAN_ROOT = os.path.dirname(os.path.abspath(app.__file__))  # pasta pequena e sempre presente
+PROBE = PROBE.replace("__SCAN_ROOT__", json.dumps(SCAN_ROOT))
 
 
 def probe(window, out_path: str) -> None:
@@ -133,8 +164,8 @@ def probe(window, out_path: str) -> None:
             done = threading.Event()
             box: list = []
             window.evaluate_js(PROBE, lambda value: (box.append(value), done.set()))
-            if not done.wait(60):
-                result = {"fatal": "a sonda JavaScript não respondeu em 60 s"}
+            if not done.wait(120):
+                result = {"fatal": "a sonda JavaScript não respondeu em 120 s"}
             else:
                 raw = box[0]
                 result = json.loads(raw) if isinstance(raw, str) else {"fatal": f"retorno inesperado: {raw!r}"}

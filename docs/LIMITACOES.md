@@ -140,6 +140,21 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - Alterar tipo de inicialização, iniciar/parar e restaurar ficam para a Fase 4, registrando o
   estado anterior. Nesta etapa não existe nenhum método de escrita (verificado em teste).
 
+## Armazenamento (`storage.*`, Etapa 2F)
+
+| Aspecto | Como funciona | Limitação | Comportamento |
+|---|---|---|---|
+| Varredura | `os.scandir`, iniciada pelo usuário, em segundo plano com `THREAD_MODE_BACKGROUND` (prioridade baixa de disco e CPU) | Disco inteiro leva de 1 a 3 min (1,75 milhão de arquivos nesta máquina: 106 s sozinha, 142 s com outra carga) | Progresso estimado pelo espaço usado; pode ser cancelada; só uma análise por vez |
+| Permissões | Sem administrador | Pastas como `System Volume Information` são negadas (141 itens nesta máquina) | Puladas e contadas; nada tenta contornar o Windows |
+| Pontos de junção / links de pasta | Não são seguidos | — | Evita contar duas vezes e ciclos; a quantidade é informada |
+| Arquivos só na nuvem (OneDrive sob demanda) | Atributos de recall/offline | Não ocupam disco | Não são somados; a quantidade é informada |
+| Tamanho | Tamanho lógico do arquivo | Difere do espaço alocado em arquivos compactados ou esparsos; links físicos contam uma vez por caminho | Nesta máquina a soma ficou a 0,03% do espaço usado informado pelo Windows |
+| Memória | Árvore de pastas em memória durante a sessão | Centenas de milhares de pastas | Pastas menores que 1 MB são agrupadas como "itens menores"; até 60 subpastas por nível, o resto agrupado |
+| Categorias | Por caminho, só na raiz de uma unidade | Jogos instalados fora de "Arquivos de Programas" (ex.: `C:\Riot Games`) caem em "Outras pastas" | O painel "Aplicativos mais pesados" usa os tamanhos da Etapa 2C |
+| Tipos de arquivo | Pela extensão | Arquivos sem extensão (ex.: objetos do Git, modelos do Ollama) | Ficam em "Outros tipos" |
+| Crescimento de pastas | Cada análise concluída salva no banco local as pastas com 500 MB ou mais (até 6 níveis); guarda as 10 últimas por unidade | Precisa de duas análises da mesma unidade | Mostra pastas que cresceram 100 MB ou mais, preferindo a subpasta mais específica |
+| Mostrar no Explorador | `explorer.exe /select,"caminho"` | — | Só aceita caminhos que vieram da própria análise; não exclui, move nem altera nada |
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 
