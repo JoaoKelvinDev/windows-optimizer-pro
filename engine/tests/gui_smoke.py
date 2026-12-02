@@ -50,8 +50,7 @@ PROBE = r"""
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const aside = document.querySelector("aside");
   const allButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
-  return JSON.stringify({
-    ...dash,
+  const proc = {
     procH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     procRows: document.querySelectorAll("tbody tr").length,
     procHasSystem: [...document.querySelectorAll("tbody tr td:first-child")].some((td) => td.textContent.startsWith("System")),
@@ -59,6 +58,28 @@ PROBE = r"""
     procKillButtons: allButtons.filter((t) => /encerrar|finalizar|matar/i.test(t)).length,
     procError: !!document.querySelector('[role="alert"]'),
     procText: document.body.textContent.slice(0, 3000),
+  };
+  // Tela de Aplicativos instalados (2C): dados reais, painel e nenhum botão de desinstalar.
+  [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Aplicativos instalados").click();
+  const h1Is = (t) => document.querySelector("h1") && document.querySelector("h1").textContent === t;
+  for (let i = 0; i < 50 && !h1Is("Aplicativos instalados"); i++) await wait(100);
+  for (let i = 0; i < 300 && document.querySelectorAll("tbody tr").length < 5; i++) await wait(100);
+  const appRows = [...document.querySelectorAll("tbody tr")];
+  const gitRow = appRows.find((r) => r.textContent.startsWith("Git")) || appRows[0];
+  if (gitRow) gitRow.click();
+  for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
+  const appAside = document.querySelector("aside");
+  const appButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
+  return JSON.stringify({
+    ...dash,
+    ...proc,
+    appsH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    appsRows: appRows.length,
+    appsPanel: !!appAside && appAside.textContent.includes("Forma oficial de desinstalar"),
+    appsUninstallButtons: appButtons.filter((t) => /^\s*(desinstalar|remover)/i.test(t)).length,
+    appsSettingsButton: appButtons.some((t) => t.includes("Abrir Configurações")),
+    appsError: !!document.querySelector('[role="alert"]'),
+    appsText: document.body.textContent.slice(0, 3000),
   });
 })()
 """

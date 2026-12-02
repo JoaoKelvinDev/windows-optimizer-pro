@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { ModulePlaceholder } from "./components/ModulePlaceholder";
 import { NAV_ITEMS } from "./nav";
+import { Apps } from "./pages/Apps";
 import { Dashboard } from "./pages/Dashboard";
 import { Processes } from "./pages/Processes";
 
@@ -17,6 +18,8 @@ export default function App() {
           <Dashboard />
         ) : item.id === "processes" ? (
           <Processes />
+        ) : item.id === "apps" ? (
+          <Apps />
         ) : (
           <ModulePlaceholder item={item} />
         )}

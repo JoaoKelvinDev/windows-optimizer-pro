@@ -173,3 +173,60 @@ export interface ProcessList {
   cpu_note: string;
   memory_note: string;
 }
+
+// ------------------------------------------------------------ aplicativos instalados (2C)
+
+export type AppCategory = "third_party" | "microsoft" | "windows" | "runtime" | "driver";
+
+export interface AppSize {
+  status: "ok" | "pending" | "unavailable";
+  bytes: number | null;
+  files: number | null;
+  source: string | null;
+  reason: string | null;
+}
+
+export interface InstalledApp {
+  id: string;
+  source: "registry" | "appx";
+  name: string;
+  publisher: string | null;
+  version: string | null;
+  install_date: string | null;
+  install_date_source: string | null;
+  location: string | null;
+  location_source: string | null;
+  scope: "machine" | "user";
+  architecture: string | null;
+  uninstall: { kind: "msi" | "exe" | "winget" | "launcher" | "settings" | "none"; label: string; command: string | null };
+  registry_key: string | null;
+  non_removable: boolean;
+  category: AppCategory;
+  category_label: string;
+  type: string;
+  size: AppSize;
+  services: { name: string; display_name: string }[];
+  evidence: string[];
+  recommendation: string;
+  removal_note: string | null;
+}
+
+export interface AppList {
+  apps: InstalledApp[];
+  summary: {
+    total: number;
+    by_category: Record<AppCategory, number>;
+    category_labels: Record<AppCategory, string>;
+    with_services: number;
+    large: number;
+    known_size_bytes: number;
+    known_size_count: number;
+  };
+  large_threshold_bytes: number;
+  sizes_pending: number;
+  appx_error: string | null;
+  hidden_system_packages: number;
+  services_error: string | null;
+  collected_at: number;
+  duration_ms: number;
+}

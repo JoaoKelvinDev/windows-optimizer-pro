@@ -88,3 +88,9 @@ def test_real_window(tmp_path: Path):
     assert result["procRows"] >= 20 and result["procHasSystem"], result
     assert result["procPanel"], result["procText"]
     assert result["procKillButtons"] == 0
+    # tela de Aplicativos instalados (2C)
+    assert result["appsH1"] == "Aplicativos instalados"
+    assert not result["appsError"], result["appsText"]
+    assert result["appsRows"] >= 10, result["appsText"]
+    assert result["appsPanel"], result["appsText"]
+    assert result["appsUninstallButtons"] == 0 and result["appsSettingsButton"]

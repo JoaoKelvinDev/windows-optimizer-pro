@@ -15,6 +15,9 @@ explícita e dupla confirmação.
 - **Etapa 2B** concluída: processos em execução (somente leitura) com consumo, caminho,
   assinatura digital, fabricante, serviços hospedados e classificação com evidências e nível de
   confiança; filtros, busca, ordenação e painel de detalhes. Nenhum processo é encerrado.
+- **Etapa 2C** concluída: aplicativos instalados (Registro + Microsoft Store) com fabricante,
+  versão, data, pasta, tamanho, tipo, serviços associados, forma oficial de desinstalar e
+  recomendação. Nada é desinstalado; há só um atalho para Configurações › Aplicativos do Windows.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

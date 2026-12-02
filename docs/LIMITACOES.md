@@ -61,6 +61,31 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - Atualiza a cada 3 s e pausa com a janela minimizada. Medição nesta máquina: ~65–130 ms por
   leitura de ~280 processos.
 
+## Aplicativos instalados (`apps.list`, Etapa 2C)
+
+| Dado | Fonte | Limitação | Comportamento |
+|---|---|---|---|
+| Programas tradicionais | Chaves `Uninstall` do Registro (64 bits, 32 bits e usuário atual) | Cada instalador preenche o que quer; muitos campos faltam | Campo ausente aparece como "não informado". Atualizações (KB), hotfixes, entradas filhas e itens marcados como `SystemComponent` ficam de fora, como em Configurações |
+| Apps da Microsoft Store | `Get-AppxPackage` (usuário atual) + `AppxManifest.xml` | O nome vem como código (`ms-resource:`) | Traduzido por `SHLoadIndirectString`, a mesma API do Windows; sem tradução, mostra o identificador do pacote |
+| Pacotes internos do Windows | `SignatureKind = System` com todos os apps `AppListEntry="none"` | Não são aplicativos que o usuário abre | Não aparecem na lista (o próprio Windows também os esconde); a tela informa quantos são |
+| Data de instalação | `InstallDate` (Registro); pasta do pacote (Store) | Formatos variam (`20261128`, `2026-11-22`, carimbo Unix); muitos instaladores não informam | Datas inválidas ou futuras são descartadas. Na Store, é a data em que **esta versão** foi instalada |
+| Pasta de instalação | `InstallLocation`; sem ela, a pasta do desinstalador do próprio app | Ausente em muitos instaladores | A origem é indicada. Desinstaladores em caches (`Package Cache`) ou em outro programa (ex.: `steam.exe`) não definem a pasta |
+| Tamanho | `EstimatedSize` (informado pelo instalador); sem ele, soma da pasta em segundo plano | `EstimatedSize` pode estar desatualizado; pastas podem ter itens sem acesso | A origem é indicada. Pastas genéricas (raiz, Arquivos de Programas, pasta do Windows) e pastas compartilhadas por vários itens **não são medidas**, pois o número não seria do aplicativo |
+| Serviços associados | Serviços do Windows (`psutil.win_service_iter`) | Só associa quando o executável do serviço está dentro da pasta do app | Apps sem pasta conhecida não têm associação |
+| Inicialização automática | — | Depende do coletor de inicialização | Filtro chega na Etapa 2D |
+| Potencialmente não utilizados | — | Sem administrador, não há evidência confiável de uso de todos os apps | Fica para a Fase 3, apenas com evidências suficientes |
+
+- **Classificação**: terceiros, Microsoft, componente do Windows, runtime/biblioteca, driver ou
+  software de hardware, sempre com as evidências. Nenhum aplicativo é considerado
+  desnecessário por ser antigo, grande ou de fabricante pouco conhecido. Várias versões do
+  Visual C++ instaladas ao mesmo tempo é normal.
+- **Desinstalação**: a tela mostra a forma oficial (MSI, desinstalador do fabricante, winget,
+  launcher como Steam/Riot ou Configurações para apps da Store). Executar fica para a Fase 4, com
+  dupla confirmação. O botão "Abrir Configurações › Aplicativos" só abre a tela oficial do Windows
+  (`ms-settings:appsfeatures`, endereço fixo) e não desinstala nada.
+- A lista é lida ao abrir a tela e no botão "Atualizar lista" (programas mudam pouco). Medição
+  nesta máquina: ~1,6 s para ~95 aplicativos, a maior parte sendo a inicialização do PowerShell.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 
