@@ -65,3 +65,27 @@ def test_checker_detects_violation(tmp_path, monkeypatch):
     assert "wop_engine.executor" in found        # relativo, dentro de função
     assert "wop_engine.journal.backup" in found  # absoluto
     assert "ok" not in found                     # import permitido não é acusado
+
+
+def test_only_plan_rpc_reaches_the_executor():
+    """Na camada RPC, só methods_plan pode importar executor/journal (o caminho da dupla confirmação)."""
+    offenders = []
+    for py in (PKG_ROOT / "rpc").glob("*.py"):
+        if py.name == "methods_plan.py":
+            continue
+        for mod in imported_modules(py):
+            parts = mod.split(".")
+            if len(parts) > 1 and parts[0] == "wop_engine" and parts[1] in FORBIDDEN:
+                offenders.append(f"{py.name} importa {mod}")
+    assert offenders == []
+
+
+def test_authorization_does_not_execute():
+    """A autorização só usa o contrato dos tipos (executor.base), nunca o executor que altera o sistema."""
+    for py in (PKG_ROOT / "authorization").rglob("*.py"):
+        for mod in imported_modules(py):
+            assert not mod.startswith("wop_engine.executor.runner") and not mod.startswith("wop_engine.journal"), (py.name, mod)
+
+
+def test_desktop_and_bridge_do_not_import_write_side():
+    assert violations("desktop") == []

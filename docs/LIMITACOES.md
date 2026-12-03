@@ -262,6 +262,27 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   caminhos são escapados. PDF, comparação entre análises e histórico de operações ficam para a
   Fase 5.
 
+## Operações controladas: base (`plan.*`, `operation.revert`, `quarantine.*`, Etapa 4A)
+
+- Na 4A nenhum tipo de operação está registrado: `plan.create` recusa qualquer item com "ainda não
+  está disponível". Os tipos chegam a partir da 4B (limpeza).
+- Itens que exigem administrador são recusados ao criar o plano até a 4D, quando entra o processo
+  elevado (UAC). Se o privilégio sumir entre a autorização e a execução, o item é pulado.
+- A revisão vale 30 min: depois disso o plano expira e é preciso revisar de novo, porque as
+  fingerprints ficariam velhas. O token de execução vale 5 min e só pode ser usado uma vez.
+- "Alvo mudou" é decidido pela fingerprint do tipo de operação (para arquivos: tamanho e data de
+  modificação). Uma mudança que não altera esses campos não é detectada.
+- Quarentena:
+  - na mesma unidade a quarentena é uma renomeação; em outra unidade o arquivo é copiado, conferido
+    por SHA-256 e só então removido;
+  - arquivos em uso não são movidos;
+  - ao vencer os 7 dias o aplicativo só avisa: esvaziar é uma operação com dupla confirmação;
+  - restaurar nunca sobrescreve: com conflito, restaura com "(restaurado)" no nome só se você pedir.
+- Uma execução por vez. Cancelar interrompe antes do próximo item, nunca no meio de um.
+- Teste de somente leitura (`pytest -m system`): a análise completa real não muda uma pasta
+  sentinela em %TEMP%, as chaves Run/StartupApproved do usuário nem o tipo de inicialização de
+  nenhum serviço.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

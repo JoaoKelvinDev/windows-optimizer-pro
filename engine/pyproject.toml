@@ -26,5 +26,7 @@ include = ["wop_engine*"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 # Testes que abrem a janela real ficam fora da execução padrão: rode com `pytest -m gui`.
-addopts = "-m 'not gui'"
-markers = ["gui: abre a janela real do aplicativo (WebView2)"]
+# -p no:logging: a captura de logs do pytest guarda tracebacks com objetos COM vivos depois do
+# CoUninitialize (aviso "releasing IUnknown"); os logs do motor já vão para arquivo.
+addopts = "-m 'not gui and not system' -p no:logging"
+markers = ["gui: abre a janela real do aplicativo (WebView2)", "system: análise completa real para o teste de somente leitura (~1 min)"]

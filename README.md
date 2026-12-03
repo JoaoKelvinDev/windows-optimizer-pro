@@ -52,6 +52,14 @@ explícita e dupla confirmação.
   não avaliadas indicadas; metodologia em [docs/INDICE_SAUDE.md](docs/INDICE_SAUDE.md). A tela
   **Relatórios** mostra o relatório de cada análise e salva em HTML autocontido. O Dashboard mostra
   o índice, as recomendações pendentes e as 3 prioritárias. **Fase 3 (Análise) concluída.**
+- **Etapa 4A** concluída (só no motor, sem tela): base das operações controladas. Plano imutável na
+  1ª confirmação, com fingerprint congelada de cada alvo e itens bloqueados ou fora do baixo risco (na
+  seleção em massa) recusados pelo motor. Na 2ª confirmação, a autorização só vale para o hash
+  exatamente exibido, com frase digitada nos itens de alto risco e token de uso único válido por
+  5 min. Na execução, cada alvo é revalidado (se mudou, é pulado), o backup é gravado antes e a
+  alteração depois, com reversão bloqueada quando o item foi mudado por outra fonte. A quarentena
+  guarda SHA-256, não força arquivos em uso, não sobrescreve ao restaurar e retém por 7 dias. Nenhum
+  tipo de operação real está ativo ainda: chegam a partir da 4B.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.
