@@ -44,6 +44,14 @@ explícita e dupla confirmação.
   dos últimos 7 dias, tempos de inicialização e energia/bateria. Cada gargalo traz problema,
   evidências, período, impacto estimado, causa provável, recomendação, prioridade e confiança. A
   análise completa começa com uma medição de 30 s.
+- **Etapa 3D** concluída: recomendações individualizadas e **índice de saúde (0–100)**. Cada
+  recomendação traz ação, motivo, evidências, benefício esperado (sem promessa de percentual), risco,
+  efeito colateral, reversão, necessidade de administrador, estado atual e pretendido, prioridade e
+  como será feita: pelo aplicativo na Fase 4 ou manualmente. O índice parte de 100 e desconta pontos
+  por fatores verificáveis em 5 dimensões, com cada motivo exibido ("Como é calculado") e dimensões
+  não avaliadas indicadas; metodologia em [docs/INDICE_SAUDE.md](docs/INDICE_SAUDE.md). A tela
+  **Relatórios** mostra o relatório de cada análise e salva em HTML autocontido. O Dashboard mostra
+  o índice, as recomendações pendentes e as 3 prioritárias. **Fase 3 (Análise) concluída.**
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

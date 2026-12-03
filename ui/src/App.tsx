@@ -8,6 +8,7 @@ import { Cleanup } from "./pages/Cleanup";
 import { Dashboard } from "./pages/Dashboard";
 import { Performance } from "./pages/Performance";
 import { Processes } from "./pages/Processes";
+import { Reports } from "./pages/Reports";
 import { Services } from "./pages/Services";
 import { Startup } from "./pages/Startup";
 import { Storage } from "./pages/Storage";
@@ -38,6 +39,8 @@ export default function App() {
           <Performance onNavigate={setActive} />
         ) : item.id === "storage" ? (
           <Storage />
+        ) : item.id === "reports" ? (
+          <Reports onNavigate={setActive} />
         ) : (
           <ModulePlaceholder item={item} />
         )}

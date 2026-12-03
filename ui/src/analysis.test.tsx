@@ -154,7 +154,7 @@ describe("dashboard: última análise completa", () => {
     setBridge(vi.fn(async (method: unknown, params?: unknown) => {
       const map: Record<string, unknown> = {
         "settings.get_all": { "dashboard.refresh_seconds": 2 }, "metrics.history": { points: [] },
-        "scan.list": { scans }, "scan.get": DETAIL,
+        "scan.list": { scans }, "report.get": DETAIL,
       };
       if (method === "metrics.sample" || method === "system.info") return new Promise(() => {});
       void params;

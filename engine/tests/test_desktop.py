@@ -135,3 +135,8 @@ def test_real_window(tmp_path: Path):
     for region in ("Gargalos", "Detalhes da medição", "Inicialização", "Eventos do sistema", "Energia"):
         assert region in result["pfSections"], (region, result["pfSections"])
     assert result["pfMeasureButton"] and result["pfActionButtons"] == 0
+    # Relatórios e Dashboard com índice de saúde (3D)
+    assert result["rpH1"] == "Relatórios" and not result["rpError"], result["rpText"]
+    assert result["rpHealth"] and "Como é calculado" not in result["rpHealth"] and "metodologia v1" in result["rpHealth"], result["rpHealth"]
+    assert result["rpRecs"] >= 0 and result["rpSaveButton"] and result["rpActionButtons"] == 0, result["rpText"]
+    assert result["dbHealth"] and "Recomendações pendentes:" in result["dbHealth"] and "Como é calculado" in result["dbHealth"], result["dbHealth"]

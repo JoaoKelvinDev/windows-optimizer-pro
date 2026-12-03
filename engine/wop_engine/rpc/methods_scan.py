@@ -31,6 +31,7 @@ PERF_MEASURE_S = 30
 
 _lock = threading.Lock()
 _current: FullScan | None = None
+_SYSTEM_CACHE: dict[int, dict[str, Any]] = {}  # resumo do sistema por análise, antes de ser gravado no fim
 
 
 def _now() -> str:
@@ -102,7 +103,11 @@ def step_system(ctx: StepContext) -> StepResult:
         "os": _field(data["os"]["name"]), "version": _field(data["os"]["display_version"]), "build": _field(data["os"]["build"]),
         "cpu": _field(data["cpu"]["model"]), "ram_bytes": _field(data["memory"]["total_bytes"]),
         "volumes": volumes,
+        "system_drive": os.path.splitdrive(os.environ.get("SystemRoot", r"C:\Windows"))[0] + "\\",
     }
+    if ctx.scan_id is not None:
+        _SYSTEM_CACHE.clear()
+        _SYSTEM_CACHE[ctx.scan_id] = system
     result = StepResult(summary={"volumes": len(volumes), "errors": len(data["errors"])}, system=system,
                         findings=F.system_findings(volumes))
     if data["errors"]:
@@ -264,6 +269,49 @@ def step_findings(ctx: StepContext) -> StepResult:
     return StepResult(summary={"by_module": by_module}, findings=out)
 
 
+def _finding_rows(conn: Any, scan_id: int) -> list[dict[str, Any]]:
+    rows = conn.execute("SELECT * FROM findings WHERE scan_id = ? ORDER BY id", (scan_id,)).fetchall()
+    return [{"id": f["id"], "module": f["module"], "target_type": f["target_type"], "target_id": f["target_id"],
+             "classification": f["classification"], "risk": f["risk"], "confidence": f["confidence"],
+             "evidence": json.loads(f["evidence_json"]), "data": json.loads(f["data_json"])} for f in rows]
+
+
+def save_recommendations(conn: Any, recs: list[dict[str, Any]]) -> None:
+    conn.executemany(
+        "INSERT INTO recommendations (finding_id, action, reason, benefit, side_effects, reversible, requires_admin, priority, data_json)"
+        " VALUES (?,?,?,?,?,?,?,?,?)",
+        [(r["finding_id"], r["action"], r["reason"], r["benefit"], r["side_effects"], int(r["reversible"]), int(r["requires_admin"]),
+          r["priority"], json.dumps(r, ensure_ascii=False)) for r in recs])
+
+
+def step_recommendations(ctx: StepContext) -> StepResult:
+    """Recomendações individualizadas e índice de saúde a partir do que esta análise gravou."""
+    from ..analyzers import health
+    from ..recommender import recommend
+
+    scan_id = ctx.scan_id
+    if scan_id is None:
+        raise RuntimeError("Análise sem identificador.")
+    with closing(db.open_database()) as conn:
+        findings = _finding_rows(conn, scan_id)
+        steps = {m["module"]: {"status": m["status"], "summary": json.loads(m["summary_json"]) if m["summary_json"] else None}
+                 for m in conn.execute("SELECT module, status, summary_json FROM scan_modules WHERE scan_id = ?", (scan_id,))}
+        sys_step = steps.get("system") or {}
+        system = None
+        if sys_step.get("status") in ("completed", "partial"):
+            system = _SYSTEM_CACHE.get(scan_id)
+        recs = recommend.build(findings)
+        score = health.compute(steps=steps, findings=findings, system=system)
+        save_recommendations(conn, recs)
+        conn.execute("UPDATE scans SET health_json = ? WHERE id = ?", (json.dumps(score, ensure_ascii=False), scan_id))
+        conn.commit()
+    by_how: dict[str, int] = {}
+    for r in recs:
+        by_how[r["how"]] = by_how.get(r["how"], 0) + 1
+    return StepResult(summary={"score": score["score"], "band": score["band"], "partial": score["partial"],
+                               "recommendations": len(recs), "by_how": by_how})
+
+
 def build_steps(include_storage: bool) -> list[Step]:
     steps = [
         Step("performance", "Desempenho (medição de 30 s)", step_performance),
@@ -278,6 +326,7 @@ def build_steps(include_storage: bool) -> list[Step]:
     if include_storage:
         steps.append(Step("storage", "Armazenamento (disco do Windows)", step_storage))
     steps.append(Step("findings", "Consolidação dos achados", step_findings))
+    steps.append(Step("recommendations", "Recomendações e índice de saúde", step_recommendations))
     return steps
 
 
@@ -334,6 +383,8 @@ def get(scan_id: int) -> dict[str, Any]:
             raise InvalidParams("Análise não encontrada.")
         mods = conn.execute("SELECT * FROM scan_modules WHERE scan_id = ? ORDER BY id", (scan_id,)).fetchall()
         finds = conn.execute("SELECT * FROM findings WHERE scan_id = ? ORDER BY id", (scan_id,)).fetchall()
+        recs = conn.execute("SELECT r.data_json, r.id FROM recommendations r JOIN findings f ON f.id = r.finding_id "
+                            "WHERE f.scan_id = ? ORDER BY r.priority, r.id", (scan_id,)).fetchall()
     return {
         **_scan_row(row),
         "system": json.loads(row["system_json"]) if row["system_json"] else None,
@@ -343,4 +394,6 @@ def get(scan_id: int) -> dict[str, Any]:
         "findings": [{"id": f["id"], "module": f["module"], "target_type": f["target_type"], "target_id": f["target_id"],
                       "classification": f["classification"], "risk": f["risk"], "confidence": f["confidence"],
                       "evidence": json.loads(f["evidence_json"]), **json.loads(f["data_json"])} for f in finds],
+        "recommendations": [{**json.loads(r["data_json"]), "id": r["id"]} for r in recs if r["data_json"]],
+        "health": json.loads(row["health_json"]) if row["health_json"] else None,
     }

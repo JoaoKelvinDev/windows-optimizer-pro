@@ -274,4 +274,4 @@ def test_rpc_param_validation():
 def test_real_steps_list_includes_storage_only_when_asked():
     assert "storage" not in [s.id for s in m.build_steps(False)]
     ids = [s.id for s in m.build_steps(True)]
-    assert ids.index("storage") < ids.index("findings") and ids[-1] == "findings"
+    assert ids.index("storage") < ids.index("findings") < ids.index("recommendations") and ids[-1] == "recommendations"

@@ -9,6 +9,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { HealthIndexView, RecommendationCard } from "../components/HealthIndex";
 import { LineChart } from "../components/LineChart";
 import { SystemInventory, UsageBar } from "../components/SystemInventory";
 import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
@@ -21,14 +22,6 @@ const RANGES = [
   { label: "5 min", seconds: 300 },
   { label: "15 min", seconds: 900 },
   { label: "30 min", seconds: 1800 },
-];
-
-/** Indicadores da spec 2.1 que dependem de módulos ainda não implementados. */
-const PENDING = [
-  { label: "Saúde geral do sistema", phase: "Fase 3 (3D)", note: "com metodologia documentada" },
-  { label: "Arquivos temporários", phase: "Fase 3 (3B)" },
-  { label: "Espaço potencialmente recuperável", phase: "Fase 3 (3B)", note: "sempre como estimativa" },
-  { label: "Recomendações pendentes", phase: "Fase 3 (3D)" },
 ];
 
 export function Dashboard({ onNavigate }: { onNavigate?: (screen: string) => void } = {}) {
@@ -174,24 +167,6 @@ export function Dashboard({ onNavigate }: { onNavigate?: (screen: string) => voi
 
       <LastScan onNavigate={onNavigate} />
 
-      <section aria-labelledby="pending-title">
-        <h2 id="pending-title" className="mb-1 font-display text-lg font-semibold">Indicadores que dependem da análise</h2>
-        <p className="mb-3 text-[13px] text-muted">
-          Ainda não calculados: dependem de módulos das próximas fases. Nenhum valor é estimado sem dados.
-        </p>
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {PENDING.map((p) => (
-            <li key={p.label} className="rounded-lg border border-dashed border-line px-4 py-3">
-              <div className="text-[13px] text-fg">{p.label}</div>
-              <div className="mt-0.5 text-[12px] text-faint">
-                {p.phase}
-                {p.note ? ` · ${p.note}` : ""}
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <SystemInventory />
     </div>
   );
@@ -276,7 +251,7 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
     call<{ scans: ScanListItem[] }>("scan.list")
       .then((r) => {
         const last = r.scans.find((x) => x.status !== "running");
-        return last ? call<ScanDetail>("scan.get", { scan_id: last.id }) : null;
+        return last ? call<ScanDetail>("report.get", { scan_id: last.id }) : null;
       })
       .then(setScan)
       .catch(() => setScan(null));
@@ -287,7 +262,54 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
   const startup = STEP_NUMBER(step("startup")?.enabled);
   const recoverable = STEP_NUMBER(step("cleanup")?.recoverable_bytes);
   const byKind = scan?.summary?.findings_by_kind ?? {};
+  const recs = scan?.recommendations ?? [];
   return (
+    <>
+    <section aria-label="Saúde e recomendações" className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <div className="rounded-xl border border-line bg-panel p-4">
+        <h2 className="mb-2 text-[13px] font-medium text-muted">Índice de saúde</h2>
+        {scan?.health ? (
+          <>
+            <HealthIndexView health={scan.health} compact />
+            <p className="mt-2 text-[11px] text-faint">Da análise de {formatDateTime(scan.started_at)}.</p>
+          </>
+        ) : (
+          <p className="text-[13px] text-muted">
+            {scan ? "A última análise não calculou o índice (feita antes desta versão ou interrompida)." : "Calculado na análise completa."}
+          </p>
+        )}
+        {onNavigate && (
+          <button type="button" onClick={() => onNavigate("analysis")}
+            className="mt-3 rounded-md border border-accent/60 bg-accent/15 px-3 py-1.5 text-[13px] hover:bg-accent/25">
+            Analisar computador
+          </button>
+        )}
+      </div>
+      <div className="rounded-xl border border-line bg-panel p-4">
+        <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-[13px] font-medium text-muted">
+            Recomendações pendentes{scan?.health ? `: ${recs.length}` : ""}
+          </h2>
+          {scan && onNavigate && (
+            <button type="button" onClick={() => onNavigate("reports")} className="text-[12px] text-accent hover:underline">
+              Ver relatório completo
+            </button>
+          )}
+        </div>
+        {!scan?.health ? (
+          <p className="text-[13px] text-muted">Aparecem depois de uma análise completa.</p>
+        ) : recs.length === 0 ? (
+          <p className="text-[13px] text-muted">Nenhuma recomendação na última análise.</p>
+        ) : (
+          <>
+            <p className="mb-2 text-[12px] text-faint">As 3 de maior prioridade. Nada é executado sem sua seleção e dupla confirmação.</p>
+            <ul className="space-y-2">
+              {recs.slice(0, 3).map((r) => <RecommendationCard key={r.id} r={r} onNavigate={onNavigate} brief />)}
+            </ul>
+          </>
+        )}
+      </div>
+    </section>
     <section aria-label="Última análise completa" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div className="rounded-lg border border-line bg-panel px-4 py-3 sm:col-span-2">
         <div className="text-[12px] text-muted">Última análise completa</div>
@@ -328,5 +350,6 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
         )}
       </div>
     </section>
+    </>
   );
 }

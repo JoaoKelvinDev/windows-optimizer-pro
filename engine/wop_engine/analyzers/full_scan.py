@@ -51,6 +51,10 @@ class StepContext:
         self._step_id = step_id
 
     @property
+    def scan_id(self) -> int | None:
+        return self._scan.scan_id
+
+    @property
     def cancelled(self) -> bool:
         return self._scan.cancel_event.is_set()
 

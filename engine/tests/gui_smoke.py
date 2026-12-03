@@ -150,7 +150,33 @@ PROBE = r"""
     ...(await analysisProbe()),
     ...(await cleanupProbe()),
     ...(await perfProbe()),
+    ...(await reportsProbe()),
   });
+
+  // Relatórios (3D): relatório da análise que acabou de rodar; depois o Dashboard com o índice.
+  async function reportsProbe() {
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Relatórios").click();
+    for (let i = 0; i < 50 && !h1Is("Relatórios"); i++) await wait(100);
+    for (let i = 0; i < 100 && !document.querySelector('article[aria-label="Relatório"] section[aria-label="Recomendações"]'); i++) await wait(100);
+    const art = document.querySelector('article[aria-label="Relatório"]');
+    const health = art && art.querySelector('section[aria-label="Índice de saúde"]');
+    const recs = art && art.querySelector('section[aria-label="Recomendações"]');
+    const out = {
+      rpH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+      rpHealth: health ? health.textContent.slice(0, 1500) : null,
+      rpRecs: recs ? recs.querySelectorAll("li dl").length : -1,
+      rpRecsText: recs ? recs.textContent.slice(0, 1500) : null,
+      rpSaveButton: [...document.querySelectorAll("main button")].some((b) => /Salvar relatório/.test(b.textContent)),
+      rpActionButtons: [...document.querySelectorAll("main button")].filter((b) => /^\s*(desativar|remover|limpar|esvaziar|executar|aplicar|otimizar)/i.test(b.textContent)).length,
+      rpError: !!document.querySelector('[role="alert"]'),
+      rpText: document.body.textContent.slice(0, 2500),
+    };
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Dashboard").click();
+    for (let i = 0; i < 100 && !/Recomendações pendentes: \d/.test((document.querySelector('section[aria-label="Saúde e recomendações"]') || {}).textContent || ""); i++) await wait(100);
+    const box = document.querySelector('section[aria-label="Saúde e recomendações"]');
+    out.dbHealth = box ? box.textContent.slice(0, 1200) : null;
+    return out;
+  }
 
   // Análise completa (3A): iniciada pela própria tela, sem armazenamento; espera o resultado.
   async function analysisProbe() {

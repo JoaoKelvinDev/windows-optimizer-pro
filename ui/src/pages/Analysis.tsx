@@ -1,3 +1,4 @@
+import { BAND_TONE } from "../components/HealthIndex";
 import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, Info, Lightbulb, Loader, Lock, Play, Square, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { formatBytes, formatDateTime } from "../lib/format";
@@ -205,7 +206,7 @@ function StepList({ steps, labels }: { steps: ScanStep[]; labels?: Record<string
 const STEP_LABELS: Record<string, string> = {
   performance: "Desempenho (medição de 30 s)", system: "Sistema e hardware", processes: "Processos", apps: "Aplicativos instalados", startup: "Inicialização",
   services: "Serviços do Windows", signatures: "Assinaturas digitais", cleanup: "Limpeza (o que pode ser recuperado)", storage: "Armazenamento (disco do Windows)",
-  findings: "Consolidação dos achados",
+  findings: "Consolidação dos achados", recommendations: "Recomendações e índice de saúde",
 };
 
 function ScanResult({ detail, onNavigate }: { detail: ScanDetail; onNavigate?: (screen: string) => void }) {
@@ -239,6 +240,17 @@ function ScanResult({ detail, onNavigate }: { detail: ScanDetail; onNavigate?: (
             );
           })}
         </div>
+        {detail.health && (
+          <div className="mt-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 rounded-md bg-panel-2 px-3 py-2 text-[12px]">
+            <span>Índice de saúde</span>
+            <span className={`font-display text-xl font-semibold tabular-nums ${BAND_TONE[detail.health.band]}`}>{detail.health.score}</span>
+            <span className={BAND_TONE[detail.health.band]}>{detail.health.band_label}{detail.health.partial ? " (parcial)" : ""}</span>
+            <span className="text-muted">· {detail.recommendations?.length ?? 0} recomendação(ões)</span>
+            {onNavigate && (
+              <button type="button" onClick={() => onNavigate("reports")} className="text-accent hover:underline">Ver relatório completo</button>
+            )}
+          </div>
+        )}
         <details className="mt-3">
           <summary className="cursor-pointer text-[12px] text-muted hover:text-fg">Etapas da análise</summary>
           <StepList steps={detail.steps} labels={STEP_LABELS} />

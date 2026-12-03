@@ -478,10 +478,60 @@ export interface Finding {
 }
 
 export interface ScanDetail extends ScanListItem {
-  system: { os?: string; version?: string; build?: string; cpu?: string; ram_bytes?: number } | null;
+  system: { os?: string; version?: string; build?: string; cpu?: string; ram_bytes?: number; volumes?: { mountpoint: string; total_bytes: number; free_bytes: number }[] } | null;
   errors: { step: string; error: string }[];
   steps: ScanStep[];
   findings: Finding[];
+  recommendations?: Recommendation[];
+  health?: HealthIndex | null;
+}
+
+// ------------------------------------------------------------ recomendações e índice de saúde (3D)
+
+export interface Recommendation {
+  id: number;
+  finding_id: number;
+  module: string;
+  target_id: string;
+  action: string;
+  reason: string;
+  benefit: string;
+  side_effects: string;
+  reversible: boolean;
+  reversal: string | null;
+  requires_admin: boolean;
+  priority: 1 | 2 | 3;
+  priority_label: string;
+  risk: "low" | "moderate" | "high" | "protected" | "unknown";
+  confidence: "low" | "medium" | "high";
+  evidence: string[];
+  current_state: string;
+  target_state: string;
+  how: "app" | "manual";
+  how_label: string;
+  screen: string | null;
+  title: string | null;
+}
+
+export interface HealthDimension {
+  id: string;
+  label: string;
+  max: number;
+  penalty: number;
+  evaluated: boolean;
+  reason: string | null;
+  items: { points: number; reason: string }[];
+}
+
+export interface HealthIndex {
+  score: number;
+  band: "good" | "fair" | "attention" | "critical";
+  band_label: string;
+  methodology_version: number;
+  partial: boolean;
+  not_evaluated: string[];
+  dimensions: HealthDimension[];
+  not_covered: string[];
 }
 
 // ------------------------------------------------------------ limpeza (3B, somente análise)

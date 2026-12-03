@@ -70,9 +70,18 @@ def summary_of(report: dict[str, Any]) -> dict[str, Any]:
     for b in report["bottlenecks"]:
         if b["kind"] == "attention":
             by_priority[str(b["priority"])] = by_priority.get(str(b["priority"]), 0) + 1
+    problems = ((report.get("system") or {}).get("problems") or {})
     return {"cpu_avg": avg("cpu"), "ram_avg": avg("ram"), "disk_avg": avg("disk"), "samples": len(samples),
+            "period_s": m.get("period_s"),
             "attention": sum(by_priority.values()), "by_priority": by_priority,
-            "info": sum(1 for b in report["bottlenecks"] if b["kind"] == "info")}
+            "info": sum(1 for b in report["bottlenecks"] if b["kind"] == "info"),
+            # usados pelo índice de saúde (Etapa 3D)
+            "events": {c["id"]: c["count"] for c in problems.get("categories", [])},
+            "events_evaluated": not problems.get("errors"),
+            "repeated_app_failures": sum(1 for c in problems.get("categories", []) if c["id"] in ("app_crash", "app_hang")
+                                         for t in c.get("top", []) if t["count"] >= 3),
+            "bottlenecks": [{"id": b["id"], "priority": b["priority"], "confidence": b["confidence"], "kind": b["kind"],
+                             "title": b["title"]} for b in report["bottlenecks"]]}
 
 
 def save_report(report: dict[str, Any], source: str) -> None:

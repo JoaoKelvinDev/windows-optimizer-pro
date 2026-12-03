@@ -400,4 +400,4 @@ def test_rpc_system_snapshot(monkeypatch):
 
 def test_full_scan_measures_first():
     steps = [s.id for s in methods_scan.build_steps(False)]
-    assert steps[0] == "performance" and steps[-1] == "findings"
+    assert steps[0] == "performance" and steps[-1] == "recommendations"

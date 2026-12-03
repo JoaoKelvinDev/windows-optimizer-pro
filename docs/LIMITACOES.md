@@ -240,6 +240,28 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - **Temperatura** não é avaliada: o Windows não expõe leituras confiáveis sem drivers de terceiros.
 - O banco guarda as 10 medições mais recentes, com amostras, processos, eventos e gargalos.
 
+## Recomendações, índice de saúde e relatório (`report.*`, Etapa 3D)
+
+- **Recomendações** saem só de achados acionáveis da análise completa. Achados "para conhecimento"
+  (consumo pontual, RAM alta sem pressão) não viram recomendação. Nada é executado: as marcadas
+  "pelo aplicativo" dependem da Fase 4, com seleção e dupla confirmação.
+- O **benefício** é qualitativo. Desativar itens da inicialização "pode" acelerar o início; o ganho
+  não é medido antes da ação. O espaço liberado é sempre uma estimativa.
+- Itens com local ou assinatura que não conferem recebem **"Investigar"**, nunca "remover": um
+  desses sinais sozinho não prova que algo é malicioso.
+- **Índice de saúde v1**: regras, pesos e limites em [INDICE_SAUDE.md](INDICE_SAUDE.md). Ele
+  depende da análise completa: sem análise não há índice, e dimensões cujas etapas falharam ficam
+  "não avaliadas" (índice parcial). Não mede hardware, temperatura, antivírus, drivers nem SMART.
+- Os eventos contam por 7 dias, então um problema já resolvido continua descontando até sair da
+  janela. A medição de 30 s da análise completa tem confiança menor, e gargalos de confiança baixa
+  valem metade dos pontos.
+- Análises feitas antes da 3D não têm índice nem recomendações. O relatório informa isso em vez de
+  recalcular com dados incompletos.
+- **Relatório HTML**: um único arquivo, sem scripts e sem recursos externos, gravado só no local
+  escolhido na janela "Salvar como" do Windows. Cancelar não grava nada. Nomes de programas e
+  caminhos são escapados. PDF, comparação entre análises e histórico de operações ficam para a
+  Fase 5.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

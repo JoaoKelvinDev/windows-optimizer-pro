@@ -75,7 +75,7 @@ def process_findings(result: dict[str, Any]) -> list[dict[str, Any]]:
                 title=f"Processo merece atenção: {p['name']}",
                 detail="Nome, local ou assinatura não conferem com o esperado. Não é, por si só, prova de algo malicioso.",
                 kind="attention", classification=p["category_label"], risk=p["risk"], confidence=p["confidence"],
-                evidence=p["evidence"], screen="processes", extra={"exe": p["exe"], "pid": p["pid"]},
+                evidence=p["evidence"], screen="processes", extra={"exe": p["exe"], "pid": p["pid"], "signal": "location_signature"},
             ))
         elif "high_usage" in flags and "self" not in flags:
             out.append(finding(
@@ -99,14 +99,18 @@ def startup_findings(result: dict[str, Any]) -> list[dict[str, Any]]:
         enabled = i["status"]["state"] in ("enabled", "policy", "run_once")
         base = dict(target_type="startup_item", target_id=i["id"], classification=i["category_label"], risk=i["risk"],
                     confidence=i["confidence"], evidence=i["evidence"], screen="startup",
-                    extra={"source": i["source_label"], "enabled": enabled, "command": i["command"]})
+                    extra={"source": i["source_label"], "enabled": enabled, "command": i["command"], "name": i["name"],
+                           "scope": i.get("scope"), "source_kind": i.get("source"), "reversal": i["change"].get("reversal")})
         if flags & ATTENTION_FLAGS:
+            base["extra"]["signal"] = "location_signature"
             out.append(finding("startup", title=f"Item de inicialização merece atenção: {i['name']}",
                                detail="Local ou assinatura não conferem com o esperado.", kind="attention", **base))
         elif i["category"] == "orphan":
+            base["extra"]["signal"] = "orphan"
             out.append(finding("startup", title=f"Entrada órfã na inicialização: {i['name']}",
                                detail="Aponta para um arquivo que não existe mais; não executa nada.", kind="opportunity", **base))
         elif enabled and i["change"]["allowed"] and i["category"] in ("app", "hardware", "unknown"):
+            base["extra"]["signal"] = "startup_enabled"
             out.append(finding("startup", title=f"Inicia com o Windows: {i['name']}",
                                detail="Pode ser avaliado: se não precisa dele aberto ao ligar o computador, desativar a inicialização "
                                       "costuma deixar o início mais rápido, sem desinstalar o programa.",
@@ -127,13 +131,16 @@ def service_findings(result: dict[str, Any]) -> list[dict[str, Any]]:
                     confidence=s["confidence"], evidence=s["evidence"], screen="services",
                     extra={"display_name": s["display_name"], "state": s["state"], "start_type": s["start_type"]})
         if flags & ATTENTION_FLAGS:
+            base["extra"]["signal"] = "location_signature"
             out.append(finding("services", title=f"Serviço merece atenção: {s['display_name']}",
                                detail="Nome, local ou assinatura não conferem com o esperado.", kind="attention", **base))
         elif "missing_file" in flags:
+            base["extra"]["signal"] = "missing_file"
             out.append(finding("services", title=f"Serviço sem arquivo: {s['display_name']}",
                                detail="O arquivo do serviço não existe mais; normalmente é resto de um programa desinstalado.",
                                kind="opportunity", **base))
         elif s["class"] == "unknown":
+            base["extra"]["signal"] = "unknown"
             out.append(finding("services", title=f"Serviço sem informações suficientes: {s['display_name']}",
                                detail="Investigue antes de qualquer alteração.", kind="attention", **base))
     return out
