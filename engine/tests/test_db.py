@@ -10,7 +10,7 @@ from wop_engine.core import db, paths
 EXPECTED_TABLES = {
     "schema_version", "settings", "scans", "scan_modules", "findings", "recommendations",
     "metric_samples", "plans", "plan_items", "operations", "backups", "quarantine_items",
-    "storage_scans", "storage_folder_sizes",
+    "storage_scans", "storage_folder_sizes", "cleanup_scans",
 }
 
 

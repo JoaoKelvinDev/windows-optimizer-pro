@@ -27,7 +27,7 @@ const KIND_ORDER: FindingKind[] = ["attention", "opportunity", "info"];
 const RISK = { low: "baixo", moderate: "moderado", high: "alto", protected: "protegido", unknown: "não determinado" } as const;
 const CONFIDENCE = { high: "alta", medium: "média", low: "baixa" } as const;
 const MODULE_LABEL: Record<string, string> = {
-  system: "Sistema", processes: "Processos", apps: "Aplicativos", startup: "Inicialização", services: "Serviços", storage: "Armazenamento",
+  system: "Sistema", processes: "Processos", apps: "Aplicativos", startup: "Inicialização", services: "Serviços", storage: "Armazenamento", cleanup: "Limpeza",
 };
 
 function StepIcon({ status }: { status: StepStatus }) {
@@ -204,7 +204,7 @@ function StepList({ steps, labels }: { steps: ScanStep[]; labels?: Record<string
 
 const STEP_LABELS: Record<string, string> = {
   system: "Sistema e hardware", processes: "Processos", apps: "Aplicativos instalados", startup: "Inicialização",
-  services: "Serviços do Windows", signatures: "Assinaturas digitais", storage: "Armazenamento (disco do Windows)",
+  services: "Serviços do Windows", signatures: "Assinaturas digitais", cleanup: "Limpeza (o que pode ser recuperado)", storage: "Armazenamento (disco do Windows)",
   findings: "Consolidação dos achados",
 };
 

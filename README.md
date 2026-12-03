@@ -33,6 +33,12 @@ explícita e dupla confirmação.
   tratamento de erro por etapa (armazenamento opcional), grava análise, etapas e achados no banco
   local (20 últimas) e mostra o que merece atenção ou avaliação, com acesso à tela de cada módulo.
   O Dashboard passou a mostrar a última análise e as contagens de aplicativos e inicialização.
+- **Etapa 3B** concluída: limpeza inteligente **somente como análise**. Regras curadas com caminho
+  exato, critério, risco e recomendação (temporários, miniaturas, Lixeira, relatórios de erro, logs
+  antigos, caches de navegadores, aplicativos e placa de vídeo, restos do Windows Update), totais
+  por risco, pastas e maiores arquivos de cada categoria e "Abrir no Explorador". A análise
+  completa ganhou a etapa "Limpeza" e o Dashboard mostra o espaço recuperável. Nada é apagado: a
+  remoção chega na Fase 4, com prévia exata e dupla confirmação.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

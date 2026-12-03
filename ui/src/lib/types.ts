@@ -483,3 +483,73 @@ export interface ScanDetail extends ScanListItem {
   steps: ScanStep[];
   findings: Finding[];
 }
+
+// ------------------------------------------------------------ limpeza (3B, somente análise)
+
+export type CleanupRisk = "low" | "moderate" | "high" | "protected";
+
+export interface CleanupPath {
+  path: string;
+  files: number;
+  bytes: number;
+  recoverable_files: number;
+  recoverable_bytes: number;
+  oldest: string | null;
+  newest: string | null;
+  denied: number;
+  skipped_links: number;
+  cloud_only: number;
+  access_denied: boolean;
+}
+
+export interface CleanupCategory {
+  id: string;
+  group: string;
+  group_label: string;
+  label: string;
+  kind: "files" | "recycle_bin" | "info";
+  risk: CleanupRisk;
+  confidence: "low" | "medium" | "high";
+  criterion: string;
+  recommendation: string;
+  note: string | null;
+  requires_admin: boolean;
+  min_age_hours: number;
+  counted: boolean;
+  measured: boolean;
+  files: number;
+  bytes: number;
+  recoverable_files: number;
+  recoverable_bytes: number;
+  oldest: string | null;
+  newest: string | null;
+  denied: number;
+  found: boolean;
+  paths: CleanupPath[];
+  sample: { path: string; name: string; bytes: number; modified: string | null }[];
+}
+
+export interface CleanupResult {
+  started_at: string | null;
+  finished_at: string;
+  recoverable_bytes: number;
+  recoverable_files: number;
+  by_risk: Partial<Record<CleanupRisk, number>>;
+  info_bytes: number;
+  denied: number;
+  admin_needed: string[];
+  categories: CleanupCategory[];
+  groups: Record<string, string>;
+}
+
+export interface CleanupProgress {
+  state: "none" | "running" | "done" | "cancelled" | "error";
+  rules_done?: number;
+  rules_total?: number;
+  files?: number;
+  bytes?: number;
+  current?: string;
+  error?: string | null;
+  elapsed_s?: number;
+  result?: CleanupResult;
+}

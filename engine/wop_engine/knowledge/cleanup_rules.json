@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "_comment": "Regras de limpeza (Etapa 3B). Somente caminhos listados aqui são analisados; nada fora deles é considerado. Caminhos aceitam variáveis de ambiente e '*' em um trecho (ex.: perfis de navegador). 'patterns' restringe por nome de arquivo dentro da pasta da regra (nunca é usado sozinho, sem pasta). 'min_age_hours' usa a data mais recente entre criação e modificação do arquivo. 'kind': files (soma arquivos), recycle_bin (API do Windows), info (só informa, não entra no total recuperável).",
+  "groups": {
+    "temp": "Arquivos temporários",
+    "thumbnails": "Miniaturas e ícones em cache",
+    "recycle": "Lixeira",
+    "error_reports": "Relatórios de erro e despejos de memória",
+    "logs": "Arquivos de log antigos",
+    "browser_cache": "Cache de navegadores",
+    "app_cache": "Cache de aplicativos",
+    "gpu_cache": "Cache de sombreadores da placa de vídeo",
+    "windows_update": "Restos de atualização do Windows",
+    "info": "Informativo (não contabilizado)"
+  },
+  "rules": [
+    {
+      "id": "user_temp", "group": "temp", "label": "Temporários do usuário", "kind": "files",
+      "paths": ["%TEMP%"], "recursive": true, "min_age_hours": 24,
+      "risk": "low", "confidence": "high",
+      "criterion": "Arquivos na pasta temporária do usuário criados e modificados há mais de 24 horas.",
+      "recommendation": "Pode ser removido. Programas abertos que ainda usem algum arquivo o mantêm bloqueado, e ele é ignorado na remoção.",
+      "note": "Arquivos recentes ficam de fora: podem pertencer a instalações ou programas em andamento."
+    },
+    {
+      "id": "windows_temp", "group": "temp", "label": "Temporários do Windows", "kind": "files",
+      "paths": ["%SystemRoot%\\Temp"], "recursive": true, "min_age_hours": 24,
+      "risk": "low", "confidence": "high", "requires_admin": true,
+      "criterion": "Arquivos na pasta temporária do Windows criados e modificados há mais de 24 horas.",
+      "recommendation": "Pode ser removido. Parte da pasta só é visível com permissão de administrador.",
+      "note": "Sem administrador, o que o Windows nega aparece como 'sem acesso' e não é somado."
+    },
+    {
+      "id": "thumbnails", "group": "thumbnails", "label": "Miniaturas e ícones do Explorador", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\Explorer"], "recursive": false,
+      "patterns": ["thumbcache_*.db", "iconcache_*.db"], "min_age_hours": 0,
+      "risk": "low", "confidence": "high",
+      "criterion": "Bancos de miniaturas (thumbcache_*.db) e de ícones (iconcache_*.db) do Explorador de Arquivos.",
+      "recommendation": "Pode ser removido. O Windows recria as miniaturas conforme as pastas são abertas.",
+      "note": "Logo após a remoção, pastas com muitas imagens podem demorar um pouco a exibir as miniaturas."
+    },
+    {
+      "id": "recycle_bin", "group": "recycle", "label": "Lixeira", "kind": "recycle_bin",
+      "risk": "low", "confidence": "high",
+      "criterion": "Itens que você já enviou para a Lixeira, em todas as unidades fixas (consulta oficial do Windows).",
+      "recommendation": "Confira o conteúdo antes. Esvaziar a Lixeira é definitivo e só acontece com sua confirmação.",
+      "note": "O tamanho vem do próprio Windows; arquivos não são listados individualmente."
+    },
+    {
+      "id": "wer_reports", "group": "error_reports", "label": "Relatórios de erro do Windows", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportArchive", "%LOCALAPPDATA%\\Microsoft\\Windows\\WER\\ReportQueue",
+                "%ProgramData%\\Microsoft\\Windows\\WER\\ReportArchive", "%ProgramData%\\Microsoft\\Windows\\WER\\ReportQueue"],
+      "recursive": true, "min_age_hours": 24,
+      "risk": "low", "confidence": "high",
+      "criterion": "Relatórios do Relatório de Erros do Windows (arquivados ou na fila) com mais de 24 horas.",
+      "recommendation": "Pode ser removido. Servem apenas para enviar diagnósticos de falhas à Microsoft.",
+      "note": ""
+    },
+    {
+      "id": "crash_dumps", "group": "error_reports", "label": "Despejos de memória de aplicativos", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\CrashDumps"], "recursive": true, "patterns": ["*.dmp"], "min_age_hours": 24,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Arquivos .dmp gerados quando um aplicativo travou, com mais de 24 horas.",
+      "recommendation": "Pode ser avaliado. Se você ou um suporte técnico estão investigando travamentos de algum programa, guarde-os.",
+      "note": ""
+    },
+    {
+      "id": "system_minidumps", "group": "error_reports", "label": "Despejos de memória do sistema (tela azul)", "kind": "files",
+      "paths": ["%SystemRoot%\\Minidump"], "recursive": false, "patterns": ["*.dmp"], "min_age_hours": 24,
+      "risk": "moderate", "confidence": "high", "requires_admin": true,
+      "criterion": "Arquivos .dmp de falhas do sistema (tela azul) com mais de 24 horas.",
+      "recommendation": "Pode ser avaliado. São a principal pista para diagnosticar telas azuis; guarde-os se o problema ainda acontece.",
+      "note": ""
+    },
+    {
+      "id": "cbs_logs", "group": "logs", "label": "Logs de manutenção do Windows (CBS)", "kind": "files",
+      "paths": ["%SystemRoot%\\Logs\\CBS"], "recursive": false, "patterns": ["*.log", "*.cab"], "min_age_hours": 720,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Logs .log e .cab do serviço de componentes do Windows com mais de 30 dias.",
+      "recommendation": "Pode ser avaliado. Logs recentes ficam de fora porque ajudam a diagnosticar falhas de atualização.",
+      "note": "O log em uso (CBS.log) é sempre recente e nunca entra pelo critério de idade."
+    },
+    {
+      "id": "dism_logs", "group": "logs", "label": "Logs do DISM", "kind": "files",
+      "paths": ["%SystemRoot%\\Logs\\DISM"], "recursive": false, "patterns": ["*.log"], "min_age_hours": 720,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Logs da ferramenta de manutenção de imagem do Windows (DISM) com mais de 30 dias.",
+      "recommendation": "Pode ser avaliado. Logs recentes ficam de fora.",
+      "note": ""
+    },
+    {
+      "id": "edge_cache", "group": "browser_cache", "label": "Microsoft Edge", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Cache", "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Profile *\\Cache",
+                "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\Code Cache", "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Profile *\\Code Cache",
+                "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Default\\GPUCache", "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\Profile *\\GPUCache",
+                "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\ShaderCache", "%LOCALAPPDATA%\\Microsoft\\Edge\\User Data\\GrShaderCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Somente as pastas de cache (Cache, Code Cache, GPUCache e caches de sombreadores) dos perfis do Edge.",
+      "recommendation": "Pode ser avaliado. Senhas, histórico, favoritos e logins não ficam nessas pastas; os sites só carregam um pouco mais devagar na primeira visita.",
+      "note": "A remoção exige o navegador fechado."
+    },
+    {
+      "id": "chrome_cache", "group": "browser_cache", "label": "Google Chrome", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Cache", "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Profile *\\Cache",
+                "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\Code Cache", "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Profile *\\Code Cache",
+                "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Default\\GPUCache", "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\Profile *\\GPUCache",
+                "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\ShaderCache", "%LOCALAPPDATA%\\Google\\Chrome\\User Data\\GrShaderCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Somente as pastas de cache (Cache, Code Cache, GPUCache e caches de sombreadores) dos perfis do Chrome.",
+      "recommendation": "Pode ser avaliado. Senhas, histórico, favoritos e logins não ficam nessas pastas.",
+      "note": "A remoção exige o navegador fechado."
+    },
+    {
+      "id": "brave_cache", "group": "browser_cache", "label": "Brave", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Cache", "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Profile *\\Cache",
+                "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Default\\Code Cache", "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Profile *\\Code Cache",
+                "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Default\\GPUCache", "%LOCALAPPDATA%\\BraveSoftware\\Brave-Browser\\User Data\\Profile *\\GPUCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Somente as pastas de cache (Cache, Code Cache, GPUCache) dos perfis do Brave.",
+      "recommendation": "Pode ser avaliado. Senhas, histórico, favoritos e logins não ficam nessas pastas.",
+      "note": "A remoção exige o navegador fechado."
+    },
+    {
+      "id": "firefox_cache", "group": "browser_cache", "label": "Mozilla Firefox", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Mozilla\\Firefox\\Profiles\\*\\cache2"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Somente a pasta cache2 dos perfis do Firefox (fica em Local; os dados do perfil ficam em Roaming).",
+      "recommendation": "Pode ser avaliado. Senhas, histórico, favoritos e logins não ficam nessa pasta.",
+      "note": "A remoção exige o navegador fechado."
+    },
+    {
+      "id": "discord_cache", "group": "app_cache", "label": "Discord", "kind": "files",
+      "paths": ["%APPDATA%\\discord\\Cache", "%APPDATA%\\discord\\Code Cache", "%APPDATA%\\discord\\GPUCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Somente as pastas de cache do Discord (imagens, código e GPU já baixados).",
+      "recommendation": "Pode ser avaliado. Login e configurações ficam fora dessas pastas.",
+      "note": "A remoção exige o Discord fechado."
+    },
+    {
+      "id": "teams_cache", "group": "app_cache", "label": "Microsoft Teams", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Cache",
+                "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\Code Cache",
+                "%LOCALAPPDATA%\\Packages\\MSTeams_8wekyb3d8bbwe\\LocalCache\\Microsoft\\MSTeams\\EBWebView\\*\\GPUCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "medium",
+      "criterion": "Somente as pastas de cache do navegador interno do novo Teams.",
+      "recommendation": "Pode ser avaliado. A Microsoft orienta limpar o cache do Teams quando ele apresenta problemas.",
+      "note": "A remoção exige o Teams fechado."
+    },
+    {
+      "id": "vscode_cache", "group": "app_cache", "label": "Visual Studio Code", "kind": "files",
+      "paths": ["%APPDATA%\\Code\\Cache", "%APPDATA%\\Code\\CachedData", "%APPDATA%\\Code\\Code Cache", "%APPDATA%\\Code\\GPUCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Somente as pastas de cache do VS Code; extensões, configurações e projetos ficam fora.",
+      "recommendation": "Pode ser avaliado. O editor recria o cache ao abrir.",
+      "note": "A remoção exige o VS Code fechado."
+    },
+    {
+      "id": "spotify_cache", "group": "app_cache", "label": "Spotify", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\Spotify\\Data", "%LOCALAPPDATA%\\Spotify\\Browser\\Cache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "medium",
+      "criterion": "Cache de músicas tocadas recentemente e do navegador interno do Spotify.",
+      "recommendation": "Pode ser avaliado. Músicas baixadas para ouvir offline podem precisar ser baixadas de novo.",
+      "note": "A remoção exige o Spotify fechado."
+    },
+    {
+      "id": "nvidia_shader_cache", "group": "gpu_cache", "label": "NVIDIA (sombreadores DirectX e OpenGL)", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\NVIDIA\\DXCache", "%LOCALAPPDATA%\\NVIDIA\\GLCache", "%LOCALAPPDATA%\\NVIDIA Corporation\\NV_Cache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Sombreadores já compilados pelo driver NVIDIA para jogos e aplicativos 3D.",
+      "recommendation": "Pode ser avaliado. Os jogos recompilam os sombreadores: as primeiras partidas depois da remoção podem ter travadas e carregamentos mais longos.",
+      "note": "O tamanho máximo desse cache pode ser ajustado no Painel de Controle da NVIDIA."
+    },
+    {
+      "id": "amd_shader_cache", "group": "gpu_cache", "label": "AMD (sombreadores)", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\AMD\\DxCache", "%LOCALAPPDATA%\\AMD\\DxcCache", "%LOCALAPPDATA%\\AMD\\GLCache", "%LOCALAPPDATA%\\AMD\\VkCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "moderate", "confidence": "high",
+      "criterion": "Sombreadores já compilados pelo driver AMD.",
+      "recommendation": "Pode ser avaliado. Os jogos recompilam os sombreadores nas primeiras partidas.",
+      "note": ""
+    },
+    {
+      "id": "directx_shader_cache", "group": "gpu_cache", "label": "DirectX (cache do Windows)", "kind": "files",
+      "paths": ["%LOCALAPPDATA%\\D3DSCache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "low", "confidence": "high",
+      "criterion": "Cache de sombreadores do DirectX mantido pelo próprio Windows.",
+      "recommendation": "Pode ser removido. A Limpeza de Disco do Windows oferece a mesma opção.",
+      "note": ""
+    },
+    {
+      "id": "windows_update_download", "group": "windows_update", "label": "Downloads do Windows Update", "kind": "files",
+      "paths": ["%SystemRoot%\\SoftwareDistribution\\Download"], "recursive": true, "min_age_hours": 240,
+      "risk": "moderate", "confidence": "medium", "requires_admin": true,
+      "criterion": "Pacotes baixados pelo Windows Update há mais de 10 dias.",
+      "recommendation": "Pode ser avaliado. Atualizações já instaladas não precisam desses arquivos; uma atualização pendente pode precisar baixá-los de novo.",
+      "note": "A remoção, na Fase 4, será feita com o serviço de atualização parado, como orienta a Microsoft."
+    },
+    {
+      "id": "delivery_optimization", "group": "windows_update", "label": "Cache da Otimização de Entrega", "kind": "files",
+      "paths": ["%SystemRoot%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"],
+      "recursive": true, "min_age_hours": 0,
+      "risk": "low", "confidence": "high", "requires_admin": true,
+      "criterion": "Pacotes de atualização guardados para compartilhar com outros computadores.",
+      "recommendation": "Pode ser removido. A Limpeza de Disco e as Configurações do Windows oferecem a mesma opção.",
+      "note": "O próprio Windows também limpa esse cache periodicamente."
+    },
+    {
+      "id": "windows_old", "group": "info", "label": "Instalação anterior do Windows (Windows.old)", "kind": "info",
+      "paths": ["%SystemDrive%\\Windows.old"], "recursive": true, "min_age_hours": 0,
+      "risk": "high", "confidence": "high", "requires_admin": true,
+      "criterion": "Cópia da versão anterior do Windows, guardada após uma atualização grande.",
+      "recommendation": "Necessária para voltar à versão anterior. Remova só pelas Configurações do Windows (Sistema > Armazenamento > Arquivos temporários), quando tiver certeza.",
+      "note": "Não entra no total recuperável deste aplicativo."
+    },
+    {
+      "id": "windows_setup_leftovers", "group": "info", "label": "Arquivos de instalação do Windows", "kind": "info",
+      "paths": ["%SystemDrive%\\$WINDOWS.~BT", "%SystemDrive%\\$WINDOWS.~WS"], "recursive": true, "min_age_hours": 0,
+      "risk": "high", "confidence": "medium", "requires_admin": true,
+      "criterion": "Pastas usadas pelo instalador do Windows durante atualizações de versão.",
+      "recommendation": "Remova só pelas Configurações do Windows ou pela Limpeza de Disco, e nunca durante uma atualização.",
+      "note": "Não entra no total recuperável deste aplicativo."
+    },
+    {
+      "id": "component_store", "group": "info", "label": "Repositório de componentes (WinSxS)", "kind": "info",
+      "paths": [], "recursive": false, "min_age_hours": 0,
+      "risk": "protected", "confidence": "high",
+      "criterion": "Componentes do Windows. O tamanho exibido pelo Explorador conta várias vezes os mesmos arquivos (links físicos).",
+      "recommendation": "Nunca apague arquivos dessa pasta. A redução segura é feita pelo próprio Windows (DISM /StartComponentCleanup), avaliada na Fase 4.",
+      "note": "Sem medição: somar os arquivos dessa pasta daria um número enganoso."
+    }
+  ]
+}

@@ -157,3 +157,60 @@ def storage_findings(status: dict[str, Any]) -> list[dict[str, Any]]:
             extra={"bytes": f["bytes"]},
         ))
     return out
+
+
+# --------------------------------------------------------------------------- limpeza
+
+CLEANUP_LOW_MIN_BYTES = 100 * 1024**2        # total de baixo risco que vira achado
+CLEANUP_CATEGORY_MIN_BYTES = 500 * 1024**2   # categoria de risco moderado que vira achado
+CLEANUP_RECYCLE_MIN_BYTES = 1024**3
+
+
+def _gb(n: int) -> str:
+    return f"{n / 1024**3:.1f} GB".replace(".", ",") if n >= 1024**3 else f"{n / 1024**2:.0f} MB"
+
+
+def cleanup_findings(result: dict[str, Any] | None) -> list[dict[str, Any]]:
+    """Achados da análise de limpeza (nada é apagado: só aponta o que pode ser avaliado)."""
+    if not result:
+        return []
+    out = []
+    cats = result["categories"]
+    low = [c for c in cats if c["counted"] and c["risk"] == "low" and c["kind"] == "files" and c["recoverable_bytes"] > 0]
+    low_total = sum(c["recoverable_bytes"] for c in low)
+    if low_total >= CLEANUP_LOW_MIN_BYTES:
+        out.append(finding(
+            "cleanup", "cleanup_group", "low_risk",
+            title=f"{_gb(low_total)} recuperáveis com baixo risco",
+            detail="Temporários, miniaturas, relatórios de erro e caches que o Windows recria. Nada foi apagado.",
+            kind="opportunity", classification="Limpeza de baixo risco", risk="low", confidence="high",
+            evidence=[f"{c['label']}: {_gb(c['recoverable_bytes'])} ({c['recoverable_files']} arquivo(s))."
+                      for c in sorted(low, key=lambda c: -c["recoverable_bytes"])],
+            screen="cleanup", extra={"bytes": low_total},
+        ))
+    for c in cats:
+        if c["kind"] == "recycle_bin" and c["bytes"] >= CLEANUP_RECYCLE_MIN_BYTES:
+            out.append(finding(
+                "cleanup", "cleanup_category", c["id"], title=f"Lixeira com {_gb(c['bytes'])}",
+                detail="Itens que você já excluiu continuam ocupando espaço até a Lixeira ser esvaziada.",
+                kind="opportunity", classification=c["group_label"], risk="low", confidence="high",
+                evidence=[f"{p['path']} {_gb(p['bytes'])} ({p['files']} item(ns))." for p in c["paths"] if p["bytes"]],
+                screen="cleanup", extra={"bytes": c["bytes"]},
+            ))
+        elif c["counted"] and c["risk"] == "moderate" and c["recoverable_bytes"] >= CLEANUP_CATEGORY_MIN_BYTES:
+            out.append(finding(
+                "cleanup", "cleanup_category", c["id"], title=f"{c['group_label']}: {c['label']} ocupa {_gb(c['recoverable_bytes'])}",
+                detail=c["recommendation"],
+                kind="opportunity", classification=c["group_label"], risk="moderate", confidence=c["confidence"],
+                evidence=[c["criterion"]] + [f"{p['path']}: {_gb(p['recoverable_bytes'])}." for p in c["paths"] if p["recoverable_bytes"]],
+                screen="cleanup", extra={"bytes": c["recoverable_bytes"]},
+            ))
+        elif not c["counted"] and c["bytes"] > 0:
+            out.append(finding(
+                "cleanup", "cleanup_category", c["id"], title=f"{c['label']}: {_gb(c['bytes'])}",
+                detail=c["recommendation"],
+                kind="info", classification=c["group_label"], risk=c["risk"], confidence=c["confidence"],
+                evidence=[c["criterion"]] + [f"{p['path']}: {_gb(p['bytes'])}." for p in c["paths"]],
+                screen="cleanup", extra={"bytes": c["bytes"]},
+            ))
+    return out

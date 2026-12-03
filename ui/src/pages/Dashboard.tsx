@@ -285,9 +285,10 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
   const step = (id: string) => scan?.steps.find((s) => s.id === id)?.summary ?? null;
   const apps = STEP_NUMBER(step("apps")?.total);
   const startup = STEP_NUMBER(step("startup")?.enabled);
+  const recoverable = STEP_NUMBER(step("cleanup")?.recoverable_bytes);
   const byKind = scan?.summary?.findings_by_kind ?? {};
   return (
-    <section aria-label="Última análise completa" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="Última análise completa" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div className="rounded-lg border border-line bg-panel px-4 py-3 sm:col-span-2">
         <div className="text-[12px] text-muted">Última análise completa</div>
         {scan ? (
@@ -316,6 +317,15 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
         <div className="text-[12px] text-muted">Programas na inicialização</div>
         <div className="mt-1 font-display text-2xl font-semibold tabular-nums">{startup ?? "—"}</div>
         <div className="text-[11px] text-faint">{startup !== null ? "ativados, na última análise" : "aparece após uma análise completa"}</div>
+      </div>
+      <div className="rounded-lg border border-line bg-panel px-4 py-3">
+        <div className="text-[12px] text-muted">Espaço recuperável</div>
+        <div className="mt-1 font-display text-2xl font-semibold tabular-nums">{recoverable !== null ? formatBytes(recoverable) : "—"}</div>
+        {recoverable !== null && onNavigate ? (
+          <button type="button" onClick={() => onNavigate("cleanup")} className="text-[11px] text-accent hover:underline">ver na Limpeza</button>
+        ) : (
+          <div className="text-[11px] text-faint">aparece após uma análise completa</div>
+        )}
       </div>
     </section>
   );

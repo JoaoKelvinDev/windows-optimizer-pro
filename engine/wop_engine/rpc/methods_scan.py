@@ -26,6 +26,7 @@ log = get_logger("rpc.scan")
 KEEP_SCANS = 20
 SIGNATURE_WAIT_S = 120
 STORAGE_WAIT_S = 30 * 60
+CLEANUP_WAIT_S = 10 * 60
 
 _lock = threading.Lock()
 _current: FullScan | None = None
@@ -185,6 +186,34 @@ def step_storage(ctx: StepContext) -> StepResult:
                       findings=F.storage_findings(p))
 
 
+def step_cleanup(ctx: StepContext) -> StepResult:
+    """Análise de limpeza (somente leitura): o que pode ser recuperado, por risco."""
+    from . import methods_cleanup as cl
+
+    try:
+        scan = cl.start_scan()
+    except InvalidParams as exc:
+        raise RuntimeError(str(exc)) from exc
+    deadline = time.monotonic() + CLEANUP_WAIT_S
+    while scan.state == "running":
+        if ctx.cancelled:
+            scan.cancel()
+        if time.monotonic() > deadline:
+            scan.cancel()
+            raise RuntimeError("A análise de limpeza passou do tempo limite.")
+        p = scan.progress()
+        ctx.progress(f"{p['rules_done']} de {p['rules_total']} categorias · {p['bytes'] / 1024**3:.1f} GB".replace(".", ","))
+        time.sleep(0.5)
+    if scan.state != "done" or scan.result is None:
+        if ctx.cancelled:
+            return StepResult(summary={"state": scan.state})
+        raise RuntimeError(scan.error or f"Análise de limpeza terminou como '{scan.state}'.")
+    r = scan.result
+    return StepResult(summary={"recoverable_bytes": r["recoverable_bytes"], "by_risk": r["by_risk"],
+                               "info_bytes": r["info_bytes"], "denied": r["denied"]},
+                      findings=F.cleanup_findings(r))
+
+
 def step_findings(ctx: StepContext) -> StepResult:
     """Consolida os achados com as classificações finais (dados já em cache: é rápido)."""
     from .methods_processes import list_processes
@@ -209,6 +238,7 @@ def build_steps(include_storage: bool) -> list[Step]:
         Step("startup", "Inicialização", step_startup),
         Step("services", "Serviços do Windows", step_services),
         Step("signatures", "Assinaturas digitais", step_signatures),
+        Step("cleanup", "Limpeza (o que pode ser recuperado)", step_cleanup),
     ]
     if include_storage:
         steps.append(Step("storage", "Armazenamento (disco do Windows)", step_storage))

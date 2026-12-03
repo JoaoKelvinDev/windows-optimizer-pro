@@ -148,6 +148,7 @@ PROBE = r"""
     stoFolderItems: folderResp.ok ? folderResp.result.items.length : -1,
     stoRevealBadCode: revealBad.error && revealBad.error.code,
     ...(await analysisProbe()),
+    ...(await cleanupProbe()),
   });
 
   // Análise completa (3A): iniciada pela própria tela, sem armazenamento; espera o resultado.
@@ -171,6 +172,32 @@ PROBE = r"""
       anResultText: result ? result.textContent.slice(0, 600) : document.body.textContent.slice(0, 1500),
       anHistory: document.querySelectorAll('section[aria-label="Análises anteriores"] li').length,
       anActionButtons: [...document.querySelectorAll("main button")].filter((b) => /limpar|excluir|encerrar|desativar|desinstalar|corrigir|otimizar/i.test(b.textContent)).length,
+    };
+  }
+
+  // Limpeza (3B): a análise completa já gravou um resultado; a tela mostra e reanalisa sob pedido.
+  async function cleanupProbe() {
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Limpeza inteligente").click();
+    for (let i = 0; i < 50 && !h1Is("Limpeza inteligente"); i++) await wait(100);
+    for (let i = 0; i < 100 && !document.querySelector('section[aria-label="Resumo"]'); i++) await wait(100);
+    const hadSaved = !!document.querySelector('section[aria-label="Resumo"]');
+    const again = [...document.querySelectorAll("main button")].find((b) => /Analisar (de novo|agora)/.test(b.textContent));
+    if (again) again.click();
+    for (let i = 0; i < 20 && !document.querySelector('section[aria-label="Análise em andamento"]'); i++) await wait(50);
+    for (let i = 0; i < 1200 && document.querySelector('section[aria-label="Análise em andamento"]'); i++) await wait(100);
+    for (let i = 0; i < 50 && !document.querySelector('section[aria-label="Resumo"]'); i++) await wait(100);
+    const resumo = document.querySelector('section[aria-label="Resumo"]');
+    const revealBad = await api.call("cleanup.reveal", { path: "C:\\Windows\\System32\\cmd.exe" });
+    return {
+      clH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+      clHadSaved: hadSaved,
+      clRescanned: !!again,
+      clResumo: resumo ? resumo.textContent : null,
+      clSections: [...document.querySelectorAll("main section[aria-label]")].map((x) => x.getAttribute("aria-label")),
+      clDeleteButtons: [...document.querySelectorAll("main button")].filter((b) => /apagar|excluir|remover|limpar|esvaziar/i.test(b.textContent)).length,
+      clError: !!document.querySelector('[role="alert"]'),
+      clText: document.body.textContent.slice(0, 2000),
+      clRevealBadCode: revealBad.error && revealBad.error.code,
     };
   }
 })()

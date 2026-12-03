@@ -28,6 +28,7 @@ const DETAIL: ScanDetail = {
     { id: "system", status: "completed", duration_ms: 300, error: null, summary: null },
     { id: "apps", status: "partial", duration_ms: 1500, error: "PowerShell indisponível.", summary: { total: 95 } },
     { id: "startup", status: "completed", duration_ms: 700, error: null, summary: { total: 23, enabled: 4 } },
+    { id: "cleanup", status: "completed", duration_ms: 600, error: null, summary: { recoverable_bytes: 3 * 1024 ** 3, by_risk: {} } },
   ],
   findings: [
     finding({ id: 1, kind: "attention", title: "Processo merece atenção: svchost.exe", module: "processes", screen: "processes", risk: "unknown" }),
@@ -170,8 +171,11 @@ describe("dashboard: última análise completa", () => {
     expect(card).toHaveTextContent(/1 merecem atenção · 2 podem ser avaliados · análise parcial/);
     expect(card).toHaveTextContent(/Aplicativos instalados95/);
     expect(card).toHaveTextContent(/Programas na inicialização4ativados/);
+    expect(card).toHaveTextContent(/Espaço recuperável3 GB/);
     fireEvent.click(within(card).getByRole("button", { name: /Ver resultado/ }));
     expect(nav).toHaveBeenCalledWith("analysis");
+    fireEvent.click(within(card).getByRole("button", { name: /ver na Limpeza/ }));
+    expect(nav).toHaveBeenCalledWith("cleanup");
   });
 
   it("sem análise, não inventa números", async () => {
@@ -181,5 +185,6 @@ describe("dashboard: última análise completa", () => {
     const card = screen.getByRole("region", { name: "Última análise completa" });
     expect(card).toHaveTextContent(/Nenhuma análise completa feita ainda/);
     expect(card).toHaveTextContent(/Aplicativos instalados—aparece após uma análise completa/);
+    expect(card).toHaveTextContent(/Espaço recuperável—aparece após uma análise completa/);
   });
 });

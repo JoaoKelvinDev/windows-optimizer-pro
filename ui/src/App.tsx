@@ -4,6 +4,7 @@ import { ModulePlaceholder } from "./components/ModulePlaceholder";
 import { NAV_ITEMS } from "./nav";
 import { Analysis } from "./pages/Analysis";
 import { Apps } from "./pages/Apps";
+import { Cleanup } from "./pages/Cleanup";
 import { Dashboard } from "./pages/Dashboard";
 import { Processes } from "./pages/Processes";
 import { Services } from "./pages/Services";
@@ -30,6 +31,8 @@ export default function App() {
           <Startup />
         ) : item.id === "services" ? (
           <Services />
+        ) : item.id === "cleanup" ? (
+          <Cleanup />
         ) : item.id === "storage" ? (
           <Storage />
         ) : (

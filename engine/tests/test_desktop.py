@@ -121,3 +121,10 @@ def test_real_window(tmp_path: Path):
     assert "Falhou" not in result["anResultText"].split("Etapas")[0], result["anResultText"]
     assert result["anHistory"] >= 1
     assert result["anActionButtons"] == 0
+    # Limpeza (3B): resultado gravado pela análise completa, reanálise pela tela, nada para apagar
+    assert result["clH1"] == "Limpeza inteligente", result
+    assert result["clHadSaved"] and result["clRescanned"], result["clText"]
+    assert result["clResumo"] and "Recuperável no total" in result["clResumo"], result["clText"]
+    assert not result["clError"], result["clText"]
+    assert result["clDeleteButtons"] == 0
+    assert result["clRevealBadCode"] == errors.INVALID_PARAMS

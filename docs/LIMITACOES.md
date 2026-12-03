@@ -162,6 +162,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 | Sistema e hardware | Inventário (Etapa 1B) e espaço livre das unidades | Seção do inventário indisponível deixa a etapa "parcial" |
 | Processos, Aplicativos, Inicialização, Serviços | Mesmos coletores das telas da Fase 2, com nova leitura | Aplicativos fica "parcial" se o PowerShell (Store), os serviços ou a inicialização falharem |
 | Assinaturas digitais | Espera a verificação iniciada pelas etapas anteriores, até 2 min | Na primeira análise da sessão leva ~25 s; depois o cache torna quase instantâneo. Se passar do limite, a etapa fica "parcial" e as classificações seguem provisórias |
+| Limpeza | Análise de limpeza (Etapa 3B) | Poucos segundos; gera achados de espaço recuperável |
 | Armazenamento (opcional) | Varredura completa do disco do Windows (Etapa 2F) | 1 a 3 min a mais; desligada por padrão |
 | Consolidação dos achados | Gera os achados com as classificações finais | — |
 
@@ -174,6 +175,36 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   arquivos com 1 GB ou mais). As listas completas continuam nas telas de cada módulo.
 - Consumo elevado é uma leitura pontual: a análise de gargalos ao longo do tempo chega na Etapa 3C.
 - O banco guarda as 20 análises mais recentes (etapas e achados das antigas saem junto).
+
+## Limpeza inteligente (`cleanup.*`, Etapa 3B — somente análise)
+
+- **Nada é apagado nesta etapa.** A tela mostra o que poderia ser recuperado; a remoção (com prévia
+  dos itens exatos, dupla confirmação e quarentena quando possível) é da Fase 4.
+- **Só caminhos curados** (`knowledge/cleanup_rules.json`) são analisados. Não há busca por
+  extensão, nome ou tamanho fora deles. Um teste garante que nenhuma regra aponta para a pasta do
+  usuário fora de `AppData` nem para Documentos, Downloads, Área de Trabalho, Imagens, Vídeos,
+  Músicas ou OneDrive.
+- **Idade mínima** (temporários e relatórios: 24 h; logs: 30 dias; Windows Update: 10 dias) usa a
+  data mais recente entre criação e modificação. Um arquivo extraído agora com data antiga (comum em
+  instaladores) não conta como antigo. Arquivos em uso não são detectados aqui: a remoção na Fase 4
+  ignora o que estiver bloqueado.
+- **Sem administrador**, o Windows não deixa ler o cache da Otimização de Entrega e parte de
+  `C:\Windows\Temp`, Minidump e Windows Update. Essas pastas aparecem como "sem acesso" e não
+  entram no total.
+- **Lixeira**: tamanho e quantidade vêm da API do Windows (`SHQueryRecycleBin`), por unidade fixa;
+  os itens não são listados.
+- **Caches de navegadores e aplicativos**: só as pastas de cache (Cache, Code Cache, GPUCache,
+  sombreadores; `cache2` no Firefox). Perfis, senhas, histórico, cookies e logins ficam fora. Edge,
+  Chrome e Brave: perfis `Default` e `Profile *`. Teams: só o novo Teams (pacote MSTeams).
+- **Informativo, fora do total**: `Windows.old` e `$WINDOWS.~BT/~WS` (só pelas ferramentas do
+  Windows); WinSxS **não é medido**, porque somar os arquivos contaria várias vezes os mesmos links
+  físicos.
+- Não segue junções nem links, não soma arquivos só na nuvem, e uma pasta coberta por duas regras
+  conta uma vez. O tamanho é o lógico do arquivo.
+- "Restos de aplicativos desinstalados" ficam para depois da 3D: só podem ser listados quando a
+  origem e a segurança forem comprovadas.
+- O banco guarda as 10 análises mais recentes, com o resultado completo. "Abrir" e "Mostrar" só
+  aceitam caminhos que apareceram numa análise.
 
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.

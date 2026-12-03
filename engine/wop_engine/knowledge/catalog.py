@@ -59,3 +59,10 @@ def hardware_vendor(*names: str | None) -> str | None:
             if low.startswith(v) or f" {v}" in f" {low}":
                 return n
     return None
+
+
+@lru_cache(maxsize=None)
+def cleanup_rules() -> dict[str, Any]:
+    """Regras de limpeza (Etapa 3B): caminhos exatos, critério, risco e recomendação."""
+    raw = resources.files("wop_engine.knowledge").joinpath("cleanup_rules.json").read_text(encoding="utf-8")
+    return json.loads(raw)
