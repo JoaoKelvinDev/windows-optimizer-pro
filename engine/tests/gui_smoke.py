@@ -149,6 +149,7 @@ PROBE = r"""
     stoRevealBadCode: revealBad.error && revealBad.error.code,
     ...(await analysisProbe()),
     ...(await cleanupProbe()),
+    ...(await perfProbe()),
   });
 
   // Análise completa (3A): iniciada pela própria tela, sem armazenamento; espera o resultado.
@@ -172,6 +173,23 @@ PROBE = r"""
       anResultText: result ? result.textContent.slice(0, 600) : document.body.textContent.slice(0, 1500),
       anHistory: document.querySelectorAll('section[aria-label="Análises anteriores"] li').length,
       anActionButtons: [...document.querySelectorAll("main button")].filter((b) => /limpar|excluir|encerrar|desativar|desinstalar|corrigir|otimizar/i.test(b.textContent)).length,
+    };
+  }
+
+  // Desempenho (3C): a análise completa já gravou uma medição de 30 s; a tela mostra o relatório.
+  async function perfProbe() {
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Desempenho").click();
+    for (let i = 0; i < 50 && !h1Is("Desempenho"); i++) await wait(100);
+    for (let i = 0; i < 100 && !document.querySelector('section[aria-label="Gargalos"]'); i++) await wait(100);
+    const summary = document.querySelector('section[aria-label="Resumo da medição"]');
+    return {
+      pfH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+      pfSummary: summary ? summary.textContent : null,
+      pfSections: [...document.querySelectorAll("main section[aria-label]")].map((x) => x.getAttribute("aria-label")),
+      pfMeasureButton: [...document.querySelectorAll("main button")].some((b) => /Medir agora/.test(b.textContent)),
+      pfActionButtons: [...document.querySelectorAll("main button")].filter((b) => /otimizar|corrigir|encerrar|desativar|alterar/i.test(b.textContent)).length,
+      pfError: !!document.querySelector('[role="alert"]'),
+      pfText: document.body.textContent.slice(0, 2500),
     };
   }
 

@@ -553,3 +553,106 @@ export interface CleanupProgress {
   elapsed_s?: number;
   result?: CleanupResult;
 }
+
+// ------------------------------------------------------------ desempenho (3C, somente diagnóstico)
+
+export interface PerfSample {
+  t: number;
+  cpu: number | null;
+  cpu_max_core?: number | null;
+  ram: number | null;
+  available_bytes?: number;
+  commit_pct?: number | null;
+  disk: number | null;
+  disk_queue?: number | null;
+  pages_input?: number | null;
+  top_cpu?: [string, number][];
+  top_io?: [string, number][];
+}
+
+export interface PerfProcessRow {
+  name: string;
+  cpu_avg: number;
+  cpu_max: number;
+  memory_avg_bytes: number;
+  memory_max_bytes: number;
+  io_bps_avg: number;
+  instances: number;
+}
+
+export interface PerfMeasurement {
+  started_at: string | null;
+  finished_at: string;
+  duration_s: number;
+  interval_s: number;
+  period_s: number;
+  samples: PerfSample[];
+  logical_cpus: number;
+  total_memory_bytes: number;
+  processes: { by_cpu: PerfProcessRow[]; by_memory: PerfProcessRow[]; by_io: PerfProcessRow[]; memory_growth: unknown[] };
+  unavailable: Record<string, string>;
+  disk_kinds?: string[];
+}
+
+export interface Bottleneck {
+  id: string;
+  title: string;
+  problem: string;
+  evidence: string[];
+  period: string;
+  impact: "high" | "medium" | "low";
+  impact_label: string;
+  cause: string;
+  recommendation: string;
+  priority: 1 | 2 | 3;
+  priority_label: string;
+  confidence: "high" | "medium" | "low";
+  kind: "attention" | "info";
+  screen: string;
+}
+
+export interface PerfSystem {
+  problems: { days: number; categories: { id: string; label: string; count: number; last: string | null; top?: { name: string; count: number }[] }[]; errors: string[] };
+  boot: {
+    source: "diagnostics" | "system_log" | null;
+    official_reason: string | null;
+    fast_startup: boolean | null;
+    boots: { start: string | null; boot_s: number | null; main_path_s: number | null; post_boot_s: number | null }[];
+    degraders: { name: string; kind: string; degradation_s: number | null; time: string | null }[];
+    system_boots: { start: string; to_logon_s: number | null; type: number | null; type_label: string }[];
+  };
+  power: {
+    plan: { scheme_name: string | null; mode: string | null; mode_label: string | null; error: string | null };
+    battery: { present: boolean | null; percent?: number; plugged_in?: boolean | null; wear_percent?: number | null; cycles?: number | null; design_mwh?: number | null; full_mwh?: number | null; error: string | null };
+  };
+  volumes: { mountpoint: string; total_bytes: number; free_bytes: number }[];
+  disk_kinds: string[];
+}
+
+export interface PerfReport {
+  id?: number;
+  source?: "manual" | "full_scan";
+  measurement: PerfMeasurement | null;
+  system: PerfSystem;
+  bottlenecks: Bottleneck[];
+}
+
+export interface PerfProgress {
+  state: "none" | "running" | "done" | "cancelled" | "error";
+  duration_s?: number;
+  elapsed_s?: number;
+  samples?: number;
+  error?: string | null;
+  source?: "manual" | "full_scan";
+  recent?: { t: number; cpu: number | null; ram: number | null; disk: number | null }[];
+  report?: PerfReport | null;
+}
+
+export interface PerfRun {
+  id: number;
+  started_at: string;
+  finished_at: string;
+  duration_s: number;
+  source: "manual" | "full_scan";
+  summary: { cpu_avg: number | null; ram_avg: number | null; disk_avg: number | null; samples: number; attention: number; info: number };
+}

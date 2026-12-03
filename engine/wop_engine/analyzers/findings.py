@@ -214,3 +214,27 @@ def cleanup_findings(result: dict[str, Any] | None) -> list[dict[str, Any]]:
                 screen="cleanup", extra={"bytes": c["bytes"]},
             ))
     return out
+
+
+# --------------------------------------------------------------------------- desempenho
+
+PERF_CLASSIFICATION = {"events": "Estabilidade do sistema", "boot": "Inicialização", "battery": "Energia", "power": "Energia",
+                       "low": "Espaço em disco"}
+
+
+def performance_findings(bottlenecks: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
+    """Gargalos da Etapa 3C como achados (o relatório completo fica na tela Desempenho)."""
+    out = []
+    for b in bottlenecks or []:
+        if b["id"].startswith("low_space:"):
+            continue  # a etapa "Sistema e hardware" já aponta pouco espaço livre
+        prefix = b["id"].split(":", 1)[0].split("_", 1)[0]
+        out.append(finding(
+            "performance", "bottleneck", b["id"],
+            title=b["title"], detail=b["problem"], kind="attention" if b["kind"] == "attention" else "info",
+            classification=PERF_CLASSIFICATION.get(prefix, "Gargalo de desempenho"), risk="unknown", confidence=b["confidence"],
+            evidence=b["evidence"], screen=b["screen"],
+            extra={"priority": b["priority"], "impact": b["impact"], "cause": b["cause"], "recommendation": b["recommendation"],
+                   "period": b["period"]},
+        ))
+    return out

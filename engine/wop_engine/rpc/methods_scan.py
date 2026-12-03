@@ -27,6 +27,7 @@ KEEP_SCANS = 20
 SIGNATURE_WAIT_S = 120
 STORAGE_WAIT_S = 30 * 60
 CLEANUP_WAIT_S = 10 * 60
+PERF_MEASURE_S = 30
 
 _lock = threading.Lock()
 _current: FullScan | None = None
@@ -186,6 +187,39 @@ def step_storage(ctx: StepContext) -> StepResult:
                       findings=F.storage_findings(p))
 
 
+def step_performance(ctx: StepContext) -> StepResult:
+    """Medição curta de desempenho + eventos, inicialização e energia (somente leitura).
+
+    Roda primeiro, antes das etapas que usam CPU e disco, para medir o uso normal do computador.
+    """
+    from . import methods_perf as pf
+
+    try:
+        m = pf.start_measurement(PERF_MEASURE_S, source="full_scan")
+    except InvalidParams as exc:
+        raise RuntimeError(str(exc)) from exc
+    deadline = time.monotonic() + PERF_MEASURE_S + 120
+    while m.state == "running":
+        if ctx.cancelled:
+            m.cancel()
+        if time.monotonic() > deadline:
+            m.cancel()
+            raise RuntimeError("A medição de desempenho passou do tempo limite.")
+        p = m.progress()
+        ctx.progress(f"Medindo uso de CPU, memória e disco: {p['elapsed_s']:.0f} de {PERF_MEASURE_S} s")
+        time.sleep(0.5)
+    report = getattr(m, "report", None)
+    if m.state != "done" or report is None:
+        if ctx.cancelled:
+            return StepResult(summary={"state": m.state})
+        raise RuntimeError(m.error or f"Medição de desempenho terminou como '{m.state}'.")
+    result = StepResult(summary=pf.summary_of(report), findings=F.performance_findings(report["bottlenecks"]))
+    errors = report["system"]["problems"].get("errors") or []
+    if errors:
+        raise StepPartial(" ".join(errors), result)
+    return result
+
+
 def step_cleanup(ctx: StepContext) -> StepResult:
     """Análise de limpeza (somente leitura): o que pode ser recuperado, por risco."""
     from . import methods_cleanup as cl
@@ -232,6 +266,7 @@ def step_findings(ctx: StepContext) -> StepResult:
 
 def build_steps(include_storage: bool) -> list[Step]:
     steps = [
+        Step("performance", "Desempenho (medição de 30 s)", step_performance),
         Step("system", "Sistema e hardware", step_system),
         Step("processes", "Processos", step_processes),
         Step("apps", "Aplicativos instalados", step_apps),

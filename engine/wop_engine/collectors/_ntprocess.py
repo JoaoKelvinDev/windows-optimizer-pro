@@ -52,6 +52,13 @@ class SYSTEM_PROCESS_INFORMATION(ctypes.Structure):
         ("PagefileUsage", ctypes.c_size_t),
         ("PeakPagefileUsage", ctypes.c_size_t),
         ("PrivatePageCount", ctypes.c_size_t),
+        # IO_COUNTERS
+        ("ReadOperationCount", ctypes.c_longlong),
+        ("WriteOperationCount", ctypes.c_longlong),
+        ("OtherOperationCount", ctypes.c_longlong),
+        ("ReadTransferCount", ctypes.c_longlong),
+        ("WriteTransferCount", ctypes.c_longlong),
+        ("OtherTransferCount", ctypes.c_longlong),
     ]
 
 
@@ -65,6 +72,11 @@ class NtProcess:
     working_set: int
     threads: int
     session_id: int
+    private_bytes: int = 0      # memória confirmada privada (PagefileUsage)
+    io_read_bytes: int = 0      # acumulado desde o início do processo (arquivos, rede e dispositivos)
+    io_write_bytes: int = 0
+    handles: int = 0
+    hard_faults: int = 0        # falhas de página que exigiram leitura do disco
 
 
 _ntdll = ctypes.WinDLL("ntdll")
@@ -105,6 +117,11 @@ def snapshot() -> list[NtProcess]:
             working_set=info.WorkingSetSize,
             threads=info.NumberOfThreads,
             session_id=info.SessionId,
+            private_bytes=info.PagefileUsage,
+            io_read_bytes=info.ReadTransferCount,
+            io_write_bytes=info.WriteTransferCount,
+            handles=info.HandleCount,
+            hard_faults=info.HardFaultCount,
         ))
         if not info.NextEntryOffset:
             break

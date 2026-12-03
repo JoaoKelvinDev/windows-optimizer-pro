@@ -159,6 +159,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 
 | Etapa | O que faz | Observação |
 |---|---|---|
+| Desempenho | Medição de 30 s, eventos, inicialização e energia (Etapa 3C) | Roda primeiro, antes das etapas que usam CPU e disco, para medir o uso normal |
 | Sistema e hardware | Inventário (Etapa 1B) e espaço livre das unidades | Seção do inventário indisponível deixa a etapa "parcial" |
 | Processos, Aplicativos, Inicialização, Serviços | Mesmos coletores das telas da Fase 2, com nova leitura | Aplicativos fica "parcial" se o PowerShell (Store), os serviços ou a inicialização falharem |
 | Assinaturas digitais | Espera a verificação iniciada pelas etapas anteriores, até 2 min | Na primeira análise da sessão leva ~25 s; depois o cache torna quase instantâneo. Se passar do limite, a etapa fica "parcial" e as classificações seguem provisórias |
@@ -205,6 +206,39 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   origem e a segurança forem comprovadas.
 - O banco guarda as 10 análises mais recentes, com o resultado completo. "Abrir" e "Mostrar" só
   aceitam caminhos que apareceram numa análise.
+
+## Desempenho (`perf.*`, Etapa 3C — somente diagnóstico)
+
+- **Medição**: amostras a cada 2 s por 30 s, 1, 2 ou 5 min (padrão 2 min), com cancelamento. A
+  medição continua no motor com a janela minimizada. Uma medição por vez; a análise completa faz a
+  sua de 30 s antes das outras etapas.
+- **Fontes**: CPU por `psutil.cpu_times`; RAM por `psutil.virtual_memory`; memória confirmada por
+  `GetPerformanceInfo`; disco e paginação por contadores PDH (nomes em inglês, funcionam em qualquer
+  idioma); processos por `NtQuerySystemInformation`. A E/S por processo inclui disco, rede e
+  dispositivos, porque o Windows não separa esses valores sem rastreamento ETW.
+- **Conclusões prudentes**:
+  - RAM alta sozinha é "para conhecimento". "Sob pressão" exige também memória confirmada alta ou
+    leitura intensa de páginas do disco.
+  - Disco ocupado ganha confiança alta só com fila alta ou HDD.
+  - Erros de disco e WHEA "podem indicar", nunca "o disco está com defeito".
+  - Não há percentual de ganho prometido: o impacto é alto, médio ou baixo.
+  - A confiança cai em medições curtas (menos de 1 min ou 30 amostras).
+- **Memória crescendo** compara a memória privada do mesmo processo no início e no fim, a partir
+  de 1 min de medição. Não distingue cache normal de vazamento, por isso a confiança é baixa.
+- **Inicialização**: o log oficial (Diagnostics-Performance, com tempos e itens que atrasaram)
+  **exige administrador**. Sem ele, o tempo é estimado pelo log do Sistema, do início do Windows
+  (Kernel-General 12) ao logon (Winlogon 7001). Essa estimativa inclui o tempo na tela de bloqueio,
+  tem confiança baixa e só vira alerta com mediana acima de 2 min.
+- **Eventos** (7 dias):
+  - categorias lidas: desligamentos inesperados (41 e 6008 do mesmo desligamento contam uma vez),
+    telas azuis, erros de disco e NTFS, WHEA, serviços que falharam e aplicativos que travaram;
+  - serviços por usuário (ex.: `BcastDVRUserService_c9e73`) são agrupados pelo nome base;
+  - outros erros do log (DCOM, TPM etc.) não são interpretados.
+- **Energia**: plano e modo via `powrprof`; capacidade e ciclos da bateria via WMI `root\wmi`
+  (`BatteryFullChargedCapacity`, `BatteryStaticData`, `BatteryCycleCount`). Alguns firmwares informam
+  a capacidade atual igual à de projeto, com desgaste 0% mesmo após muitos ciclos.
+- **Temperatura** não é avaliada: o Windows não expõe leituras confiáveis sem drivers de terceiros.
+- O banco guarda as 10 medições mais recentes, com amostras, processos, eventos e gargalos.
 
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.

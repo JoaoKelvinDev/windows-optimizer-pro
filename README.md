@@ -39,6 +39,11 @@ explícita e dupla confirmação.
   por risco, pastas e maiores arquivos de cada categoria e "Abrir no Explorador". A análise
   completa ganhou a etapa "Limpeza" e o Dashboard mostra o espaço recuperável. Nada é apagado: a
   remoção chega na Fase 4, com prévia exata e dupla confirmação.
+- **Etapa 3C** concluída: desempenho **somente como diagnóstico**. Medição de 30 s a 5 min (CPU,
+  RAM, memória confirmada, disco, fila, paginação e processos que mais consomem), eventos do Windows
+  dos últimos 7 dias, tempos de inicialização e energia/bateria. Cada gargalo traz problema,
+  evidências, período, impacto estimado, causa provável, recomendação, prioridade e confiança. A
+  análise completa começa com uma medição de 30 s.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

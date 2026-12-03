@@ -12,6 +12,9 @@ interface Props {
   windowSeconds: number;
   now: number;
   height?: number;
+  /** rótulos das pontas do eixo de tempo (padrão: "-N min" e "agora") */
+  startLabel?: string;
+  endLabel?: string;
 }
 
 const PAD = { top: 8, right: 8, bottom: 20, left: 34 };
@@ -29,7 +32,7 @@ function windowLabel(s: number): string {
  * gráficos lado a lado sejam comparáveis. Lacunas (valores null) quebram a linha
  * em vez de serem interpoladas. Hover: linha-guia + tooltip. Tabela acessível oculta.
  */
-export function LineChart({ title, points, windowSeconds, now, height = 150 }: Props) {
+export function LineChart({ title, points, windowSeconds, now, height = 150, startLabel, endLabel }: Props) {
   const wrap = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(480);
   const [hover, setHover] = useState<ChartPoint | null>(null);
@@ -105,10 +108,10 @@ export function LineChart({ title, points, windowSeconds, now, height = 150 }: P
           </g>
         ))}
         <text x={PAD.left} y={height - 4} fontSize={10} fill="var(--color-faint)">
-          {windowLabel(windowSeconds)}
+          {startLabel ?? windowLabel(windowSeconds)}
         </text>
         <text x={width - PAD.right} y={height - 4} textAnchor="end" fontSize={10} fill="var(--color-faint)">
-          agora
+          {endLabel ?? "agora"}
         </text>
 
         {segments.map((seg, i) => (

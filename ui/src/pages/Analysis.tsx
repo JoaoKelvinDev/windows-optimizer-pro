@@ -27,7 +27,7 @@ const KIND_ORDER: FindingKind[] = ["attention", "opportunity", "info"];
 const RISK = { low: "baixo", moderate: "moderado", high: "alto", protected: "protegido", unknown: "não determinado" } as const;
 const CONFIDENCE = { high: "alta", medium: "média", low: "baixa" } as const;
 const MODULE_LABEL: Record<string, string> = {
-  system: "Sistema", processes: "Processos", apps: "Aplicativos", startup: "Inicialização", services: "Serviços", storage: "Armazenamento", cleanup: "Limpeza",
+  system: "Sistema", processes: "Processos", apps: "Aplicativos", startup: "Inicialização", services: "Serviços", storage: "Armazenamento", cleanup: "Limpeza", performance: "Desempenho",
 };
 
 function StepIcon({ status }: { status: StepStatus }) {
@@ -116,7 +116,7 @@ export function Analysis({ onNavigate }: { onNavigate?: (screen: string) => void
             <input type="checkbox" checked={includeStorage} onChange={(e) => setIncludeStorage(e.target.checked)} className="mt-0.5" />
             <span>
               Incluir análise do armazenamento do disco do Windows
-              <span className="block text-[12px] text-faint">Leva de 1 a 3 minutos a mais. Sem ela, a análise dura poucos segundos.</span>
+              <span className="block text-[12px] text-faint">Leva de 1 a 3 minutos a mais. Sem ela, a análise dura cerca de 1 minuto (inclui 30 s de medição de desempenho).</span>
             </span>
           </label>
           <button type="button" onClick={() => void start()} className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 bg-accent/15 px-3 py-1.5 text-[13px] hover:bg-accent/25">
@@ -203,7 +203,7 @@ function StepList({ steps, labels }: { steps: ScanStep[]; labels?: Record<string
 }
 
 const STEP_LABELS: Record<string, string> = {
-  system: "Sistema e hardware", processes: "Processos", apps: "Aplicativos instalados", startup: "Inicialização",
+  performance: "Desempenho (medição de 30 s)", system: "Sistema e hardware", processes: "Processos", apps: "Aplicativos instalados", startup: "Inicialização",
   services: "Serviços do Windows", signatures: "Assinaturas digitais", cleanup: "Limpeza (o que pode ser recuperado)", storage: "Armazenamento (disco do Windows)",
   findings: "Consolidação dos achados",
 };

@@ -128,3 +128,10 @@ def test_real_window(tmp_path: Path):
     assert not result["clError"], result["clText"]
     assert result["clDeleteButtons"] == 0
     assert result["clRevealBadCode"] == errors.INVALID_PARAMS
+    # Desempenho (3C): relatório da medição feita na análise completa, eventos, inicialização e energia
+    assert result["pfH1"] == "Desempenho", result
+    assert not result["pfError"], result["pfText"]
+    assert result["pfSummary"] and "feita na análise completa" in result["pfSummary"], result["pfText"]
+    for region in ("Gargalos", "Detalhes da medição", "Inicialização", "Eventos do sistema", "Energia"):
+        assert region in result["pfSections"], (region, result["pfSections"])
+    assert result["pfMeasureButton"] and result["pfActionButtons"] == 0
