@@ -147,7 +147,32 @@ PROBE = r"""
     stoScanFiles: status.files,
     stoFolderItems: folderResp.ok ? folderResp.result.items.length : -1,
     stoRevealBadCode: revealBad.error && revealBad.error.code,
+    ...(await analysisProbe()),
   });
+
+  // Análise completa (3A): iniciada pela própria tela, sem armazenamento; espera o resultado.
+  async function analysisProbe() {
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Análise completa").click();
+    for (let i = 0; i < 50 && !h1Is("Análise completa"); i++) await wait(100);
+    let startBtn = null;
+    for (let i = 0; i < 50 && !startBtn; i++) {
+      startBtn = [...document.querySelectorAll("main button")].find((b) => /Iniciar análise completa/.test(b.textContent));
+      if (!startBtn) await wait(100);
+    }
+    if (startBtn) startBtn.click();
+    const t0 = performance.now();
+    for (let i = 0; i < 1500 && !document.querySelector('section[aria-label="Resultado da análise"]'); i++) await wait(100);
+    const result = document.querySelector('section[aria-label="Resultado da análise"]');
+    return {
+      anH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+      anStarted: !!startBtn,
+      anSeconds: Math.round((performance.now() - t0) / 1000),
+      anResult: !!result,
+      anResultText: result ? result.textContent.slice(0, 600) : document.body.textContent.slice(0, 1500),
+      anHistory: document.querySelectorAll('section[aria-label="Análises anteriores"] li').length,
+      anActionButtons: [...document.querySelectorAll("main button")].filter((b) => /limpar|excluir|encerrar|desativar|desinstalar|corrigir|otimizar/i.test(b.textContent)).length,
+    };
+  }
 })()
 """
 SCAN_ROOT = os.path.dirname(os.path.abspath(app.__file__))  # pasta pequena e sempre presente
@@ -164,8 +189,8 @@ def probe(window, out_path: str) -> None:
             done = threading.Event()
             box: list = []
             window.evaluate_js(PROBE, lambda value: (box.append(value), done.set()))
-            if not done.wait(120):
-                result = {"fatal": "a sonda JavaScript não respondeu em 120 s"}
+            if not done.wait(300):
+                result = {"fatal": "a sonda JavaScript não respondeu em 300 s"}
             else:
                 raw = box[0]
                 result = json.loads(raw) if isinstance(raw, str) else {"fatal": f"retorno inesperado: {raw!r}"}

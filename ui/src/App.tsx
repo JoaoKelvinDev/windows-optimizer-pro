@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { ModulePlaceholder } from "./components/ModulePlaceholder";
 import { NAV_ITEMS } from "./nav";
+import { Analysis } from "./pages/Analysis";
 import { Apps } from "./pages/Apps";
 import { Dashboard } from "./pages/Dashboard";
 import { Processes } from "./pages/Processes";
@@ -18,7 +19,9 @@ export default function App() {
       <Sidebar active={active} onSelect={setActive} />
       <main className="min-w-0 flex-1 overflow-y-auto">
         {item.id === "dashboard" ? (
-          <Dashboard />
+          <Dashboard onNavigate={setActive} />
+        ) : item.id === "analysis" ? (
+          <Analysis onNavigate={setActive} />
         ) : item.id === "processes" ? (
           <Processes />
         ) : item.id === "apps" ? (

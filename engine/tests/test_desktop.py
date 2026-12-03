@@ -68,7 +68,7 @@ def test_real_window(tmp_path: Path):
     out = tmp_path / "gui.json"
     proc = subprocess.run(
         [sys.executable, str(Path(__file__).with_name("gui_smoke.py")), str(out)],
-        capture_output=True, text=True, timeout=180,
+        capture_output=True, text=True, timeout=360,
     )
     assert out.exists(), f"sem resultado; stderr:\n{proc.stderr}"
     result = json.loads(out.read_text(encoding="utf-8"))
@@ -115,3 +115,9 @@ def test_real_window(tmp_path: Path):
     assert result["stoScanState"] == "done" and result["stoScanFiles"] >= 1, result
     assert result["stoFolderItems"] >= 1
     assert result["stoRevealBadCode"] == errors.INVALID_PARAMS  # só caminhos vindos da análise
+    # Análise completa (3A)
+    assert result["anH1"] == "Análise completa" and result["anStarted"]
+    assert result["anResult"], result["anResultText"]
+    assert "Falhou" not in result["anResultText"].split("Etapas")[0], result["anResultText"]
+    assert result["anHistory"] >= 1
+    assert result["anActionButtons"] == 0

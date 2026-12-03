@@ -418,3 +418,68 @@ export interface StorageHistory {
   compared: { id: number; finished_at: string }[];
   growth_min_bytes: number;
 }
+
+// ------------------------------------------------------------ análise completa (3A)
+
+export type StepStatus = "pending" | "running" | "completed" | "partial" | "failed" | "skipped";
+export type ScanState = "none" | "running" | "completed" | "partial" | "failed" | "cancelled";
+export type FindingKind = "attention" | "opportunity" | "info";
+
+export interface ScanStep {
+  id: string;
+  label?: string;
+  status: StepStatus;
+  duration_ms: number | null;
+  error: string | null;
+  detail?: string | null;
+  summary: Record<string, unknown> | null;
+  findings?: number;
+}
+
+export interface LiveScan {
+  scan_id?: number;
+  state: ScanState;
+  options?: { include_storage?: boolean };
+  started_at?: number;
+  finished_at?: number | null;
+  elapsed_s?: number;
+  steps?: ScanStep[];
+}
+
+export interface ScanSummary {
+  findings_by_kind: Partial<Record<FindingKind, number>>;
+  findings: number;
+  steps: Record<string, StepStatus>;
+}
+
+export interface ScanListItem {
+  id: number;
+  started_at: string;
+  finished_at: string | null;
+  status: Exclude<ScanState, "none">;
+  options: { include_storage?: boolean };
+  summary: ScanSummary | null;
+}
+
+export interface Finding {
+  id: number;
+  module: string;
+  target_type: string;
+  target_id: string;
+  classification: string;
+  risk: "low" | "moderate" | "high" | "protected" | "unknown";
+  confidence: "low" | "medium" | "high";
+  evidence: string[];
+  title: string;
+  detail: string;
+  kind: FindingKind;
+  screen: string;
+  [extra: string]: unknown;
+}
+
+export interface ScanDetail extends ScanListItem {
+  system: { os?: string; version?: string; build?: string; cpu?: string; ram_bytes?: number } | null;
+  errors: { step: string; error: string }[];
+  steps: ScanStep[];
+  findings: Finding[];
+}

@@ -8,11 +8,12 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { LineChart } from "../components/LineChart";
 import { SystemInventory, UsageBar } from "../components/SystemInventory";
 import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
-import type { Alert, HistoryPoint } from "../lib/types";
+import { call } from "../lib/rpc";
+import type { Alert, HistoryPoint, ScanDetail, ScanListItem } from "../lib/types";
 import { REFRESH_OPTIONS, useLiveMetrics } from "../lib/useLiveMetrics";
 
 const RANGES = [
@@ -25,15 +26,12 @@ const RANGES = [
 /** Indicadores da spec 2.1 que dependem de módulos ainda não implementados. */
 const PENDING = [
   { label: "Saúde geral do sistema", phase: "Fase 3 (3D)", note: "com metodologia documentada" },
-  { label: "Aplicativos instalados", phase: "Fase 2 (2C)" },
-  { label: "Programas na inicialização", phase: "Fase 2 (2D)" },
   { label: "Arquivos temporários", phase: "Fase 3 (3B)" },
   { label: "Espaço potencialmente recuperável", phase: "Fase 3 (3B)", note: "sempre como estimativa" },
-  { label: "Recomendações pendentes", phase: "Fase 3" },
-  { label: "Última análise completa", phase: "Fase 3" },
+  { label: "Recomendações pendentes", phase: "Fase 3 (3D)" },
 ];
 
-export function Dashboard() {
+export function Dashboard({ onNavigate }: { onNavigate?: (screen: string) => void } = {}) {
   const live = useLiveMetrics();
   const [range, setRange] = useState(300);
   const s = live.latest;
@@ -174,6 +172,8 @@ export function Dashboard() {
         </section>
       )}
 
+      <LastScan onNavigate={onNavigate} />
+
       <section aria-labelledby="pending-title">
         <h2 id="pending-title" className="mb-1 font-display text-lg font-semibold">Indicadores que dependem da análise</h2>
         <p className="mb-3 text-[13px] text-muted">
@@ -263,6 +263,60 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
           </div>
         );
       })}
+    </section>
+  );
+}
+
+const STEP_NUMBER = (v: unknown) => (typeof v === "number" ? v : null);
+
+/** Última análise completa (Etapa 3A) e as contagens que ela registrou. */
+function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+  const [scan, setScan] = useState<ScanDetail | null | undefined>(undefined);
+  useEffect(() => {
+    call<{ scans: ScanListItem[] }>("scan.list")
+      .then((r) => {
+        const last = r.scans.find((x) => x.status !== "running");
+        return last ? call<ScanDetail>("scan.get", { scan_id: last.id }) : null;
+      })
+      .then(setScan)
+      .catch(() => setScan(null));
+  }, []);
+  if (scan === undefined) return null;
+  const step = (id: string) => scan?.steps.find((s) => s.id === id)?.summary ?? null;
+  const apps = STEP_NUMBER(step("apps")?.total);
+  const startup = STEP_NUMBER(step("startup")?.enabled);
+  const byKind = scan?.summary?.findings_by_kind ?? {};
+  return (
+    <section aria-label="Última análise completa" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="rounded-lg border border-line bg-panel px-4 py-3 sm:col-span-2">
+        <div className="text-[12px] text-muted">Última análise completa</div>
+        {scan ? (
+          <>
+            <div className="mt-1 text-[15px] font-medium">{formatDateTime(scan.started_at)}</div>
+            <div className="mt-0.5 text-[12px] text-muted">
+              {(byKind.attention ?? 0)} merecem atenção · {(byKind.opportunity ?? 0)} podem ser avaliados
+              {scan.status === "partial" ? " · análise parcial" : ""}
+            </div>
+          </>
+        ) : (
+          <div className="mt-1 text-[13px] text-muted">Nenhuma análise completa feita ainda.</div>
+        )}
+        {onNavigate && (
+          <button type="button" onClick={() => onNavigate("analysis")} className="mt-2 text-[12px] text-accent hover:underline">
+            {scan ? "Ver resultado ou analisar de novo" : "Fazer a primeira análise"}
+          </button>
+        )}
+      </div>
+      <div className="rounded-lg border border-line bg-panel px-4 py-3">
+        <div className="text-[12px] text-muted">Aplicativos instalados</div>
+        <div className="mt-1 font-display text-2xl font-semibold tabular-nums">{apps ?? "—"}</div>
+        <div className="text-[11px] text-faint">{apps !== null ? "na última análise" : "aparece após uma análise completa"}</div>
+      </div>
+      <div className="rounded-lg border border-line bg-panel px-4 py-3">
+        <div className="text-[12px] text-muted">Programas na inicialização</div>
+        <div className="mt-1 font-display text-2xl font-semibold tabular-nums">{startup ?? "—"}</div>
+        <div className="text-[11px] text-faint">{startup !== null ? "ativados, na última análise" : "aparece após uma análise completa"}</div>
+      </div>
     </section>
   );
 }

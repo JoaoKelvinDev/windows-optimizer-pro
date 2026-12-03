@@ -7,6 +7,6 @@ from .dispatcher import dispatch, dispatch_line
 from .registry import method, registered_methods
 
 # Módulos de métodos: importados aqui para que se registrem.
-from . import methods_apps, methods_metrics, methods_processes, methods_services, methods_startup, methods_storage, methods_system  # noqa: E402,F401
+from . import methods_apps, methods_metrics, methods_processes, methods_scan, methods_services, methods_startup, methods_storage, methods_system  # noqa: E402,F401
 
 __all__ = ["dispatch", "dispatch_line", "method", "registered_methods"]

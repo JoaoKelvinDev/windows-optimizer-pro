@@ -29,6 +29,10 @@ explícita e dupla confirmação.
   plano com progresso e cancelamento, mapa de ocupação navegável, categorias, tipos de arquivo,
   arquivos grandes, aplicativos mais pesados e pastas que mais cresceram entre análises.
   Nada é excluído; há só "Mostrar no Explorador". **Fase 2 (Diagnóstico) concluída.**
+- **Etapa 3A** concluída: análise completa que executa todos os módulos de leitura com progresso e
+  tratamento de erro por etapa (armazenamento opcional), grava análise, etapas e achados no banco
+  local (20 últimas) e mostra o que merece atenção ou avaliação, com acesso à tela de cada módulo.
+  O Dashboard passou a mostrar a última análise e as contagens de aplicativos e inicialização.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

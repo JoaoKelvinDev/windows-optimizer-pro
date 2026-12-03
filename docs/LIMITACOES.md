@@ -155,6 +155,26 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 | Crescimento de pastas | Cada análise concluída salva no banco local as pastas com 500 MB ou mais (até 6 níveis); guarda as 10 últimas por unidade | Precisa de duas análises da mesma unidade | Mostra pastas que cresceram 100 MB ou mais, preferindo a subpasta mais específica |
 | Mostrar no Explorador | `explorer.exe /select,"caminho"` | — | Só aceita caminhos que vieram da própria análise; não exclui, move nem altera nada |
 
+## Análise completa (`scan.*`, Etapa 3A)
+
+| Etapa | O que faz | Observação |
+|---|---|---|
+| Sistema e hardware | Inventário (Etapa 1B) e espaço livre das unidades | Seção do inventário indisponível deixa a etapa "parcial" |
+| Processos, Aplicativos, Inicialização, Serviços | Mesmos coletores das telas da Fase 2, com nova leitura | Aplicativos fica "parcial" se o PowerShell (Store), os serviços ou a inicialização falharem |
+| Assinaturas digitais | Espera a verificação iniciada pelas etapas anteriores, até 2 min | Na primeira análise da sessão leva ~25 s; depois o cache torna quase instantâneo. Se passar do limite, a etapa fica "parcial" e as classificações seguem provisórias |
+| Armazenamento (opcional) | Varredura completa do disco do Windows (Etapa 2F) | 1 a 3 min a mais; desligada por padrão |
+| Consolidação dos achados | Gera os achados com as classificações finais | — |
+
+- **Uma etapa com falha não interrompe as outras**: a análise termina "parcial" e mostra o erro de
+  cada etapa. Cancelar marca as etapas restantes como "puladas".
+- **Achados** seguem um modelo único (módulo, alvo, classificação, risco de agir, confiança,
+  evidências) e só incluem o que **merece atenção** (local/assinatura não conferem, sem
+  informações), **pode ser avaliado** (entradas órfãs, serviços sem arquivo, itens de terceiros
+  ativos na inicialização) ou é **para conhecimento** (consumo elevado no momento da análise,
+  arquivos com 1 GB ou mais). As listas completas continuam nas telas de cada módulo.
+- Consumo elevado é uma leitura pontual: a análise de gargalos ao longo do tempo chega na Etapa 3C.
+- O banco guarda as 20 análises mais recentes (etapas e achados das antigas saem junto).
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 
