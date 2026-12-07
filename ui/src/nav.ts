@@ -54,3 +54,6 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "settings", label: "Configurações", icon: Settings, availableIn: "Fase 5",
     summary: "Intervalo de atualização, retenção de histórico e preferências." },
 ];
+
+/** Troca de tela; `focus` (opcional) é o id de um item a abrir na tela de destino (ex.: vindo de uma recomendação). */
+export type Navigate = (screen: string, focus?: string) => void;

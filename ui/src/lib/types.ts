@@ -265,7 +265,7 @@ export interface StartupItem {
   flags: string[];
   evidence: string[];
   recommendation: string;
-  change: { allowed: boolean; reason: string; reversal: string | null };
+  change: { allowed: boolean; reason: string; reversal: string | null; requires_admin?: boolean };
   impact: { status: "not_measured"; reason: string };
   running: { instances: number; memory_bytes: number; cpu_percent: number | null } | null;
 }

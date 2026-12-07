@@ -160,8 +160,9 @@ def test_without_registered_types_nothing_can_be_planned(tmp_path):
     r = plans.create([{"type": "services.disable", "target": {"path": str(f)}}], source="test")
     assert r["plan"] is None and "ainda não está disponível" in r["rejected"][0]["reason"]
     assert f.exists()
-    # o aplicativo só registra os tipos das subetapas já entregues (4B: limpeza)
-    assert set(base.registered()) <= {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge"}
+    # o aplicativo só registra os tipos das subetapas já entregues (4B limpeza, 4C inicialização)
+    assert set(base.registered()) <= {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge",
+                                      "startup.disable", "startup.enable"}
 
 
 def test_create_freezes_plan_and_changes_nothing(sandbox):

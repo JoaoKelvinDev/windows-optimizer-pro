@@ -305,6 +305,23 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   de Entrega) aparecem com cadeado até a 4D. Categorias informativas (Windows.old, restos de
   instalação, WinSxS) nunca entram em plano.
 
+## Inicialização: desativar e reativar (`startup.disable`/`startup.enable`, Etapa 4C)
+
+- O app altera só o estado do item, nunca a entrada: o valor em `Run`, o atalho da pasta de
+  Inicialização, o pacote da Store e a tarefa agendada continuam existindo.
+- `StartupApproved`: 0x02 + zeros = ativado; 0x03 + data (FILETIME) = desativado, igual ao
+  Gerenciador de Tarefas. Reverter um "desativar" feito num item sem registro apaga o valor (volta ao
+  padrão do Windows, que é ativado).
+- Apps da Store: o app grava `State` (1 = desativado pelo usuário, 2 = ativado) em
+  `AppModel\SystemAppData`. Alguns apps leem o próprio estado só no próximo logon.
+- Tarefas agendadas: só as da sua conta, sem "executar com privilégios mais altos". Tarefas de
+  grupo (ex.: "Usuários autenticados"), de outras contas ou do sistema exigem administrador (4D).
+- Itens da máquina inteira (HKLM, pasta de Inicialização de todos os usuários) aparecem com cadeado
+  até a 4D. RunOnce e itens de política nunca entram em plano.
+- Se o item já está no estado pedido na hora de executar, ele é pulado como "bloqueado: já está
+  desativado/ativado". Se o valor mudou sem mudar o estado, é pulado como "mudou".
+- O efeito só aparece no próximo logon. Programas que já estão abertos continuam abertos.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

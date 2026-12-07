@@ -5,7 +5,7 @@ import { formatBytes, formatDateTime } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { Finding, FindingKind, LiveScan, ScanDetail, ScanListItem, ScanStep, StepStatus } from "../lib/types";
 import { useAppHidden } from "../lib/useAppVisibility";
-import { NAV_ITEMS } from "../nav";
+import { NAV_ITEMS, type Navigate } from "../nav";
 
 export const SCAN_STATUS_POLL_MS = 1000;
 
@@ -40,7 +40,7 @@ function StepIcon({ status }: { status: StepStatus }) {
   return <Icon size={15} className={`shrink-0 ${tone}`} aria-hidden />;
 }
 
-export function Analysis({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+export function Analysis({ onNavigate }: { onNavigate?: Navigate }) {
   const [live, setLive] = useState<LiveScan | null>(null);
   const [history, setHistory] = useState<ScanListItem[] | null>(null);
   const [detail, setDetail] = useState<ScanDetail | null>(null);
@@ -209,7 +209,7 @@ const STEP_LABELS: Record<string, string> = {
   findings: "Consolidação dos achados", recommendations: "Recomendações e índice de saúde",
 };
 
-function ScanResult({ detail, onNavigate }: { detail: ScanDetail; onNavigate?: (screen: string) => void }) {
+function ScanResult({ detail, onNavigate }: { detail: ScanDetail; onNavigate?: Navigate }) {
   const byKind = (k: FindingKind) => detail.findings.filter((f) => f.kind === k);
   const duration = detail.finished_at ? (new Date(detail.finished_at).getTime() - new Date(detail.started_at).getTime()) / 1000 : null;
   return (
@@ -280,7 +280,7 @@ function ScanResult({ detail, onNavigate }: { detail: ScanDetail; onNavigate?: (
   );
 }
 
-function FindingRow({ f, onNavigate }: { f: Finding; onNavigate?: (screen: string) => void }) {
+function FindingRow({ f, onNavigate }: { f: Finding; onNavigate?: Navigate }) {
   const screen = NAV_ITEMS.find((n) => n.id === f.screen);
   return (
     <li className="rounded-md border border-line/70 px-3 py-2">

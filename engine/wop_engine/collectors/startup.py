@@ -150,6 +150,7 @@ def read_registry_items(
                 else:
                     status = _status(st[0], STATE_LABELS[st[0]], st[1], src)
             out.append(_item(
+                approved_key={"root": ROOT_LABEL[root], "path": f"{APPROVED}\\{approved_sub}", "name": name} if approved_sub else None,
                 id=f"reg:{ROOT_LABEL[root]}:{path}:{name}",
                 source=kind,
                 origin=f"{ROOT_LABEL[root]}\\{path}",
@@ -224,6 +225,7 @@ def read_folder_items(
             else:
                 status = _status(st[0], STATE_LABELS[st[0]], st[1], f"{ROOT_LABEL[root]}\\{APPROVED}\\StartupFolder")
             out.append(_item(
+                approved_key={"root": ROOT_LABEL[root], "path": f"{APPROVED}\\StartupFolder", "name": fname},
                 id=f"folder:{scope}:{fname}",
                 source="startup_folder",
                 origin=folder,
@@ -367,6 +369,8 @@ def read_appx_items(
             if not display or str(display).startswith("@"):
                 display = task["display_name"] or pkg["name"]
             out.append(_item(
+                approved_key={"root": "HKCU", "path": f"{APPMODEL_STATE}\\{pkg['family']}\\{task['task_id']}", "name": "State",
+                              "kind": "appx"},
                 id=f"appx:{pkg['family']}:{task['task_id']}",
                 source="appx",
                 origin=f"Pacote {pkg['full']}",
@@ -382,6 +386,104 @@ def read_appx_items(
 
 
 # --------------------------------------------------------------------------- tarefas agendadas
+
+
+def current_user_ids() -> set[str]:
+    """Formas como o Agendador identifica o usuário atual (nome, DOMÍNIO\\nome, SID), em minúsculas."""
+    out: set[str] = set()
+    user, domain = os.environ.get("USERNAME", ""), os.environ.get("USERDOMAIN", "")
+    if user:
+        out |= {user.lower(), f"{domain}\\{user}".lower()}
+    try:
+        import win32api
+        import win32security
+
+        token = win32security.OpenProcessToken(win32api.GetCurrentProcess(), win32security.TOKEN_QUERY)
+        sid = win32security.GetTokenInformation(token, win32security.TokenUser)[0]
+        out.add(win32security.ConvertSidToStringSid(sid).lower())
+    except Exception:
+        pass
+    return out
+
+
+def task_user_owned(user_id: str | None, run_level: int | None, me: set[str] | None = None) -> bool:
+    """Tarefa da própria conta, sem "executar com privilégios mais altos": alterável sem administrador."""
+    if not user_id or run_level not in (0, None):
+        return False
+    return user_id.lower() in (me if me is not None else current_user_ids())
+
+
+def _task_item(task: Any, d: Any, triggers: list[int]) -> dict[str, Any]:
+    exec_actions = [a for a in d.Actions if a.Type == TASK_ACTION_EXEC]
+    if exec_actions:
+        a = exec_actions[0]
+        command = f'"{a.Path}" {a.Arguments or ""}'.strip()
+        exe = resolve_exe(f'"{os.path.expandvars(a.Path)}"')
+    else:
+        command, exe = "(ação que não executa um programa)", None
+    enabled = bool(task.Enabled)
+    try:
+        user_id, group_id, run_level = d.Principal.UserId or None, d.Principal.GroupId or None, d.Principal.RunLevel
+    except Exception:
+        user_id = group_id = run_level = None
+    owned = task_user_owned(user_id, run_level)
+    return _item(
+        id=f"task:{task.Path}",
+        source="task",
+        origin=f"Agendador de Tarefas: {task.Path}",
+        name=task.Name,
+        command=command,
+        exe=exe,
+        scope="user" if owned else "machine",
+        architecture=None,
+        status=_status("enabled" if enabled else "disabled", "Ativada" if enabled else "Desativada", source="Agendador de Tarefas"),
+        trigger="Ao iniciar o computador" if TASK_TRIGGER_BOOT in triggers else "Ao fazer logon",
+        author=(d.RegistrationInfo.Author or None),
+        task_path=task.Path,
+        principal={"user": user_id, "group": group_id, "run_level": run_level},
+    )
+
+
+def read_task(path: str) -> dict[str, Any] | None:
+    """Uma tarefa de logon/inicialização pelo caminho (fora da pasta \\Microsoft). SOMENTE LEITURA."""
+    import pythoncom
+    import win32com.client
+
+    parent, _, name = path.rpartition("\\")
+    if not name or parent.lower().startswith("\\microsoft"):
+        return None
+
+    def read() -> dict[str, Any] | None:
+        svc = win32com.client.Dispatch("Schedule.Service")
+        svc.Connect()
+        try:
+            task = svc.GetFolder(parent or "\\").GetTask(name)
+        except Exception:
+            return None
+        d = task.Definition
+        triggers = [t.Type for t in d.Triggers]
+        if TASK_TRIGGER_BOOT not in triggers and TASK_TRIGGER_LOGON not in triggers:
+            return None
+        return _task_item(task, d, triggers)
+
+    pythoncom.CoInitialize()
+    try:
+        return read()
+    finally:
+        pythoncom.CoUninitialize()
+
+
+def find_item(item_id: str) -> dict[str, Any] | None:
+    """Relê AGORA um item de inicialização pelo id (para revisão e revalidação). SOMENTE LEITURA."""
+    if not isinstance(item_id, str):
+        return None
+    kind = item_id.split(":", 1)[0]
+    if kind == "task":
+        return read_task(item_id[len("task:"):])
+    readers = {"reg": read_registry_items, "folder": read_folder_items, "appx": read_appx_items}
+    if kind not in readers:
+        return None
+    return next((i for i in readers[kind]() if i["id"] == item_id), None)
 
 
 def read_task_items() -> dict[str, Any]:
@@ -413,28 +515,7 @@ def read_task_items() -> dict[str, Any]:
                     if folder.Path.lower().startswith("\\microsoft\\") or folder.Path.lower() == "\\microsoft":
                         microsoft += 1
                         continue
-                    exec_actions = [a for a in d.Actions if a.Type == TASK_ACTION_EXEC]
-                    if exec_actions:
-                        a = exec_actions[0]
-                        command = f'"{a.Path}" {a.Arguments or ""}'.strip()
-                        exe = resolve_exe(f'"{os.path.expandvars(a.Path)}"')
-                    else:
-                        command, exe = "(ação que não executa um programa)", None
-                    enabled = bool(task.Enabled)
-                    items.append(_item(
-                        id=f"task:{task.Path}",
-                        source="task",
-                        origin=f"Agendador de Tarefas: {task.Path}",
-                        name=task.Name,
-                        command=command,
-                        exe=exe,
-                        scope="machine",
-                        architecture=None,
-                        status=_status("enabled" if enabled else "disabled", "Ativada" if enabled else "Desativada",
-                                       source="Agendador de Tarefas"),
-                        trigger="Ao iniciar o computador" if TASK_TRIGGER_BOOT in triggers else "Ao fazer logon",
-                        author=(d.RegistrationInfo.Author or None),
-                    ))
+                    items.append(_task_item(task, d, triggers))
                 except Exception:
                     denied += 1
             try:

@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import type { HealthIndex as Health, Recommendation } from "../lib/types";
-import { NAV_ITEMS } from "../nav";
+import { NAV_ITEMS, type Navigate } from "../nav";
 
 export const BAND_TONE: Record<Health["band"], string> = {
   good: "text-ok", fair: "text-warn", attention: "text-warn", critical: "text-bad",
@@ -56,7 +56,7 @@ const RISK = { low: "baixo", moderate: "moderado", high: "alto", protected: "pro
 const CONFIDENCE = { high: "alta", medium: "média", low: "baixa" } as const;
 const PRIORITY_TONE = { 1: "border-bad/50 text-bad", 2: "border-warn/50 text-warn", 3: "border-line text-muted" } as const;
 
-export function RecommendationCard({ r, onNavigate, brief = false }: { r: Recommendation; onNavigate?: (s: string) => void; brief?: boolean }) {
+export function RecommendationCard({ r, onNavigate, brief = false }: { r: Recommendation; onNavigate?: Navigate; brief?: boolean }) {
   const screen = r.screen ? NAV_ITEMS.find((n) => n.id === r.screen) : undefined;
   return (
     <li className="rounded-md border border-line/70 px-3 py-2">
@@ -69,9 +69,16 @@ export function RecommendationCard({ r, onNavigate, brief = false }: { r: Recomm
           <p className="mt-0.5 text-[12px] text-muted">{r.reason}</p>
         </div>
         {screen && onNavigate && (
-          <button type="button" onClick={() => onNavigate(screen.id)} className="inline-flex shrink-0 items-center gap-1 text-[12px] text-accent hover:underline">
-            Ver em {screen.label} <ArrowRight size={12} />
-          </button>
+          r.module === "startup" && r.how === "app" && screen.id === "startup" ? (
+            // abre a Inicialização com o item marcado; a alteração ainda passa pela revisão e dupla confirmação
+            <button type="button" onClick={() => onNavigate(screen.id, r.target_id)} className="inline-flex shrink-0 items-center gap-1 text-[12px] text-accent hover:underline">
+              Selecionar na Inicialização <ArrowRight size={12} />
+            </button>
+          ) : (
+            <button type="button" onClick={() => onNavigate(screen.id)} className="inline-flex shrink-0 items-center gap-1 text-[12px] text-accent hover:underline">
+              Ver em {screen.label} <ArrowRight size={12} />
+            </button>
+          )
         )}
       </div>
       {!brief && (

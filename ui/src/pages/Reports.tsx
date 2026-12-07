@@ -1,3 +1,4 @@
+import type { Navigate } from "../nav";
 import { CircleAlert, Download, Info, Lightbulb, Lock, TriangleAlert } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { HealthIndexView, RecommendationCard } from "../components/HealthIndex";
@@ -20,7 +21,7 @@ const STEP: Record<string, string> = {
   findings: "Consolidação dos achados", recommendations: "Recomendações e índice de saúde",
 };
 
-export function Reports({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
   const [scans, setScans] = useState<ScanListItem[] | null>(null);
   const [detail, setDetail] = useState<ScanDetail | null>(null);
   const [error, setError] = useState<string | null>(null);

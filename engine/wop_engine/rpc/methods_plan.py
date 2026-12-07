@@ -18,11 +18,12 @@ from typing import Any
 from ..authorization import plans
 from ..core import db
 from ..core.errors import InvalidParams
-from ..executor import base, cleanup_ops, runner
+from ..executor import base, cleanup_ops, runner, startup_ops
 from ..journal import quarantine
 from .registry import Param, method
 
 cleanup_ops.register_all()
+startup_ops.register_all()
 
 
 @method("plan.types")

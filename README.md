@@ -70,6 +70,15 @@ explícita e dupla confirmação.
   com dupla confirmação; os itens vencidos geram aviso no Dashboard e nunca são apagados sozinhos.
   **Esvaziar a Lixeira** também é possível: é exclusão permanente, avisada na revisão. Categorias
   que exigem administrador ficam bloqueadas até a 4D.
+- **Etapa 4C** concluída: **desativar e reativar itens da inicialização**, sem apagar nada. A tela
+  Inicialização ganhou seleção ("Revisar alterações") e um botão no painel de detalhes, sempre com o
+  mesmo fluxo de dupla confirmação. Registro (Run) e Pasta de Inicialização usam o mesmo valor do
+  Gerenciador de Tarefas (`StartupApproved`); apps da Microsoft Store usam o estado da tarefa de
+  inicialização; tarefas agendadas da sua conta são ligadas ou desligadas sem serem excluídas. Cada
+  alteração guarda o valor anterior e pode ser revertida; a reversão é bloqueada se outro programa
+  mudou o item depois. Software de hardware exige digitar o nome; itens essenciais, de segurança e
+  drivers continuam bloqueados; itens da máquina inteira ficam para a 4D. As recomendações
+  "pelo aplicativo" abrem a Inicialização com o item já marcado.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

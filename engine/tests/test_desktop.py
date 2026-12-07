@@ -99,7 +99,11 @@ def test_real_window(tmp_path: Path):
     assert not result["stError"], result["stText"]
     assert result["stRows"] >= 1, result["stText"]
     assert result["stPanel"], result["stText"]
-    assert result["stChangeButtons"] == 0
+    assert result["stChangeButtons"] <= 1  # 4C: só o "Desativar…/Reativar…" do item aberto
+    if result["stBoxes"]:  # 4C: revisão aberta e fechada sem executar
+        assert result["stDialogItems"] is None or result["stDialogItems"] >= 1, result
+        assert result["stDialogClosed"] in (None, True), result
+    assert result["stUnchanged"], "estados da inicialização mudaram sem execução"
     # tela de Serviços do Windows (2E)
     assert result["svH1"] == "Serviços do Windows"
     assert not result["svError"], result["svText"]

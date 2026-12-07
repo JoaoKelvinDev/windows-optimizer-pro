@@ -1,7 +1,9 @@
 import { ArrowDown, ArrowUp, Info, Lock, RefreshCw, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { PlanFlow } from "../components/PlanFlow";
 import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
-import type { StartupCategory, StartupItem, StartupSource } from "../lib/types";
+import { call, EngineError } from "../lib/rpc";
+import type { Plan, PlanCreateResult, StartupCategory, StartupItem, StartupSource } from "../lib/types";
 import { useStartup } from "../lib/useStartup";
 
 const CATEGORY_ORDER: StartupCategory[] = ["app", "hardware", "unknown", "orphan", "driver", "security", "windows"];
@@ -26,6 +28,12 @@ type SortKey = "name" | "status" | "category" | "running";
 type Filter = "all" | "enabled" | "disabled" | "registry" | "startup_folder" | "appx" | "task" | "locked" | "orphan" | "attention";
 
 const isEnabled = (i: StartupItem) => ENABLED_STATES.has(i.status.state);
+
+/** Pode entrar num plano nesta versão: alterável, sem administrador, ativado ou desativado (não política/RunOnce). */
+export const pickable = (i: StartupItem) =>
+  i.change.allowed && !i.change.requires_admin && i.scope === "user" && (i.status.state === "enabled" || i.status.state === "disabled");
+const actionOf = (i: StartupItem) => (i.status.state === "enabled" ? "startup.disable" : "startup.enable");
+const errorText = (e: unknown) => (e instanceof EngineError ? e.message : "Falha inesperada ao falar com o motor.");
 const needsAttention = (i: StartupItem) => i.flags.some((f) => ATTENTION.includes(f));
 
 export function matchesStartup(i: StartupItem, q: string): boolean {
@@ -55,8 +63,13 @@ function passes(i: StartupItem, f: Filter): boolean {
   }
 }
 
-export function Startup() {
+export function Startup({ focusId }: { focusId?: string | null } = {}) {
   const { data, error, loading, refresh } = useStartup();
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [flow, setFlow] = useState<Plan | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [focused, setFocused] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "status", desc: false });
@@ -77,6 +90,53 @@ export function Startup() {
         return (va < vb ? -1 : 1) * dir;
       });
   }, [data, filter, query, sort]);
+
+  // vindo de uma recomendação: abre o item e já o deixa marcado (nada é executado)
+  useEffect(() => {
+    if (!data || !focusId || focused === focusId) return;
+    setFocused(focusId);
+    const it = data.items.find((i) => i.id === focusId);
+    if (!it) return;
+    setSelectedId(it.id);
+    if (pickable(it)) setPicked((cur) => new Set(cur).add(it.id));
+  }, [data, focusId, focused]);
+
+  const togglePick = (id: string) =>
+    setPicked((cur) => {
+      const next = new Set(cur);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const review = async (ids: string[]) => {
+    if (!data) return;
+    const items = data.items.filter((i) => ids.includes(i.id) && pickable(i)).map((i) => ({ type: actionOf(i), target: { id: i.id } }));
+    if (!items.length) return;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const r = await call<PlanCreateResult>("plan.create", { items, source: "startup" });
+      if (r.plan) setFlow(r.plan);
+      else setNotice(`Nenhum item pôde entrar no plano: ${r.rejected.map((x) => `${x.display.name ?? ""}: ${x.reason}`).join(" ")}`);
+    } catch (e) {
+      setNotice(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const closeFlow = (executed: boolean) => {
+    setFlow(null);
+    if (executed) {
+      setPicked(new Set());
+      refresh();
+    }
+  };
+
+  const pickedItems = (data?.items ?? []).filter((i) => picked.has(i.id) && pickable(i));
+  const toDisable = pickedItems.filter((i) => i.status.state === "enabled").length;
+  const toEnable = pickedItems.length - toDisable;
 
   const selected = data?.items.find((i) => i.id === selectedId) ?? null;
   const all = data?.items ?? [];
@@ -109,8 +169,8 @@ export function Startup() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <p className="flex items-center gap-1.5 text-[12px] text-faint">
-            <Lock size={13} /> Somente leitura: nada é desativado nesta tela.
+          <p className="flex max-w-xs items-start gap-1.5 text-[12px] text-faint">
+            <Lock size={13} className="mt-0.5 shrink-0" /> Desativar não apaga nada e pode ser desfeito. Toda alteração passa por revisão e dupla confirmação.
           </p>
           <button
             type="button"
@@ -130,6 +190,7 @@ export function Startup() {
             <span className="text-muted">{error}</span>
           </div>
         )}
+        {notice && <p role="status" className="rounded-lg border border-line bg-panel px-4 py-2 text-[13px] text-muted">{notice}</p>}
         {data && data.errors.length > 0 && (
           <p className="flex items-center gap-1.5 text-[12px] text-warn">
             <TriangleAlert size={13} /> {data.errors.join(" ")}
@@ -188,6 +249,7 @@ export function Startup() {
           <table className="w-full border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-panel text-left text-[12px] text-muted">
               <tr className="border-b border-line">
+                <th className="w-8 px-2 py-2"><span className="sr-only">Selecionar</span></th>
                 <SortHeader label="Item" k="name" sort={sort} onSort={toggleSort} />
                 <SortHeader label="Status" k="status" sort={sort} onSort={toggleSort} />
                 <th className="px-3 py-2 font-medium">Origem</th>
@@ -209,6 +271,18 @@ export function Startup() {
                     aria-selected={active}
                     className={`cursor-default border-b border-line/60 ${active ? "bg-accent/10" : "hover:bg-panel-2"}`}
                   >
+                    <td className="w-8 px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
+                      {pickable(i) ? (
+                        <input
+                          type="checkbox"
+                          checked={picked.has(i.id)}
+                          onChange={() => togglePick(i.id)}
+                          aria-label={`${isEnabled(i) ? "Desativar" : "Reativar"} ${i.name}`}
+                        />
+                      ) : i.change.allowed && i.change.requires_admin ? (
+                        <span title="Exige administrador: disponível a partir da Etapa 4D."><Lock size={12} className="inline text-faint" aria-label="Exige administrador" /></span>
+                      ) : null}
+                    </td>
                     <td className="max-w-0 px-3 py-1.5">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-medium">{i.name}</span>
@@ -249,8 +323,27 @@ export function Startup() {
           )}
         </div>
 
-        {selected && <StartupDetails i={selected} onClose={() => setSelectedId(null)} />}
+        {selected && <StartupDetails i={selected} onClose={() => setSelectedId(null)} onChange={pickable(selected) && !busy ? () => void review([selected.id]) : undefined} />}
       </div>
+
+      {pickedItems.length > 0 && (
+        <div className="mx-8 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/50 bg-panel px-4 py-3 shadow-lg">
+          <div className="text-[13px]">
+            {toDisable > 0 && <span className="font-medium">{toDisable} para desativar</span>}
+            {toDisable > 0 && toEnable > 0 && " · "}
+            {toEnable > 0 && <span className="font-medium">{toEnable} para reativar</span>}
+            <div className="text-[11px] text-faint">Nada muda antes da revisão e da confirmação final.</div>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setPicked(new Set())} className="rounded-md border border-line px-3 py-1.5 text-[13px] hover:border-fg/40">Desmarcar</button>
+            <button type="button" disabled={busy} onClick={() => void review([...picked])} className="rounded-md border border-accent/60 bg-accent/20 px-3 py-1.5 text-[13px] font-medium hover:bg-accent/30 disabled:opacity-50">
+              {busy ? "Preparando…" : "Revisar alterações"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {flow && <PlanFlow plan={flow} title="Inicialização: revisão e confirmação" onClose={closeFlow} />}
     </div>
   );
 }
@@ -288,7 +381,7 @@ function SortHeader({ label, k, sort, onSort, align }: {
   );
 }
 
-function StartupDetails({ i, onClose }: { i: StartupItem; onClose: () => void }) {
+function StartupDetails({ i, onClose, onChange }: { i: StartupItem; onClose: () => void; onChange?: () => void }) {
   const run = i.running;
   const rows: [string, ReactNode][] = [
     ["Status", <>{i.status.label}{i.status.since && <> desde {formatDateTime(i.status.since)}</>}{i.status.source && <div className="text-faint">{i.status.source}</div>}</>],
@@ -346,6 +439,11 @@ function StartupDetails({ i, onClose }: { i: StartupItem; onClose: () => void })
         </div>
         <div className="mt-1 text-muted">{i.change.reason}</div>
         {i.change.reversal && <div className="mt-1 text-muted">{i.change.reversal}</div>}
+        {onChange && (
+          <button type="button" onClick={onChange} className="mt-2 rounded-md border border-accent/60 bg-accent/15 px-2.5 py-1 text-[12px] hover:bg-accent/25">
+            {isEnabled(i) ? "Desativar…" : "Reativar…"}
+          </button>
+        )}
       </div>
     </aside>
   );

@@ -5,7 +5,7 @@ import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { Bottleneck, PerfProcessRow, PerfProgress, PerfReport, PerfRun, PerfSample, PerfSystem } from "../lib/types";
 import { useAppHidden } from "../lib/useAppVisibility";
-import { NAV_ITEMS } from "../nav";
+import { NAV_ITEMS, type Navigate } from "../nav";
 
 export const PERF_POLL_MS = 1000;
 export const DURATIONS = [
@@ -28,7 +28,7 @@ function avg(samples: PerfSample[], key: "cpu" | "ram" | "disk"): number | null 
   return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
 }
 
-export function Performance({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+export function Performance({ onNavigate }: { onNavigate?: Navigate }) {
   const [duration, setDuration] = useState(120);
   const [progress, setProgress] = useState<PerfProgress | null>(null);
   const [report, setReport] = useState<PerfReport | null | undefined>(undefined);
@@ -191,7 +191,7 @@ function RunningMeasurement({ progress, onCancel }: { progress: PerfProgress; on
   );
 }
 
-function ReportView({ report, onNavigate }: { report: PerfReport; onNavigate?: (screen: string) => void }) {
+function ReportView({ report, onNavigate }: { report: PerfReport; onNavigate?: Navigate }) {
   const m = report.measurement;
   const attention = report.bottlenecks.filter((b) => b.kind === "attention");
   const info = report.bottlenecks.filter((b) => b.kind === "info");
@@ -247,7 +247,7 @@ function Tile({ label, value, hint }: { label: string; value: string; hint?: str
   );
 }
 
-function BottleneckCard({ b, onNavigate }: { b: Bottleneck; onNavigate?: (screen: string) => void }) {
+function BottleneckCard({ b, onNavigate }: { b: Bottleneck; onNavigate?: Navigate }) {
   const screen = b.screen !== "performance" ? NAV_ITEMS.find((n) => n.id === b.screen) : undefined;
   return (
     <li className="rounded-md border border-line/70 px-3 py-2">

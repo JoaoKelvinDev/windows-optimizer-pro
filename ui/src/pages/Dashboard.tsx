@@ -1,3 +1,4 @@
+import type { Navigate } from "../nav";
 import {
   Activity,
   Archive,
@@ -25,7 +26,7 @@ const RANGES = [
   { label: "30 min", seconds: 1800 },
 ];
 
-export function Dashboard({ onNavigate }: { onNavigate?: (screen: string) => void } = {}) {
+export function Dashboard({ onNavigate }: { onNavigate?: Navigate } = {}) {
   const live = useLiveMetrics();
   const [range, setRange] = useState(300);
   const s = live.latest;
@@ -248,7 +249,7 @@ function Alerts({ alerts }: { alerts: Alert[] }) {
 const STEP_NUMBER = (v: unknown) => (typeof v === "number" ? v : null);
 
 /** Última análise completa (Etapa 3A) e as contagens que ela registrou. */
-function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+function LastScan({ onNavigate }: { onNavigate?: Navigate }) {
   const [scan, setScan] = useState<ScanDetail | null | undefined>(undefined);
   useEffect(() => {
     call<{ scans: ScanListItem[] }>("scan.list")
@@ -358,7 +359,7 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
 }
 
 /** Quarentena com prazo vencido: só avisa. Esvaziar é uma operação com dupla confirmação na Limpeza. */
-function QuarantineNotice({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+function QuarantineNotice({ onNavigate }: { onNavigate?: Navigate }) {
   const [q, setQ] = useState<QuarantineSummary | null>(null);
   useEffect(() => {
     call<QuarantineSummary>("quarantine.summary").then(setQ).catch(() => setQ(null));

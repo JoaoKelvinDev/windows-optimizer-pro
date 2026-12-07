@@ -55,9 +55,10 @@ const BASE = [
   item({ name: "Falso Defender", category: "unknown", flags: ["unexpected_location"], risk: "moderate" }),
 ];
 
-function engine(responses: StartupList[]) {
+function engine(responses: StartupList[], extra: Record<string, (p: Record<string, unknown>) => unknown> = {}) {
   let n = 0;
   const call = vi.fn(async (method: unknown, _params?: unknown) => {
+    if (extra[method as string]) return { ok: true, result: extra[method as string]((_params ?? {}) as Record<string, unknown>) };
     if (method !== "startup.list") throw new Error(`método inesperado ${String(method)}`);
     return { ok: true, result: responses[Math.min(n++, responses.length - 1)] };
   });
@@ -66,7 +67,7 @@ function engine(responses: StartupList[]) {
 }
 
 const bodyRows = () => screen.getAllByRole("row").slice(1);
-const names = () => bodyRows().map((r) => within(r).getAllByRole("cell")[0].querySelector("span")?.textContent ?? "");
+const names = () => bodyRows().map((r) => within(r).getAllByRole("cell")[1].querySelector("span")?.textContent ?? "");
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {
@@ -119,7 +120,7 @@ describe("tela de inicialização", () => {
     expect(bodyRows().length).toBe(BASE.length); // a busca também olha o comando
   });
 
-  it("painel mostra status com data, reversão, impacto não medido e nenhum botão de desativar", async () => {
+  it("painel mostra status com data, reversão, impacto não medido; abrir não altera nada", async () => {
     engine([list(BASE)]);
     render(<Startup />);
     await act(() => vi.advanceTimersByTimeAsync(50));
@@ -128,8 +129,8 @@ describe("tela de inicialização", () => {
     expect(within(panel).getByText(/desde 11\/07\/2025/)).toBeInTheDocument();
     expect(within(panel).getByText(/Desativação reversível/)).toBeInTheDocument();
     expect(within(panel).getByText(/Não medido\. Exige administrador\./)).toBeInTheDocument();
-    expect(within(panel).getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Fechar detalhes"]);
-    expect(screen.queryByRole("button", { name: /desativar|ativar|remover|excluir/i })).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Reativar…" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /remover|excluir/i })).toBeNull();
   });
 
   it("item protegido aparece como não alterável, sem método de reversão", async () => {
@@ -162,5 +163,61 @@ describe("tela de inicialização", () => {
     fireEvent.click(screen.getByRole("button", { name: /Atualizar lista/ }));
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(call.mock.calls[1][1]).toEqual({ refresh: true });
+  });
+
+  it("seleção: só itens alteráveis sem administrador; revisar cria o plano com a ação certa", async () => {
+    const machine = item({ name: "Riot Vanguard", scope: "machine",
+      change: { allowed: true, requires_admin: true, reason: "Exige administrador: Etapa 4D.", reversal: "x" } });
+    const plan = {
+      id: 3, created_at: "", status: "draft", source: "startup", content_hash: "h".repeat(64), estimated_bytes: 0, requires_admin: 0,
+      needs_phrase: [], authorized_at: null, finished_at: null, draft_expires_at: "", rejected: [],
+      items: [{ id: 1, position: 0, operation_type: "startup.disable", target: { id: "WallpaperEngine" }, risk: "low", requires_admin: false,
+        needs_phrase: false, confirm_phrase: null, recommendation_id: null, operation: null,
+        display: { name: "WallpaperEngine", what: "Desativar: WallpaperEngine deixa de abrir com o Windows. A entrada não é apagada." } }],
+    };
+    const create = vi.fn(() => ({ plan, rejected: [] }));
+    const call = engine([list([...BASE, machine])], { "plan.create": create });
+    render(<Startup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByRole("checkbox", { name: "Desativar WallpaperEngine" })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Reativar Steam" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /SecurityHealth/ })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: /Riot Vanguard/ })).toBeNull();
+    expect(screen.getByLabelText("Exige administrador")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Desativar WallpaperEngine" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Reativar Steam" }));
+    expect(screen.getByText("1 para desativar")).toBeInTheDocument();
+    expect(screen.getByText("1 para reativar")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Revisar alterações" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    const sent = call.mock.calls.find((c) => c[0] === "plan.create")![1] as { items: unknown[]; source: string };
+    expect(sent.source).toBe("startup");
+    expect(sent.items).toEqual([
+      { type: "startup.disable", target: { id: "WallpaperEngine" } },
+      { type: "startup.enable", target: { id: "Steam" } },
+    ]);
+    expect(within(screen.getByRole("dialog")).getByText(/A entrada não é apagada/)).toBeInTheDocument();
+    expect(call.mock.calls.some((c) => c[0] === "plan.authorize" || c[0] === "plan.execute")).toBe(false);
+  });
+
+  it("vindo de uma recomendação: abre o item já marcado, sem executar", async () => {
+    const call = engine([list(BASE)]);
+    render(<Startup focusId="WallpaperEngine" />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByRole("complementary", { name: /Detalhes de WallpaperEngine/ })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Desativar WallpaperEngine" })).toBeChecked();
+    expect(screen.getByText("1 para desativar")).toBeInTheDocument();
+    expect(call.mock.calls.every((c) => c[0] === "startup.list")).toBe(true);
+  });
+
+  it("recusa do motor aparece como aviso", async () => {
+    engine([list(BASE)], { "plan.create": () => ({ plan: null, rejected: [{ index: 0, operation_type: "startup.disable", reason: "Já está desativado.", display: { name: "WallpaperEngine" } }] }) });
+    render(<Startup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Desativar WallpaperEngine" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revisar alterações" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByRole("status")).toHaveTextContent("WallpaperEngine: Já está desativado.");
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

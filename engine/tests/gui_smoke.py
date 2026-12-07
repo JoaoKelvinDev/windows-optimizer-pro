@@ -89,7 +89,36 @@ PROBE = r"""
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const stAside = document.querySelector("aside");
   const stButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
+  // 4C: marca um item, abre a revisão e FECHA sem executar; os estados não podem mudar.
+  const stState = async () => {
+    const r = await api.call("startup.list", {});
+    return r.ok ? JSON.stringify(r.result.items.map((i) => [i.id, i.status.state, i.status.since])) : null;
+  };
+  const stBefore = await stState();
+  const stBoxes = [...document.querySelectorAll('tbody input[type="checkbox"]')];
+  let stDialogItems = null, stDialogClosed = null;
+  if (stBoxes.length) {
+    stBoxes[0].click();
+    await wait(200);
+    const rev = [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Revisar alterações");
+    if (rev) {
+      rev.click();
+      for (let i = 0; i < 100 && !document.querySelector('[role="dialog"]'); i++) await wait(100);
+      const dlg = document.querySelector('[role="dialog"]');
+      stDialogItems = dlg ? dlg.querySelectorAll("li").length : null;
+      const close = dlg && dlg.querySelector('button[aria-label="Fechar sem executar"]');
+      if (close) close.click();
+      for (let i = 0; i < 50 && document.querySelector('[role="dialog"]'); i++) await wait(100);
+      stDialogClosed = !document.querySelector('[role="dialog"]');
+    }
+    stBoxes[0].click();
+  }
+  const stAfter = await stState();
   const st = {
+    stBoxes: stBoxes.length,
+    stDialogItems,
+    stDialogClosed,
+    stUnchanged: stBefore !== null && stBefore === stAfter,
     stH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     stRows: stRows.length,
     stPanel: !!stAside && stAside.textContent.includes("Risco de desativar"),
