@@ -6,8 +6,9 @@
   --headless   lê requisições JSON-RPC (uma por linha) do stdin e responde no stdout.
                Usado em testes e diagnóstico; não abre janela.
   --version    mostra a versão.
-
-O worker elevado chega na Fase 4.
+  --elevated-worker plan|revert <id> <código> [--data-dir <pasta>]
+               processo elevado (UAC) aberto pelo próprio aplicativo para executar os itens de
+               administrador de um plano já autorizado (ou uma reversão). Ver executor/elevation.py.
 """
 
 from __future__ import annotations
@@ -46,7 +47,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="store_true", help="mostra a versão e sai")
     parser.add_argument("--dev", action="store_true", help="carrega a interface do Vite (desenvolvimento)")
     parser.add_argument("--debug", action="store_true", help="habilita DevTools")
+    parser.add_argument("--elevated-worker", nargs=3, metavar=("TIPO", "ID", "CODIGO"), help=argparse.SUPPRESS)
+    parser.add_argument("--data-dir", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+
+    if args.elevated_worker:
+        import os
+
+        if args.data_dir:  # o processo elevado não herda o ambiente: usa a mesma pasta de dados do aplicativo
+            os.environ["WOP_DATA_DIR"] = args.data_dir
+        kind, ref, token = args.elevated_worker
+        if kind not in ("plan", "revert") or not ref.isdigit():
+            return 2
+        setup_logging()
+        from .executor import worker
+
+        return worker.main(kind, int(ref), token)
 
     if args.version:
         print(f"Windows Optimizer Pro engine {__version__}")

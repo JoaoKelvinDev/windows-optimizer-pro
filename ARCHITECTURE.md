@@ -59,8 +59,11 @@ Consequência de projeto: o motor tem dois "mundos" separados no código — `co
 
 ### 3.2 Elevação
 - O app roda com o usuário comum.
-- Quando um plano confirmado contém itens que exigem admin, o motor grava o plano (assinado com HMAC) em arquivo temporário e inicia `wop.exe --elevated-worker <arquivo>` via `ShellExecute runas` (sem janela).
-- O worker verifica a assinatura, revalida os alvos, executa **apenas** aquele plano, grava o resultado no journal e encerra. Não fica residente.
+- Quando um plano confirmado contém itens que exigem admin, o motor executa primeiro os itens comuns e depois inicia `wop.exe --elevated-worker plan <id> <código> --data-dir <pasta>` via `ShellExecuteEx runas` (sem janela). Em desenvolvimento: `pythonw -m wop_engine ...`.
+- **Decisão da Etapa 4D-1 (substitui o arquivo assinado com HMAC):** o plano **não sai do banco**. O código na linha de comando é aleatório (64 hex), de uso único e vale 10 min; no banco (`elevation_tokens`, migração 0009) fica só o seu hash, amarrado ao tipo (`plan`/`revert`) e ao id. Não há chave secreta para guardar e nenhum arquivo intermediário que possa ser trocado.
+- O worker confere que está elevado, consome o código (invalida), confere que o plano está `executing` e que o conteúdo gravado bate com o hash autorizado, e executa **apenas** os itens de administrador ainda não executados, com o mesmo `ItemRunner` do app (revalidação, backup antes, journal). Grava o resumo e encerra. Não fica residente e só conhece os tipos de operação que existem no código.
+- UAC recusado (erro 1223) → os itens de admin ficam `skipped_blocked` ("permissão negada"); o resto do plano não é afetado. Cancelar marca `cancel_requested` no banco; o worker confere entre um item e outro.
+- Reverter uma operação que exigiu admin abre um worker `revert <operation_id>` do mesmo jeito. Se o próprio app já roda como administrador, tudo roda no processo do app.
 
 ## 4. Tecnologias escolhidas e justificativa
 

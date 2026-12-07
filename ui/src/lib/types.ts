@@ -791,6 +791,8 @@ export interface PlanStatus extends Plan {
   total: number;
   results: Partial<Record<OperationResult, number>>;
   cancel_requested: boolean;
+  /** 4D-1: processo de administrador (UAC) */
+  elevation: "waiting" | "running" | "done" | "denied" | "failed" | null;
 }
 
 // ------------------------------------------------------------ quarentena (4B)
@@ -823,4 +825,17 @@ export interface RestoreGroupResult {
   conflicts: number;
   failed: number;
   errors: string[];
+}
+
+// ------------------------------------------------------------ alterações recentes (4D-1)
+
+export interface RecentOperation {
+  operation_id: number;
+  operation_type: string;
+  finished_at: string;
+  target: Record<string, unknown>;
+  display: PlanDisplay;
+  original: Record<string, unknown>;
+  state_after: Record<string, unknown> | null;
+  requires_admin: boolean;
 }

@@ -26,7 +26,7 @@ from ..collectors import startup as col
 from ..collectors.signatures import shared_verifier, version_info
 from .base import Inspection
 
-ADMIN_4D = "Exige administrador: disponível a partir da Etapa 4D."
+ADMIN_4D = "Exige administrador: disponível a partir da Etapa 4D-2."
 ROOTS = {"HKCU": winreg.HKEY_CURRENT_USER, "HKLM": winreg.HKEY_LOCAL_MACHINE}
 # Únicos lugares em que estas operações escrevem (os testes trocam por HKCU\Software\WOPTest).
 ALLOWED_PREFIXES = (col.APPROVED + "\\", col.APPMODEL_STATE + "\\")

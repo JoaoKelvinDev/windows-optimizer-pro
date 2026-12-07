@@ -322,6 +322,28 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   desativado/ativado". Se o valor mudou sem mudar o estado, é pulado como "mudou".
 - O efeito só aparece no próximo logon. Programas que já estão abertos continuam abertos.
 
+## Processo de administrador e serviços (`service.*`, `operation.recent`, Etapa 4D-1)
+
+- O pedido do UAC aparece uma vez por execução de plano (depois dos itens comuns) e uma vez por
+  reversão de item de administrador. Se o Windows estiver configurado para não pedir (UAC desligado
+  numa conta administradora), o processo roda sem perguntar; numa conta comum, o Windows pede a senha
+  de um administrador.
+- O código de uso único vale 10 minutos: se o pedido do UAC ficar aberto mais que isso, o processo
+  elevado recusa o código e os itens terminam como "falhou", sem alteração.
+- Enquanto o pedido do UAC está aberto, a tela mostra "Aguardando sua permissão no Windows…". Cancelar
+  nesse momento só tem efeito depois que o UAC for respondido (o processo elevado vê o pedido de
+  cancelamento antes do primeiro item).
+- Serviços: um por vez, pelo painel de detalhes. Serviços por usuário (ex.: `CDPUserSvc_xxxx`) não são
+  alterados (o Windows os recria a cada logon a partir do modelo). Drivers não aparecem na lista.
+- Desativar um serviço em execução também o para. Parar sem desativar não impede que ele volte no
+  próximo reinício ou quando um programa (ou gatilho) o iniciar.
+- Parar e iniciar esperam até 30 s pela resposta do serviço; depois disso o item é marcado como
+  falhou (o serviço pode terminar de parar/iniciar sozinho depois).
+- A restauração devolve o tipo de inicialização e o estado (em execução/parado) de antes. É bloqueada
+  se o serviço foi mudado depois por outra fonte (você, o Windows Update ou outro programa).
+- Itens de administrador da Limpeza (pastas do Windows) e da Inicialização (máquina inteira e tarefas
+  de grupo) chegam na Etapa 4D-2.
+
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.
 

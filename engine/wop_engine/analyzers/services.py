@@ -27,13 +27,13 @@ CLASSES = {
 CHANGE = {
     "essential": ("blocked", "Essencial do Windows: não deve ser modificado. Não será oferecido para alteração."),
     "important": ("not_recommended", "Sem uma justificativa técnica específica, não é recomendado modificar. "
-                                     "Na Fase 4 não será oferecido sem essa justificativa e autorização adequada."),
+                                     "O aplicativo não oferece alteração para serviços importantes."),
     "optional": ("evaluate", "Pode ser avaliado conforme o uso do computador."),
     "third_party": ("evaluate", "Avalie conforme a necessidade do aplicativo que o instalou."),
     "unknown": ("investigate", "Investigue antes de qualquer alteração."),
 }
 
-RESTORE = ("Na Fase 4, o estado e o tipo de inicialização atuais são registrados antes de qualquer alteração, "
+RESTORE = ("O estado e o tipo de inicialização atuais são registrados antes de qualquer alteração, "
            "permitindo restaurar a configuração anterior.")
 
 

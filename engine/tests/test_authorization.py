@@ -162,7 +162,7 @@ def test_without_registered_types_nothing_can_be_planned(tmp_path):
     assert f.exists()
     # o aplicativo só registra os tipos das subetapas já entregues (4B limpeza, 4C inicialização)
     assert set(base.registered()) <= {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge",
-                                      "startup.disable", "startup.enable"}
+                                      "startup.disable", "startup.enable", "service.set_start_type", "service.stop", "service.start"}
 
 
 def test_create_freezes_plan_and_changes_nothing(sandbox):
@@ -185,9 +185,11 @@ def test_rejections_blocked_duplicate_invalid_and_admin(sandbox, tmp_path):
                                                 {"type": "test.file", "target": {"path": str(files[1]), "admin": True}}]
     r = plans.create(items, source="test")
     reasons = [x["reason"] for x in r["rejected"]]
-    assert len(r["plan"]["items"]) == 1
+    # 4D-1: item que exige administrador ENTRA no plano (marcado); o UAC é pedido só na execução
+    assert len(r["plan"]["items"]) == 2 and [i["requires_admin"] for i in r["plan"]["items"]] == [False, True]
+    assert r["plan"]["requires_admin"] == 1
     assert any("repetido" in x for x in reasons) and any("Fora da pasta" in x for x in reasons)
-    assert any("formato inválido" in x for x in reasons) and plans.ADMIN_LATER in reasons
+    assert any("formato inválido" in x for x in reasons) and len(reasons) == 3
 
 
 def test_bulk_selection_only_accepts_low_risk(sandbox):

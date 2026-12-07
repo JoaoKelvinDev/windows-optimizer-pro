@@ -74,3 +74,17 @@ def operation(conn: Any, operation_id: int) -> dict[str, Any] | None:
         "backup": None if backup is None else {"id": backup["id"], "kind": backup["kind"], "original": json.loads(backup["original_json"]),
                                                 "created_at": backup["created_at"], "restored_at": backup["restored_at"]},
     }
+
+
+def recent(conn: Any, type_prefix: str, limit: int = 200) -> list[dict[str, Any]]:
+    """Operações concluídas e ainda não revertidas cujo tipo começa com `type_prefix` (mais recentes primeiro)."""
+    rows = conn.execute(
+        "SELECT o.id, o.finished_at, o.state_before_json, o.state_after_json, i.operation_type, i.target, i.display_json, "
+        "i.requires_admin, b.original_json FROM operations o JOIN plan_items i ON i.id = o.plan_item_id "
+        "JOIN backups b ON b.operation_id = o.id "
+        "WHERE o.result = 'success' AND b.restored_at IS NULL AND i.operation_type LIKE ? ORDER BY o.id DESC LIMIT ?",
+        (type_prefix.replace("%", "") + "%", limit)).fetchall()
+    return [{"operation_id": r["id"], "operation_type": r["operation_type"], "finished_at": r["finished_at"],
+             "target": json.loads(r["target"]), "display": json.loads(r["display_json"] or "{}"),
+             "original": json.loads(r["original_json"]), "state_after": json.loads(r["state_after_json"]) if r["state_after_json"] else None,
+             "requires_admin": bool(r["requires_admin"])} for r in rows]

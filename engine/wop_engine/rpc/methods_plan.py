@@ -18,12 +18,13 @@ from typing import Any
 from ..authorization import plans
 from ..core import db
 from ..core.errors import InvalidParams
-from ..executor import base, cleanup_ops, runner, startup_ops
-from ..journal import quarantine
+from ..executor import base, cleanup_ops, runner, service_ops, startup_ops
+from ..journal import journal, quarantine
 from .registry import Param, method
 
 cleanup_ops.register_all()
 startup_ops.register_all()
+service_ops.register_all()
 
 
 @method("plan.types")
@@ -126,3 +127,12 @@ def quarantine_restore_group(operation_id: int, keep_both: bool = False) -> dict
             return quarantine.restore_group(conn, operation_id, keep_both=keep_both)
         except quarantine.QuarantineError as exc:
             raise InvalidParams(str(exc)) from exc
+
+
+@method("operation.recent", params={"type_prefix": Param(str)})
+def operation_recent(type_prefix: str) -> dict[str, Any]:
+    """Alterações feitas pelo aplicativo que ainda podem ser restauradas (ex.: "service.")."""
+    if not type_prefix or len(type_prefix) > 40:
+        raise InvalidParams("Prefixo inválido.")
+    with closing(db.open_database()) as conn:
+        return {"operations": journal.recent(conn, type_prefix), "admin": base.is_admin()}

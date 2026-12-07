@@ -27,7 +27,7 @@ from ..journal import quarantine
 from . import base
 from .base import Inspection
 
-ADMIN_4D = "Exige administrador: disponível a partir da Etapa 4D."
+ADMIN_4D = "Exige administrador: disponível a partir da Etapa 4D-2."
 QUARANTINE_NOTE = (f"Pode ser desfeito na tela Limpeza › Quarentena por {quarantine.RETENTION_DAYS} dias. "
                    "O espaço em disco só é liberado quando a quarentena for esvaziada (com nova confirmação).")
 COMMIT_EVERY = 200

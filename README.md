@@ -79,6 +79,15 @@ explícita e dupla confirmação.
   mudou o item depois. Software de hardware exige digitar o nome; itens essenciais, de segurança e
   drivers continuam bloqueados; itens da máquina inteira ficam para a 4D. As recomendações
   "pelo aplicativo" abrem a Inicialização com o item já marcado.
+- **Etapa 4D-1** concluída: **processo de administrador (UAC) e serviços**. O aplicativo continua
+  rodando sem administrador; itens que exigem administrador rodam depois dos demais, num processo
+  separado aberto pelo Windows com o pedido do UAC, que lê o plano autorizado do banco com um código
+  de uso único (sem arquivo intermediário) e termina em seguida. Recusar o UAC pula só esses itens.
+  Na tela Serviços, o painel de detalhes permite mudar o tipo de inicialização, parar ou iniciar
+  **um serviço por vez** (opcionais, de terceiros e órfãos cujo arquivo sumiu), com a mesma dupla
+  confirmação; essenciais, importantes e desconhecidos continuam bloqueados. Parar é recusado se há
+  serviços em execução que dependem dele; iniciar, se depende de serviços parados. Cada mudança
+  guarda o tipo de inicialização e o estado anteriores e pode ser restaurada no próprio painel.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

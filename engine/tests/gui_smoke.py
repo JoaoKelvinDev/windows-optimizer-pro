@@ -17,7 +17,7 @@ from wop_engine.core.logging_setup import setup_logging
 from wop_engine.desktop import app
 
 PROBE = r"""
-(async () => {
+(async () => { try {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 100 && !(window.pywebview && window.pywebview.api); i++) await wait(100);
   const api = window.pywebview.api;
@@ -142,9 +142,17 @@ PROBE = r"""
     svRpcEssential: !!rpcRow && rpcRow.textContent.includes("Essencial"),
     svPanel: !!svAside && svAside.textContent.includes("Serviços que dependem dele"),
     svChangeButtons: svButtons.filter((t) => /^\s*(iniciar|parar|interromper|desativar|ativar|alterar|reiniciar)/i.test(t)).length,
+    svLocked: !!svAside && /Essencial do Windows/.test((svAside.querySelector('[aria-label="Alterar serviço"]') || {}).textContent || ""),
     svError: !!document.querySelector('[role="alert"]'),
     svText: document.body.textContent.slice(0, 3000),
   };
+  // 4D-1: um serviço de terceiros mostra os controles (nada é executado aqui)
+  const thirdRow = [...document.querySelectorAll("tbody tr")].find((r) => r.textContent.includes("De terceiros"));
+  if (thirdRow) thirdRow.click();
+  await wait(300);
+  const thirdAside = document.querySelector("aside");
+  sv.svThirdControls = !thirdRow || (!!thirdAside && (!!thirdAside.querySelector('select[aria-label="Novo tipo de inicialização"]')
+    || /por usuário|não permitiu|mudando de estado/.test(thirdAside.textContent)));
   // Tela de Armazenamento (2F): unidades reais; a análise completa do disco leva minutos, então a
   // varredura é testada pela ponte real numa pasta pequena (__SCAN_ROOT__).
   [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Armazenamento").click();
@@ -301,6 +309,7 @@ PROBE = r"""
       clRevealBadCode: revealBad.error && revealBad.error.code,
     };
   }
+} catch (e) { return JSON.stringify({ fatal: "erro na sonda JavaScript: " + e + " " + (e && e.stack || "") }); }
 })()
 """
 SCAN_ROOT = os.path.dirname(os.path.abspath(app.__file__))  # pasta pequena e sempre presente

@@ -110,7 +110,9 @@ def test_real_window(tmp_path: Path):
     assert result["svRows"] >= 100, result["svText"]
     assert result["svRpcEssential"], result["svText"]
     assert result["svPanel"], result["svText"]
-    assert result["svChangeButtons"] == 0
+    assert result["svChangeButtons"] == 0  # RpcSs é essencial: sem botões
+    assert result["svLocked"], result["svText"]
+    assert result["svThirdControls"], result["svText"]
     # tela de Armazenamento (2F)
     assert result["stoH1"] == "Armazenamento"
     assert not result["stoError"], result["stoText"]

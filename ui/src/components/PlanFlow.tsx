@@ -56,6 +56,7 @@ export function PlanFlow({ plan, title, onClose }: Props) {
   const files = items.reduce((n, i) => n + (i.display.files ?? 0), 0);
   const irreversible = items.filter((i) => i.display.warning);
   const phraseItems = items.filter((i) => i.needs_phrase);
+  const adminCount = items.filter((i) => i.requires_admin).length;
   const phrasesOk = phraseItems.every((i) => (phrases[String(i.id)] ?? "").trim().toLowerCase() === (i.confirm_phrase ?? "").trim().toLowerCase());
 
   const running = step === "running";
@@ -136,7 +137,7 @@ export function PlanFlow({ plan, title, onClose }: Props) {
               <section aria-label="Resumo final" className="grid gap-3 sm:grid-cols-3">
                 <Tile label="Itens" value={nf.format(items.length)} />
                 <Tile label="Arquivos" value={files ? nf.format(files) : "—"} />
-                <Tile label="Tamanho" value={formatBytes(total)} />
+                <Tile label="Tamanho" value={total ? formatBytes(total) : "—"} />
               </section>
               <ul className="space-y-1">
                 {items.map((i) => (
@@ -144,7 +145,7 @@ export function PlanFlow({ plan, title, onClose }: Props) {
                     <span className="min-w-0 truncate">{i.display.name}</span>
                     <span className="flex shrink-0 items-center gap-3">
                       <RiskBadge risk={i.risk} />
-                      <span className="tabular-nums text-muted">{formatBytes(i.display.size_bytes ?? 0)}</span>
+                      {i.display.size_bytes !== undefined && <span className="tabular-nums text-muted">{formatBytes(i.display.size_bytes)}</span>}
                     </span>
                   </li>
                 ))}
@@ -156,6 +157,15 @@ export function PlanFlow({ plan, title, onClose }: Props) {
                     <div className="font-medium text-bad">Não pode ser desfeito</div>
                     <ul className="text-muted">{irreversible.map((i) => <li key={i.id}>{i.display.name}: {i.display.warning}</li>)}</ul>
                   </div>
+                </div>
+              )}
+              {adminCount > 0 && (
+                <div role="note" aria-label="Permissão de administrador" className="flex items-start gap-2 rounded-lg border border-warn/40 bg-warn/5 px-3 py-2">
+                  <ShieldAlert size={15} className="mt-0.5 shrink-0 text-warn" />
+                  <span className="text-muted">
+                    {adminCount === 1 ? "1 item vai" : `${nf.format(adminCount)} itens vão`} pedir permissão de administrador (UAC).
+                    O Windows mostra o pedido depois dos demais itens; se você recusar, só {adminCount === 1 ? "esse item é pulado" : "esses itens são pulados"}.
+                  </span>
                 </div>
               )}
               {phraseItems.map((i) => (
@@ -255,7 +265,7 @@ function ItemCard({ item }: { item: PlanItem }) {
           {d.path && <div className="break-all text-[11px] text-faint selectable">{d.path}</div>}
         </div>
         <div className="shrink-0 text-right">
-          <div className="font-display text-[15px] font-semibold tabular-nums">{formatBytes(d.size_bytes ?? 0)}</div>
+          {d.size_bytes !== undefined && <div className="font-display text-[15px] font-semibold tabular-nums">{formatBytes(d.size_bytes)}</div>}
           {d.files !== undefined && <div className="text-[11px] text-faint tabular-nums">{nf.format(d.files)} arquivo(s)</div>}
         </div>
       </div>
@@ -318,6 +328,15 @@ function Progress({ plan, status }: { plan: Plan; status: PlanStatus | null }) {
         </span>
         <span className="tabular-nums text-muted">{done} de {total} item(ns){freed ? ` · ${formatBytes(freed)}` : ""}</span>
       </div>
+      {!finished && status?.elevation === "waiting" && (
+        <div role="status" className="flex items-center gap-2 rounded-lg border border-warn/40 bg-warn/5 px-3 py-2">
+          <ShieldAlert size={15} className="shrink-0 text-warn" />
+          <span>Aguardando sua permissão no Windows… Responda ao pedido de administrador (UAC) para continuar.</span>
+        </div>
+      )}
+      {status?.elevation === "denied" && (
+        <div role="status" className="rounded-lg border border-line px-3 py-2 text-muted">Permissão de administrador negada: os itens que exigiam administrador não foram executados.</div>
+      )}
       <div className="h-1.5 overflow-hidden rounded-full bg-panel-2" role="progressbar" aria-valuenow={Math.round((done / Math.max(total, 1)) * 100)} aria-valuemin={0} aria-valuemax={100}>
         <div className="h-full bg-accent" style={{ width: `${(done / Math.max(total, 1)) * 100}%` }} />
       </div>

@@ -32,7 +32,6 @@ log = get_logger("authorization.plans")
 DRAFT_TTL = timedelta(minutes=30)   # depois disso a revisão está velha: crie outro plano
 TOKEN_TTL = timedelta(minutes=5)
 MAX_ITEMS = 5000
-ADMIN_LATER = "Exige administrador: disponível a partir da Etapa 4D."
 
 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)  # noqa: E731  (substituível nos testes)
 is_admin: Callable[[], bool] = base.is_admin
@@ -70,7 +69,6 @@ def create(selection: list[Any], *, source: str, bulk_low_risk: bool = False) ->
     accepted: list[dict[str, Any]] = []
     rejected: list[dict[str, Any]] = []
     seen: set[str] = set()
-    admin = is_admin()
     for i, entry in enumerate(selection):
         if not isinstance(entry, dict) or not isinstance(entry.get("type"), str) or not isinstance(entry.get("target"), dict):
             rejected.append(_rejection(i, entry, "Item em formato inválido."))
@@ -103,9 +101,6 @@ def create(selection: list[Any], *, source: str, bulk_low_risk: bool = False) ->
         if bulk_low_risk and risk != "low":
             rejected.append(_rejection(i, entry, "A seleção em massa só aceita itens de baixo risco: selecione este individualmente.",
                                        insp.display))
-            continue
-        if insp.requires_admin and not admin:
-            rejected.append(_rejection(i, entry, ADMIN_LATER, insp.display))
             continue
         phrase = insp.confirm_phrase
         if risk == "unknown":  # sem informação suficiente: tratado como alto risco

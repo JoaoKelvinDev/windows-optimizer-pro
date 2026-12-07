@@ -183,3 +183,12 @@ def pids_sharing(items: Iterable[dict[str, Any]]) -> dict[int, int]:
         if i["pid"]:
             counts[i["pid"]] = counts.get(i["pid"], 0) + 1
     return counts
+
+
+def find_service(name: str) -> tuple[dict[str, Any] | None, dict[str, str]]:
+    """Relê AGORA um serviço pelo nome (para revisão e revalidação), com o estado de todos os serviços
+    (para avaliar dependências e dependentes). SOMENTE LEITURA."""
+    items = build(collect_raw())
+    states = {s["name"].lower(): s["state"] for s in items}
+    item = next((s for s in items if s["name"].lower() == str(name).lower()), None)
+    return item, states

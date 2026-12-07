@@ -141,6 +141,18 @@ class SignatureVerifier:
             self._ensure_worker()
         return PENDING
 
+    def get_now(self, path: str | None, timeout: float = 30.0) -> Signature:
+        """Como get(), mas espera a verificação terminar (até `timeout`). Usado antes de alterar algo:
+        nenhuma decisão de segurança é tomada com a assinatura ainda "em verificação"."""
+        import time
+
+        deadline = time.monotonic() + timeout
+        sig = self.get(path)
+        while sig.status == "Pending" and time.monotonic() < deadline:
+            time.sleep(0.1)
+            sig = self.get(path)
+        return sig
+
     def pending_count(self) -> int:
         with self._lock:
             return len(self._queue) + (1 if self._worker and self._worker.is_alive() else 0)

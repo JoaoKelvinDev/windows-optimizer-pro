@@ -1,7 +1,9 @@
 import { ArrowDown, ArrowUp, Info, Lock, RefreshCw, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
-import { useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ServiceActions } from "../components/ServiceActions";
 import { formatBytes, formatPercent } from "../lib/format";
-import type { ServiceClass, ServiceInfo } from "../lib/types";
+import { call } from "../lib/rpc";
+import type { RecentOperation, ServiceClass, ServiceInfo } from "../lib/types";
 import { useServices } from "../lib/useServices";
 
 const CLASS_ORDER: ServiceClass[] = ["essential", "important", "optional", "third_party", "unknown"];
@@ -66,6 +68,18 @@ export function Services() {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "name", desc: false });
   const [selected, setSelected] = useState<string | null>(null);
+  const [recent, setRecent] = useState<RecentOperation[]>([]);
+
+  const loadRecent = useCallback(() => {
+    call<{ operations: RecentOperation[] }>("operation.recent", { type_prefix: "service." })
+      .then((r) => setRecent(r.operations))
+      .catch(() => setRecent([]));
+  }, []);
+  useEffect(loadRecent, [loadRecent]);
+  const changed = () => {
+    refresh();
+    loadRecent();
+  };
 
   const byName = useMemo(() => new Map((data?.items ?? []).map((s) => [s.name.toLowerCase(), s])), [data]);
   const rows = useMemo(() => {
@@ -235,7 +249,20 @@ export function Services() {
         </div>
 
         {current && (
-          <ServiceDetails s={current} byName={byName} onSelect={setSelected} onClose={() => setSelected(null)} />
+          <ServiceDetails
+            s={current}
+            byName={byName}
+            onSelect={setSelected}
+            onClose={() => setSelected(null)}
+            actions={
+              <ServiceActions
+                key={current.name}
+                s={current}
+                recent={recent.find((r) => String(r.target.name).toLowerCase() === current.name.toLowerCase()) ?? null}
+                onChanged={changed}
+              />
+            }
+          />
         )}
       </div>
     </div>
@@ -302,8 +329,9 @@ function ServiceLink({ name, byName, onSelect }: { name: string; byName: Map<str
   );
 }
 
-function ServiceDetails({ s, byName, onSelect, onClose }: {
+function ServiceDetails({ s, byName, onSelect, onClose, actions }: {
   s: ServiceInfo;
+  actions?: ReactNode;
   byName: Map<string, ServiceInfo>;
   onSelect: (n: string) => void;
   onClose: () => void;
@@ -393,6 +421,7 @@ function ServiceDetails({ s, byName, onSelect, onClose }: {
         <div className="mt-1 text-muted">{s.change.reason}</div>
         {s.change.level !== "blocked" && <div className="mt-1 text-faint">{s.change.restore}</div>}
       </div>
+      {actions}
     </aside>
   );
 }
