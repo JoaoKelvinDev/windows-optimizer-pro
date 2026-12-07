@@ -1,8 +1,11 @@
-import { ChevronDown, ChevronRight, FolderOpen, Info, Lock, Play, ShieldAlert, Square, TriangleAlert } from "lucide-react";
+import { Archive, ChevronDown, ChevronRight, FolderOpen, Info, Lock, Play, ShieldAlert, Square, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { PlanFlow } from "../components/PlanFlow";
 import { formatBytes, formatDateTime } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
-import type { CleanupCategory, CleanupProgress, CleanupResult, CleanupRisk } from "../lib/types";
+import type {
+  CleanupCategory, CleanupProgress, CleanupResult, CleanupRisk, Plan, PlanCreateResult, QuarantineSummary, RestoreGroupResult,
+} from "../lib/types";
 import { useAppHidden } from "../lib/useAppVisibility";
 
 export const CLEANUP_POLL_MS = 500;
@@ -18,6 +21,12 @@ const RISK_HINT = {
   info: "Exibido só para conhecimento. Não entra no total: a remoção deve ser feita pelas ferramentas do próprio Windows.",
 } as const;
 
+/** Pode entrar num plano de limpeza nesta versão (sem administrador; só categorias contabilizadas com algo a remover). */
+export function selectable(c: CleanupCategory): boolean {
+  return c.counted && (c.kind === "files" || c.kind === "recycle_bin") && c.found && c.recoverable_bytes > 0 && !c.requires_admin
+    && (c.risk === "low" || c.risk === "moderate");
+}
+
 function ageText(hours: number): string | null {
   if (!hours) return null;
   if (hours % 24 === 0) return `${hours / 24} dia(s)`;
@@ -29,6 +38,11 @@ export function Cleanup() {
   const [result, setResult] = useState<CleanupResult | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [flow, setFlow] = useState<{ plan: Plan; title: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [preparing, setPreparing] = useState(false);
+  const [qKey, setQKey] = useState(0);
   const hidden = useAppHidden();
 
   useEffect(() => {
@@ -70,6 +84,44 @@ export function Cleanup() {
   const reveal = useCallback((path: string) => {
     call("cleanup.reveal", { path }).catch((e) => setError(errorText(e)));
   }, []);
+  const toggle = useCallback((id: string, on?: boolean) => {
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (on ?? !next.has(id)) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }, []);
+
+  const openPlan = (r: PlanCreateResult, title: string) => {
+    if (r.plan) setFlow({ plan: r.plan, title });
+    else setNotice(r.message ?? (r.rejected.length ? `Nenhum item pôde entrar no plano: ${r.rejected.map((x) => x.reason).join(" ")}` : "Nada a fazer agora."));
+  };
+
+  const review = async () => {
+    setPreparing(true);
+    setError(null);
+    setNotice(null);
+    try {
+      openPlan(await call<PlanCreateResult>("plan.create_cleanup", { rules: [...selected] }), "Limpeza: revisão e confirmação");
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setPreparing(false);
+    }
+  };
+
+  const closeFlow = (executed: boolean) => {
+    setFlow(null);
+    setQKey((k) => k + 1);
+    if (executed) {
+      setSelected(new Set());
+      void start(); // números atualizados (análise só de leitura, poucos segundos)
+    }
+  };
+
+  const selectedCats = result ? result.categories.filter((c) => selected.has(c.id) && selectable(c)) : [];
+  const selectedBytes = selectedCats.reduce((n, c) => n + c.recoverable_bytes, 0);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-8 py-8">
@@ -78,8 +130,8 @@ export function Cleanup() {
           <h1 className="font-display text-2xl font-semibold">Limpeza inteligente</h1>
           <p className="mt-1 text-sm text-muted">Temporários, caches e restos que podem ser recuperados, com critério e risco de cada categoria.</p>
         </div>
-        <p className="flex items-center gap-1.5 text-[12px] text-faint">
-          <Lock size={13} /> Somente análise: nada é apagado. A remoção virá na Fase 4, com prévia exata e dupla confirmação.
+        <p className="flex max-w-sm items-start gap-1.5 text-[12px] text-faint">
+          <Lock size={13} className="mt-0.5 shrink-0" /> Nada é removido sem a lista exata e a dupla confirmação. Os arquivos vão para a quarentena e podem ser restaurados.
         </p>
       </header>
 
@@ -133,12 +185,41 @@ export function Cleanup() {
         </section>
       )}
 
-      {result && <CleanupView result={result} onReveal={reveal} />}
+      {notice && (
+        <p role="status" className="rounded-lg border border-line bg-panel px-4 py-3 text-[13px] text-muted">{notice}</p>
+      )}
+
+      {result && <CleanupView result={result} onReveal={reveal} selected={selected} onToggle={toggle} />}
+
+      <QuarantinePanel refreshKey={qKey} onPlan={openPlan} onError={setError} />
+
+      {selectedCats.length > 0 && !running && (
+        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/50 bg-panel px-4 py-3 shadow-lg">
+          <div className="text-[13px]">
+            <span className="font-medium">{selectedCats.length} categoria(s)</span>{" "}
+            <span className="text-muted">· até {formatBytes(selectedBytes)} na última análise</span>
+            <div className="text-[11px] text-faint">A lista exata é montada agora e mostrada antes de qualquer alteração.</div>
+          </div>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setSelected(new Set())} className="rounded-md border border-line px-3 py-1.5 text-[13px] hover:border-fg/40">Limpar seleção</button>
+            <button type="button" onClick={() => void review()} disabled={preparing} className="rounded-md border border-accent/60 bg-accent/20 px-3 py-1.5 text-[13px] font-medium hover:bg-accent/30 disabled:opacity-50">
+              {preparing ? "Montando a lista…" : "Revisar limpeza"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {flow && <PlanFlow plan={flow.plan} title={flow.title} onClose={closeFlow} />}
     </div>
   );
 }
 
-function CleanupView({ result, onReveal }: { result: CleanupResult; onReveal: (path: string) => void }) {
+interface Selection {
+  selected: Set<string>;
+  onToggle: (id: string, on?: boolean) => void;
+}
+
+function CleanupView({ result, onReveal, selected, onToggle }: { result: CleanupResult; onReveal: (path: string) => void } & Selection) {
   const cats = result.categories;
   const shown = (c: CleanupCategory) => c.found && (c.bytes > 0 || c.paths.some((p) => p.access_denied));
   const counted = (risk: CleanupRisk) =>
@@ -168,14 +249,25 @@ function CleanupView({ result, onReveal }: { result: CleanupResult; onReveal: (p
       {(["low", "moderate"] as const).map((risk) => {
         const items = counted(risk);
         if (!items.length) return null;
+        const pickable = items.filter(selectable);
+        const all = pickable.length > 0 && pickable.every((c) => selected.has(c.id));
         return (
           <section key={risk} aria-label={RISK_LABEL[risk]} className="rounded-lg border border-line bg-panel p-4">
-            <h2 className={`text-[13px] font-medium ${RISK_TONE[risk]}`}>
-              {RISK_LABEL[risk]} · {formatBytes(result.by_risk[risk] ?? 0)}
-            </h2>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className={`text-[13px] font-medium ${RISK_TONE[risk]}`}>
+                {RISK_LABEL[risk]} · {formatBytes(result.by_risk[risk] ?? 0)}
+              </h2>
+              {pickable.length > 0 && (
+                <button type="button" onClick={() => pickable.forEach((c) => onToggle(c.id, !all))} className="text-[12px] text-accent hover:underline">
+                  {all ? "Desmarcar todas" : "Selecionar todas"}
+                </button>
+              )}
+            </div>
             <p className="mt-0.5 text-[12px] text-faint">{RISK_HINT[risk]}</p>
             <ul className="mt-3 space-y-2">
-              {items.map((c) => <CategoryRow key={c.id} c={c} onReveal={onReveal} />)}
+              {items.map((c) => (
+                <CategoryRow key={c.id} c={c} onReveal={onReveal} pick={selectable(c) ? { on: selected.has(c.id), toggle: () => onToggle(c.id) } : undefined} />
+              ))}
             </ul>
           </section>
         );
@@ -217,18 +309,34 @@ function Tile({ label, value, hint, tone }: { label: string; value: string; hint
   );
 }
 
-function CategoryRow({ c, onReveal }: { c: CleanupCategory; onReveal: (path: string) => void }) {
+interface Pick {
+  on: boolean;
+  toggle: () => void;
+}
+
+function CategoryRow({ c, onReveal, pick }: { c: CleanupCategory; onReveal: (path: string) => void; pick?: Pick }) {
   const [open, setOpen] = useState(false);
   const size = c.counted ? c.recoverable_bytes : c.bytes;
   const noAccess = c.paths.length > 0 && c.paths.every((p) => p.access_denied);
   const age = ageText(c.min_age_hours);
+  const adminOnly = c.counted && c.requires_admin && c.found;
   return (
-    <li className="rounded-md border border-line/70">
+    <li className={`rounded-md border ${pick?.on ? "border-accent/60" : "border-line/70"}`}>
+      <div className="flex items-center">
+      {c.counted && (
+        <span className="flex w-9 shrink-0 justify-center">
+          {pick ? (
+            <input type="checkbox" checked={pick.on} onChange={pick.toggle} aria-label={`Selecionar ${c.label}`} />
+          ) : adminOnly ? (
+            <span title="Exige administrador: disponível a partir da Etapa 4D."><Lock size={13} className="text-faint" aria-label="Exige administrador" /></span>
+          ) : null}
+        </span>
+      )}
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left hover:bg-panel-2"
+        className={`flex min-w-0 flex-1 items-center justify-between gap-3 py-2 pr-3 text-left hover:bg-panel-2 ${c.counted ? "" : "pl-3"}`}
       >
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown size={14} className="shrink-0 text-muted" /> : <ChevronRight size={14} className="shrink-0 text-muted" />}
@@ -249,12 +357,15 @@ function CategoryRow({ c, onReveal }: { c: CleanupCategory; onReveal: (path: str
           {c.kind === "recycle_bin" && <span className="block text-[11px] text-faint tabular-nums">{nf.format(c.files)} item(ns)</span>}
         </span>
       </button>
+      </div>
       {open && (
         <div className="space-y-2 border-t border-line/70 px-3 py-2 text-[12px]">
           <p><span className="text-faint">Critério: </span>{c.criterion}{age ? ` (idade mínima: ${age})` : ""}</p>
           <p><span className="text-faint">Recomendação: </span>{c.recommendation}</p>
           {c.note && <p className="text-muted">{c.note}</p>}
-          {c.requires_admin && <p className="text-faint">Parte desta categoria só é acessível com permissão de administrador.</p>}
+          {c.requires_admin && <p className="text-faint">Parte desta categoria só é acessível com permissão de administrador. A limpeza dela fica disponível a partir da Etapa 4D.</p>}
+          {c.kind === "recycle_bin" && c.counted && <p className="text-warn">Esvaziar a Lixeira é exclusão permanente: os itens não passam pela quarentena.</p>}
+          {c.kind === "files" && c.counted && <p className="text-faint">Ao limpar, os arquivos vão para a quarentena por 7 dias e podem ser restaurados.</p>}
           {c.oldest && c.newest && (
             <p className="text-faint">Arquivos de {formatDateTime(c.oldest)} a {formatDateTime(c.newest)}.</p>
           )}
@@ -311,5 +422,119 @@ function CategoryRow({ c, onReveal }: { c: CleanupCategory; onReveal: (path: str
         </div>
       )}
     </li>
+  );
+}
+
+function daysLeft(iso: string): number {
+  return Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86400000));
+}
+
+function QuarantinePanel({ refreshKey, onPlan, onError }: {
+  refreshKey: number;
+  onPlan: (r: PlanCreateResult, title: string) => void;
+  onError: (msg: string) => void;
+}) {
+  const [q, setQ] = useState<QuarantineSummary | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [conflict, setConflict] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(() => {
+    call<QuarantineSummary>("quarantine.summary").then(setQ).catch((e) => onError(errorText(e)));
+  }, [onError]);
+  useEffect(load, [load, refreshKey]);
+
+  const restore = async (operation_id: number, keep_both = false) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const r = await call<RestoreGroupResult>("quarantine.restore_group", { operation_id, keep_both });
+      const parts = [`${nf.format(r.restored)} arquivo(s) restaurado(s) ao local original.`];
+      if (r.conflicts) parts.push(`${nf.format(r.conflicts)} não foram restaurados porque já existe um arquivo com o mesmo nome no local; nada foi sobrescrito.`);
+      if (r.failed) parts.push(`${nf.format(r.failed)} com erro.`);
+      setMsg(parts.join(" "));
+      setConflict(r.conflicts ? operation_id : null);
+      load();
+    } catch (e) {
+      onError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const purge = async (params: { operation_ids?: number[]; expired_only?: boolean }, title: string) => {
+    setBusy(true);
+    try {
+      onPlan(await call<PlanCreateResult>("plan.create_quarantine_purge", params), title);
+    } catch (e) {
+      onError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!q) return null;
+  return (
+    <section aria-label="Quarentena" className="rounded-lg border border-line bg-panel p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="flex items-center gap-1.5 text-[13px] font-medium"><Archive size={14} /> Quarentena{q.files ? ` · ${formatBytes(q.bytes)}` : ""}</h2>
+        {q.groups.length > 0 && (
+          <button type="button" disabled={busy} onClick={() => void purge({}, "Esvaziar a quarentena")} className="text-[12px] text-accent hover:underline disabled:opacity-50">
+            Esvaziar tudo
+          </button>
+        )}
+      </div>
+      <p className="mt-0.5 text-[12px] text-faint">
+        Arquivos removidos pela limpeza ficam aqui por {q.retention_days} dias e podem ser restaurados. O espaço só é liberado ao esvaziar
+        (com dupla confirmação); nada é apagado automaticamente.
+      </p>
+
+      {q.expired_groups > 0 && (
+        <div role="status" className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-warn/40 bg-warn/5 px-3 py-2 text-[12px]">
+          <span>{q.expired_groups} grupo(s) passaram de {q.retention_days} dias ({formatBytes(q.expired_bytes)}). Revise e esvazie quando quiser.</span>
+          <button type="button" disabled={busy} onClick={() => void purge({ expired_only: true }, "Esvaziar itens vencidos da quarentena")} className="text-accent hover:underline disabled:opacity-50">
+            Esvaziar vencidos
+          </button>
+        </div>
+      )}
+
+      {msg && (
+        <p role="status" className="mt-3 text-[12px] text-muted">
+          {msg}{" "}
+          {conflict !== null && (
+            <button type="button" disabled={busy} onClick={() => void restore(conflict, true)} className="text-accent hover:underline">
+              Restaurar os restantes com outro nome
+            </button>
+          )}
+        </p>
+      )}
+
+      {q.groups.length === 0 ? (
+        <p className="mt-3 text-[12px] text-muted">A quarentena está vazia.</p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {q.groups.map((g) => (
+            <li key={g.operation_id} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-line/70 px-3 py-2">
+              <div className="min-w-0 text-[13px]">
+                <div className="font-medium">{g.label}</div>
+                {g.path && <div className="break-all text-[11px] text-faint selectable">{g.path}</div>}
+                <div className="text-[11px] text-muted tabular-nums">
+                  {nf.format(g.files)} arquivo(s) · {formatBytes(g.bytes)} · em {formatDateTime(g.created_at)} ·{" "}
+                  {g.expired ? <span className="text-warn">prazo de {q.retention_days} dias vencido</span> : `${daysLeft(g.expires_at)} dia(s) restante(s)`}
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2 text-[12px]">
+                <button type="button" disabled={busy} onClick={() => void restore(g.operation_id)} className="rounded-md border border-line px-2.5 py-1 hover:border-fg/40 disabled:opacity-50">
+                  Restaurar
+                </button>
+                <button type="button" disabled={busy} onClick={() => void purge({ operation_ids: [g.operation_id] }, `Excluir da quarentena: ${g.label}`)} className="rounded-md border border-line px-2.5 py-1 hover:border-bad/60 disabled:opacity-50">
+                  Excluir definitivamente
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

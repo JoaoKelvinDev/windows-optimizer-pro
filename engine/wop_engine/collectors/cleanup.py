@@ -435,3 +435,98 @@ def result_paths(result: dict[str, Any] | None) -> set[str]:
         out.update(_norm(p["path"]) for p in c["paths"] if not p.get("access_denied"))
         out.update(_norm(s["path"]) for s in c["sample"])
     return out
+
+
+# --------------------------------------------------------------------------- lista exata para um plano (Etapa 4B)
+
+MAX_PLAN_FILES = 20000  # por pasta; o restante fica para a próxima limpeza
+
+
+def rule_by_id(rule_id: str, rules: list[dict[str, Any]] | None = None) -> dict[str, Any] | None:
+    return next((r for r in (rules if rules is not None else load_rules()["rules"]) if r["id"] == rule_id), None)
+
+
+def rules_version() -> int:
+    return int(load_rules().get("version", 1))
+
+
+def eligible_files(rule: dict[str, Any], root: str, *, now: float | None = None,
+                   limit: int = MAX_PLAN_FILES) -> tuple[list[list[Any]], int, int]:
+    """Arquivos de `root` que atendem à regra AGORA, com os mesmos critérios da análise.
+
+    Devolve ([[caminho relativo, tamanho, mtime inteiro], ...] até `limit`, total de arquivos elegíveis,
+    total de bytes elegíveis). Não segue junções/links, ignora arquivos só na nuvem e links de arquivo.
+    SOMENTE LEITURA.
+    """
+    now = time.time() if now is None else now
+    min_age_s = float(rule.get("min_age_hours", 0)) * 3600
+    patterns = [p.lower() for p in rule.get("patterns", [])]
+    recursive = bool(rule.get("recursive", True))
+    out: list[list[Any]] = []
+    total_files = total_bytes = 0
+    stack = [root]
+    while stack:
+        path = stack.pop()
+        try:
+            it = os.scandir(path)
+        except OSError:
+            continue
+        with it:
+            for entry in it:
+                try:
+                    st = entry.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                attrs = getattr(st, "st_file_attributes", 0)
+                if stat.S_ISDIR(st.st_mode):
+                    if recursive and not attrs & stat.FILE_ATTRIBUTE_REPARSE_POINT:
+                        stack.append(entry.path)
+                    continue
+                if attrs & (stat.FILE_ATTRIBUTE_REPARSE_POINT | CLOUD_ONLY) or not stat.S_ISREG(st.st_mode):
+                    continue
+                if patterns and not any(fnmatch.fnmatch(entry.name.lower(), p) for p in patterns):
+                    continue
+                stamp = max(st.st_mtime, getattr(st, "st_birthtime", st.st_mtime))
+                if now - stamp < min_age_s:
+                    continue
+                total_files += 1
+                total_bytes += st.st_size
+                if len(out) < limit:
+                    out.append([os.path.relpath(entry.path, root), st.st_size, int(st.st_mtime)])
+    out.sort(key=lambda f: f[0].lower())
+    return out, total_files, total_bytes
+
+
+def is_eligible_now(rule: dict[str, Any], st: os.stat_result, name: str, now: float | None = None) -> bool:
+    """O arquivo (já consultado com lstat) ainda atende à regra? Usado na revalidação antes de mover."""
+    now = time.time() if now is None else now
+    attrs = getattr(st, "st_file_attributes", 0)
+    if attrs & (stat.FILE_ATTRIBUTE_REPARSE_POINT | CLOUD_ONLY) or not stat.S_ISREG(st.st_mode):
+        return False
+    patterns = [p.lower() for p in rule.get("patterns", [])]
+    if patterns and not any(fnmatch.fnmatch(name.lower(), p) for p in patterns):
+        return False
+    stamp = max(st.st_mtime, getattr(st, "st_birthtime", st.st_mtime))
+    return now - stamp >= float(rule.get("min_age_hours", 0)) * 3600
+
+
+def plan_roots(rule_ids: list[str], rules: list[dict[str, Any]] | None = None) -> list[tuple[dict[str, Any], str]]:
+    """(regra, pasta) na ordem das regras, sem pastas sobrepostas: a pasta fica com a mesma regra que a
+    somou na análise, mesmo que essa regra não tenha sido selecionada."""
+    covered: list[str] = []
+    out = []
+    for rule in rules if rules is not None else load_rules()["rules"]:
+        if rule["kind"] != "files":
+            continue
+        for root in expand_rule_paths(rule):
+            key = _norm(root)
+            if any(key == c or key.startswith(c + "\\") for c in covered):
+                continue
+            covered.append(key)
+            if rule["id"] in rule_ids:
+                out.append((rule, root))
+    return out
+
+
+def crosses_link(path: str) -> bool:
+    return _crosses_link(path)

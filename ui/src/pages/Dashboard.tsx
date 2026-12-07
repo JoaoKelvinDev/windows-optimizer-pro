@@ -1,5 +1,6 @@
 import {
   Activity,
+  Archive,
   CircleAlert,
   Cpu,
   HardDrive,
@@ -14,7 +15,7 @@ import { LineChart } from "../components/LineChart";
 import { SystemInventory, UsageBar } from "../components/SystemInventory";
 import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
 import { call } from "../lib/rpc";
-import type { Alert, HistoryPoint, ScanDetail, ScanListItem } from "../lib/types";
+import type { Alert, HistoryPoint, QuarantineSummary, ScanDetail, ScanListItem } from "../lib/types";
 import { REFRESH_OPTIONS, useLiveMetrics } from "../lib/useLiveMetrics";
 
 const RANGES = [
@@ -78,6 +79,8 @@ export function Dashboard({ onNavigate }: { onNavigate?: (screen: string) => voi
       )}
 
       {live.alerts.length > 0 && <Alerts alerts={live.alerts} />}
+
+      <QuarantineNotice onNavigate={onNavigate} />
 
       <section aria-label="Uso atual" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatTile
@@ -351,5 +354,27 @@ function LastScan({ onNavigate }: { onNavigate?: (screen: string) => void }) {
       </div>
     </section>
     </>
+  );
+}
+
+/** Quarentena com prazo vencido: só avisa. Esvaziar é uma operação com dupla confirmação na Limpeza. */
+function QuarantineNotice({ onNavigate }: { onNavigate?: (screen: string) => void }) {
+  const [q, setQ] = useState<QuarantineSummary | null>(null);
+  useEffect(() => {
+    call<QuarantineSummary>("quarantine.summary").then(setQ).catch(() => setQ(null));
+  }, []);
+  if (!q || !q.expired_groups) return null;
+  return (
+    <div role="status" aria-label="Quarentena vencida" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warn/40 bg-warn/5 px-4 py-3 text-[13px]">
+      <span className="flex items-center gap-2">
+        <Archive size={15} className="shrink-0 text-warn" />
+        <span>
+          A quarentena tem {formatBytes(q.expired_bytes)} com mais de {q.retention_days} dias. Nada é apagado sozinho: revise e esvazie quando quiser.
+        </span>
+      </span>
+      {onNavigate && (
+        <button type="button" onClick={() => onNavigate("cleanup")} className="text-[12px] text-accent hover:underline">Revisar na Limpeza</button>
+      )}
+    </div>
   );
 }

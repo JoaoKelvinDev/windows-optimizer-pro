@@ -50,7 +50,7 @@ describe("dashboard", () => {
     render(<App />);
     await vi.waitFor(() => expect(api.call.mock.calls.length).toBeGreaterThanOrEqual(3));
     const methods = new Set(api.call.mock.calls.map((c: unknown[]) => c[0]));
-    const READ_ONLY = new Set(["system.info", "settings.get_all", "metrics.history", "metrics.sample", "scan.list", "scan.get", "report.get"]);
+    const READ_ONLY = new Set(["system.info", "settings.get_all", "metrics.history", "metrics.sample", "scan.list", "scan.get", "report.get", "quarantine.summary"]);
     for (const m of methods) expect(READ_ONLY).toContain(m);
   });
 

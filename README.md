@@ -60,6 +60,16 @@ explícita e dupla confirmação.
   alteração depois, com reversão bloqueada quando o item foi mudado por outra fonte. A quarentena
   guarda SHA-256, não força arquivos em uso, não sobrescreve ao restaurar e retém por 7 dias. Nenhum
   tipo de operação real está ativo ainda: chegam a partir da 4B.
+- **Etapa 4B** concluída: **limpeza com quarentena**, a primeira tela com a dupla confirmação. Na
+  Limpeza você marca as categorias e "Revisar limpeza" monta a lista exata de arquivos daquele
+  momento (1ª confirmação). A confirmação final mostra totais, avisos e o código do plano e exige
+  marcar "Revisei a lista". Cada arquivo é conferido de novo antes de ser movido (mesmo tamanho e
+  data, ainda dentro da pasta da regra, sem junção, sem programa usando); o que não passar fica no
+  lugar e é contado. Os arquivos vão para a **quarentena** (7 dias), onde podem ser restaurados por
+  grupo sem sobrescrever nada. O espaço só é liberado ao esvaziar a quarentena, que é outra operação
+  com dupla confirmação; os itens vencidos geram aviso no Dashboard e nunca são apagados sozinhos.
+  **Esvaziar a Lixeira** também é possível: é exclusão permanente, avisada na revisão. Categorias
+  que exigem administrador ficam bloqueadas até a 4D.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

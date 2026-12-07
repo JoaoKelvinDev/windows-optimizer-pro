@@ -706,3 +706,121 @@ export interface PerfRun {
   source: "manual" | "full_scan";
   summary: { cpu_avg: number | null; ram_avg: number | null; disk_avg: number | null; samples: number; attention: number; info: number };
 }
+
+// ------------------------------------------------------------ planos e dupla confirmação (4A/4B)
+
+export type PlanRisk = "low" | "moderate" | "high";
+export type OperationResult = "running" | "success" | "failed" | "skipped_changed" | "skipped_blocked" | "cancelled";
+
+/** Exatamente o que a revisão final mostra (gravado no plano e coberto pelo hash). */
+export interface PlanDisplay {
+  name?: string;
+  group?: string | null;
+  path?: string | null;
+  size_bytes?: number;
+  files?: number;
+  eligible_files?: number | null;
+  eligible_bytes?: number | null;
+  what?: string;
+  effects?: string | null;
+  note?: string | null;
+  warning?: string;
+  reversal?: string;
+  expired?: boolean;
+}
+
+export interface PlanOperation {
+  id: number;
+  result: OperationResult;
+  error: string | null;
+  bytes: number | null;
+  started_at: string;
+  finished_at: string | null;
+  state_after: Record<string, unknown> | null;
+}
+
+export interface PlanItem {
+  id: number;
+  position: number;
+  operation_type: string;
+  target: Record<string, unknown>;
+  risk: PlanRisk;
+  requires_admin: boolean;
+  needs_phrase: boolean;
+  confirm_phrase: string | null;
+  display: PlanDisplay;
+  recommendation_id: number | null;
+  operation: PlanOperation | null;
+}
+
+export interface PlanRejected {
+  index: number;
+  operation_type: string | null;
+  reason: string;
+  display: PlanDisplay;
+}
+
+export type PlanState = "draft" | "expired" | "authorized" | "executing" | "done" | "partial" | "failed" | "cancelled";
+
+export interface Plan {
+  id: number;
+  created_at: string;
+  status: PlanState;
+  source: string;
+  content_hash: string;
+  items: PlanItem[];
+  rejected: PlanRejected[];
+  estimated_bytes: number;
+  requires_admin: number;
+  needs_phrase: number[];
+  authorized_at: string | null;
+  finished_at: string | null;
+  draft_expires_at: string;
+}
+
+export interface PlanCreateResult {
+  plan: Plan | null;
+  rejected: PlanRejected[];
+  message?: string;
+}
+
+export interface PlanStatus extends Plan {
+  running: boolean;
+  current_item: number | null;
+  done: number;
+  total: number;
+  results: Partial<Record<OperationResult, number>>;
+  cancel_requested: boolean;
+}
+
+// ------------------------------------------------------------ quarentena (4B)
+
+export interface QuarantineGroup {
+  operation_id: number;
+  plan_id: number;
+  label: string;
+  path: string | null;
+  files: number;
+  bytes: number;
+  created_at: string;
+  expires_at: string;
+  expired: boolean;
+}
+
+export interface QuarantineSummary {
+  groups: QuarantineGroup[];
+  files: number;
+  bytes: number;
+  expired_groups: number;
+  expired_files: number;
+  expired_bytes: number;
+  retention_days: number;
+}
+
+export interface RestoreGroupResult {
+  operation_id: number;
+  restored: number;
+  conflicts: number;
+  failed: number;
+  errors: string[];
+}

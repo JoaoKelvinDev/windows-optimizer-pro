@@ -264,8 +264,8 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 
 ## Operações controladas: base (`plan.*`, `operation.revert`, `quarantine.*`, Etapa 4A)
 
-- Na 4A nenhum tipo de operação está registrado: `plan.create` recusa qualquer item com "ainda não
-  está disponível". Os tipos chegam a partir da 4B (limpeza).
+- Tipos registrados até agora: os da 4B (limpeza). Qualquer outro tipo é recusado por `plan.create`
+  com "ainda não está disponível".
 - Itens que exigem administrador são recusados ao criar o plano até a 4D, quando entra o processo
   elevado (UAC). Se o privilégio sumir entre a autorização e a execução, o item é pulado.
 - A revisão vale 30 min: depois disso o plano expira e é preciso revisar de novo, porque as
@@ -282,6 +282,28 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - Teste de somente leitura (`pytest -m system`): a análise completa real não muda uma pasta
   sentinela em %TEMP%, as chaves Run/StartupApproved do usuário nem o tipo de inicialização de
   nenhum serviço.
+
+## Limpeza com quarentena (`plan.create_cleanup`, `quarantine.*`, Etapa 4B)
+
+- A lista de arquivos é **congelada no plano** (caminho relativo, tamanho e data). Arquivos que
+  surgirem depois da revisão nunca entram; os que mudaram, sumiram ou estão em uso ficam no lugar e
+  aparecem contados no resultado.
+- No máximo 20.000 arquivos por pasta num plano; o restante fica para a próxima limpeza (a revisão
+  avisa).
+- "Em uso" é detectado abrindo o arquivo sem compartilhamento, com acesso de escrita e exclusão.
+  Isso também pega DLL/EXE carregados, que o Windows deixaria renomear. Entre a verificação e a
+  renomeação há uma janela de milissegundos em que outro programa poderia abrir o arquivo.
+- **O espaço não é liberado ao mover para a quarentena**: ela fica na mesma unidade
+  (`%LOCALAPPDATA%\WindowsOptimizerPro\quarantine`). O espaço só volta ao esvaziar a quarentena.
+- Mover calcula o SHA-256 de cada arquivo: a execução real em `%TEMP%` levou ~38 s para 4.087
+  arquivos (333 MB). Caches grandes (ex.: DXCache da NVIDIA, ~11 GB) devem levar minutos.
+- Restaurar recria as subpastas que tiverem sido apagadas. Os arquivos voltam com a data original,
+  mas a data de criação pode mudar quando a quarentena estiver em outra unidade (cópia).
+- A Lixeira é esvaziada pela API do Windows (`SHEmptyRecycleBin`), por unidade, sem passar pela
+  quarentena. Se a Lixeira mudou (tamanho ou quantidade) depois da revisão, nada é feito.
+- Categorias que exigem administrador (Temporários do Windows, Minidump, Windows Update, Otimização
+  de Entrega) aparecem com cadeado até a 4D. Categorias informativas (Windows.old, restos de
+  instalação, WinSxS) nunca entram em plano.
 
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.

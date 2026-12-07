@@ -58,7 +58,7 @@ def content_hash(plan_id: int, created_at: str, items: list[dict[str, Any]]) -> 
 
 def _rejection(index: int, entry: Any, reason: str, display: dict[str, Any] | None = None) -> dict[str, Any]:
     return {"index": index, "operation_type": entry.get("type") if isinstance(entry, dict) else None,
-            "target": entry.get("target") if isinstance(entry, dict) else None, "reason": reason, "display": display or {}}
+            "target": _target_view(entry.get("target")) if isinstance(entry, dict) else None, "reason": reason, "display": display or {}}
 
 
 def create(selection: list[Any], *, source: str, bulk_low_risk: bool = False) -> dict[str, Any]:
@@ -151,6 +151,14 @@ def _load(conn: Any, plan_id: int) -> tuple[Any, list[Any]]:
     return plan, items
 
 
+def _target_view(target: Any) -> Any:
+    """Alvo para exibição: listas grandes (ex.: arquivos de uma limpeza) viram só a contagem.
+    O hash e a execução usam o alvo completo gravado no banco."""
+    if not isinstance(target, dict):
+        return target
+    return {k: ({"count": len(v)} if isinstance(v, list) and len(v) > 20 else v) for k, v in target.items()}
+
+
 def _expired_draft(plan: Any) -> bool:
     return plan["status"] == "draft" and now() - datetime.fromisoformat(plan["created_at"]) > DRAFT_TTL
 
@@ -165,13 +173,14 @@ def get(plan_id: int) -> dict[str, Any]:
     for r in items:
         op = ops.get(r["id"])
         out_items.append({
-            "id": r["id"], "position": r["position"], "operation_type": r["operation_type"], "target": json.loads(r["target"]),
+            "id": r["id"], "position": r["position"], "operation_type": r["operation_type"], "target": _target_view(json.loads(r["target"])),
             "risk": r["risk"], "requires_admin": bool(r["requires_admin"]), "needs_phrase": r["confirm_phrase"] is not None,
             "confirm_phrase": r["confirm_phrase"], "display": json.loads(r["display_json"] or "{}"),
             "recommendation_id": r["recommendation_id"],
             "operation": None if op is None else {
                 "id": op["id"], "result": op["result"], "error": op["error"], "bytes": op["bytes_measured"],
-                "started_at": op["started_at"], "finished_at": op["finished_at"]},
+                "started_at": op["started_at"], "finished_at": op["finished_at"],
+                "state_after": json.loads(op["state_after_json"]) if op["state_after_json"] else None},
         })
     sizes = [i["display"].get("size_bytes") for i in out_items]
     status = "expired" if _expired_draft(plan) else plan["status"]

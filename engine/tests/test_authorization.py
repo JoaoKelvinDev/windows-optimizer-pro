@@ -157,10 +157,11 @@ def authorized(selection, **kw):
 def test_without_registered_types_nothing_can_be_planned(tmp_path):
     f = tmp_path / "a.tmp"
     f.write_text("x")
-    r = plans.create([{"type": "cleanup.quarantine", "target": {"path": str(f)}}], source="test")
+    r = plans.create([{"type": "services.disable", "target": {"path": str(f)}}], source="test")
     assert r["plan"] is None and "ainda não está disponível" in r["rejected"][0]["reason"]
     assert f.exists()
-    assert base.registered() == []  # o aplicativo não registra tipos na 4A
+    # o aplicativo só registra os tipos das subetapas já entregues (4B: limpeza)
+    assert set(base.registered()) <= {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge"}
 
 
 def test_create_freezes_plan_and_changes_nothing(sandbox):
@@ -458,7 +459,7 @@ def rpc(method, **params):
 
 def test_rpc_full_flow_and_validation(sandbox):
     _, files, _ = sandbox
-    assert rpc("plan.types")["result"]["types"][0]["type"] == "test.file"
+    assert "test.file" in [t["type"] for t in rpc("plan.types")["result"]["types"]]
     r = rpc("plan.create", items=sel(files[:2]), source="test")["result"]
     pid = r["plan"]["id"]
     assert rpc("plan.execute", plan_id=pid, token="x")["error"]["code"] == errors.AUTHORIZATION_REQUIRED

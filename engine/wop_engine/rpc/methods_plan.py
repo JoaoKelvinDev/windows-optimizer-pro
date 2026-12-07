@@ -4,6 +4,10 @@ Ordem obrigatória (spec 18.5): plan.create (1ª confirmação) → plan.get (re
 plan.authorize com o hash exibido (2ª confirmação) → plan.execute com o token de uso único.
 Nenhum outro método executa alterações. Sem tipos de operação registrados (cada subetapa da
 Fase 4 registra os seus), plan.create recusa todos os itens.
+
+Etapa 4B: tipos de limpeza (quarentena de arquivos, Lixeira, esvaziar a quarentena). Os atalhos
+plan.create_cleanup / plan.create_quarantine_purge só MONTAM a seleção (somente leitura) e chamam a
+mesma 1ª confirmação; a execução continua exigindo a 2ª confirmação e o token.
 """
 
 from __future__ import annotations
@@ -14,9 +18,11 @@ from typing import Any
 from ..authorization import plans
 from ..core import db
 from ..core.errors import InvalidParams
-from ..executor import base, runner
+from ..executor import base, cleanup_ops, runner
 from ..journal import quarantine
 from .registry import Param, method
+
+cleanup_ops.register_all()
 
 
 @method("plan.types")
@@ -78,5 +84,44 @@ def quarantine_restore(item_id: int, keep_both: bool = False) -> dict[str, Any]:
     with closing(db.open_database()) as conn:
         try:
             return quarantine.restore(conn, item_id, on_conflict="keep_both" if keep_both else "fail")
+        except quarantine.QuarantineError as exc:
+            raise InvalidParams(str(exc)) from exc
+
+
+@method("plan.create_cleanup", params={"rules": Param(list)})
+def create_cleanup(rules: list[Any]) -> dict[str, Any]:
+    """1ª confirmação da limpeza: lista exata de AGORA para as categorias escolhidas. Não executa nada."""
+    if not rules or not all(isinstance(r, str) for r in rules):
+        raise InvalidParams("Escolha ao menos uma categoria.")
+    selection = cleanup_ops.cleanup_selection(list(dict.fromkeys(rules)))
+    if not selection:
+        return {"plan": None, "rejected": [], "message": "Nada a limpar nas categorias escolhidas neste momento."}
+    return plans.create(selection, source="cleanup")
+
+
+@method("plan.create_quarantine_purge", params={"operation_ids": Param(list, required=False), "expired_only": Param(bool, required=False)})
+def create_quarantine_purge(operation_ids: list[Any] | None = None, expired_only: bool = False) -> dict[str, Any]:
+    """1ª confirmação para esvaziar a quarentena (grupos escolhidos, só os vencidos ou tudo)."""
+    if operation_ids is not None and not all(isinstance(i, int) for i in operation_ids):
+        raise InvalidParams("Grupos inválidos.")
+    selection = cleanup_ops.purge_selection(operation_ids, expired_only=expired_only)
+    if not selection:
+        return {"plan": None, "rejected": [], "message": "A quarentena não tem arquivos para excluir."}
+    return plans.create(selection, source="quarantine")
+
+
+@method("quarantine.summary")
+def quarantine_summary() -> dict[str, Any]:
+    """Grupos na quarentena, com tamanho, vencimento e o total vencido (para o aviso)."""
+    with closing(db.open_database()) as conn:
+        return quarantine.summary(conn)
+
+
+@method("quarantine.restore_group", params={"operation_id": Param(int), "keep_both": Param(bool, required=False)})
+def quarantine_restore_group(operation_id: int, keep_both: bool = False) -> dict[str, Any]:
+    """Restaura um grupo inteiro; arquivos com conflito ficam na quarentena (nada é sobrescrito)."""
+    with closing(db.open_database()) as conn:
+        try:
+            return quarantine.restore_group(conn, operation_id, keep_both=keep_both)
         except quarantine.QuarantineError as exc:
             raise InvalidParams(str(exc)) from exc

@@ -128,6 +128,12 @@ def test_real_window(tmp_path: Path):
     assert not result["clError"], result["clText"]
     assert result["clDeleteButtons"] == 0
     assert result["clRevealBadCode"] == errors.INVALID_PARAMS
+    # Limpeza com quarentena (4B): revisão aberta e fechada sem executar; quarentena continua vazia
+    assert result["clQuarantine"] and "Quarentena" in result["clQuarantine"], result["clText"]
+    if result["clCheckboxes"]:
+        assert result["clDialogItems"] is None or result["clDialogItems"] >= 1, result
+        assert result["clDialogClosed"] in (None, True), result
+    assert result["clQuarantineFiles"] == 0
     # Desempenho (3C): relatório da medição feita na análise completa, eventos, inicialização e energia
     assert result["pfH1"] == "Desempenho", result
     assert not result["pfError"], result["pfText"]

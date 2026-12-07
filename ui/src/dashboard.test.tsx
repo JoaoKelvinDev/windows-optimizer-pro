@@ -124,3 +124,24 @@ describe("LineChart", () => {
     expect(screen.getByRole("table")).toHaveTextContent("12,5%");
   });
 });
+
+describe("aviso de quarentena vencida", () => {
+  it("só aparece com itens vencidos e leva para a Limpeza, sem apagar nada", async () => {
+    const q = { groups: [], files: 5, bytes: 2 ** 30, expired_groups: 1, expired_files: 5, expired_bytes: 2 ** 30, retention_days: 7 };
+    const call = engine({ "quarantine.summary": () => q });
+    const nav = vi.fn();
+    render(<Dashboard onNavigate={nav} />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByRole("status", { name: "Quarentena vencida" })).toHaveTextContent("1 GB com mais de 7 dias");
+    fireEvent.click(screen.getByRole("button", { name: "Revisar na Limpeza" }));
+    expect(nav).toHaveBeenCalledWith("cleanup");
+    expect(call.mock.calls.filter((c) => String(c[0]).startsWith("plan.")).length).toBe(0);
+  });
+
+  it("sem itens vencidos não mostra nada", async () => {
+    engine({ "quarantine.summary": () => ({ groups: [], files: 5, bytes: 1, expired_groups: 0, expired_files: 0, expired_bytes: 0, retention_days: 7 }) });
+    render(<Dashboard />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.queryByRole("status", { name: "Quarentena vencida" })).toBeNull();
+  });
+});

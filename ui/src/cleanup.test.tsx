@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { CleanupCategory, CleanupProgress, CleanupResult } from "./lib/types";
+import type { CleanupCategory, CleanupProgress, CleanupResult, Plan, PlanItem, QuarantineSummary } from "./lib/types";
 import { Cleanup } from "./pages/Cleanup";
 import { setBridge } from "./test-setup";
 
@@ -43,11 +43,33 @@ const RESULT: CleanupResult = {
   ],
 };
 
+const EMPTY_Q: QuarantineSummary = { groups: [], files: 0, bytes: 0, expired_groups: 0, expired_files: 0, expired_bytes: 0, retention_days: 7 };
+
+function item(over: Partial<PlanItem> & { display: PlanItem["display"] }): PlanItem {
+  return {
+    id: 1, position: 0, operation_type: "cleanup.quarantine_files", target: {}, risk: "low", requires_admin: false, needs_phrase: false,
+    confirm_phrase: null, recommendation_id: null, operation: null, ...over,
+  };
+}
+
+const PLAN: Plan = {
+  id: 7, created_at: "2026-12-07T10:00:00+00:00", status: "draft", source: "cleanup", content_hash: "abc123def4567890ffff",
+  estimated_bytes: 2.5 * GB + 5 * MB, requires_admin: 0, needs_phrase: [], authorized_at: null, finished_at: null,
+  draft_expires_at: "2026-12-07T10:30:00+00:00",
+  items: [
+    item({ id: 1, display: { name: "Temporários do usuário", path: "C:\\Temp", size_bytes: 2.5 * GB, files: 90, what: "Mover 90 arquivo(s) desta pasta para a quarentena.", reversal: "Pode ser desfeito na Quarentena por 7 dias." } }),
+    item({ id: 2, position: 1, operation_type: "cleanup.empty_recycle_bin", risk: "moderate",
+      display: { name: "Lixeira (C:)", size_bytes: 5 * MB, files: 3, warning: "Exclusão PERMANENTE: não pode ser recuperada." } }),
+  ],
+  rejected: [{ index: 2, operation_type: "cleanup.quarantine_files", reason: "Exige administrador: disponível a partir da Etapa 4D.", display: { name: "Temporários do Windows" } }],
+};
+
 function engine(over: Record<string, (p: Record<string, unknown>) => unknown> = {}) {
   const handlers: Record<string, (p: Record<string, unknown>) => unknown> = {
     "cleanup.scan_status": () => ({ state: "none" }),
     "cleanup.last": () => ({ result: RESULT }),
     "cleanup.reveal": (p) => ({ revealed: p.path }),
+    "quarantine.summary": () => EMPTY_Q,
     ...over,
   };
   const call = vi.fn(async (method: unknown, params?: unknown) => {
@@ -117,6 +139,7 @@ describe("tela de limpeza", () => {
     expect(within(info).getByText("não medido")).toBeInTheDocument();
     expect(screen.getByText(/Nada encontrado neste computador \(2\)/)).toBeInTheDocument();
     expect(screen.getByText(/não deixa medir: Cache da Otimização de Entrega/)).toBeInTheDocument();
+    // sem seleção, nenhum botão de remover
     for (const b of screen.getAllByRole("button")) expect(b.textContent ?? "").not.toMatch(/apagar|excluir|remover|limpar/i);
   });
 
@@ -148,5 +171,142 @@ describe("tela de limpeza", () => {
     render(<Cleanup />);
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(screen.getByRole("alert")).toHaveTextContent("Erro interno do motor.");
+  });
+
+  it("seleção: só categorias permitidas têm caixa; revisar monta o plano sem executar", async () => {
+    const call = engine({ "plan.create_cleanup": () => ({ plan: PLAN, rejected: [] }) });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByRole("checkbox", { name: "Selecionar Temporários do usuário" })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /Otimização de Entrega/ })).toBeNull(); // exige administrador
+    expect(screen.queryByRole("checkbox", { name: /Windows.old/ })).toBeNull(); // informativo
+    fireEvent.click(within(screen.getByRole("region", { name: "Baixo risco" })).getByRole("button", { name: "Selecionar todas" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar NVIDIA (sombreadores)" }));
+    expect(screen.getByText("2 categoria(s)")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Revisar limpeza" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "plan.create_cleanup")[0][1]).toEqual({ rules: ["user_temp", "nvidia"] });
+    const dlg = screen.getByRole("dialog");
+    expect(within(dlg).getByText("Temporários do usuário")).toBeInTheDocument();
+    expect(within(dlg).getByText(/Exclusão PERMANENTE/)).toBeInTheDocument();
+    expect(within(dlg).getByText(/1 item\(ns\) não entram no plano/)).toBeInTheDocument();
+    expect(calls(call, "plan.authorize")).toHaveLength(0);
+    expect(calls(call, "plan.execute")).toHaveLength(0);
+  });
+
+  it("dupla confirmação: autoriza com o hash exibido, executa com o token e mostra o resultado", async () => {
+    let status = "executing";
+    const done = {
+      ...PLAN, status: "partial", running: false, current_item: null, done: 2, total: 2, results: {}, cancel_requested: false,
+      items: [
+        { ...PLAN.items[0], operation: { id: 11, result: "success", error: null, bytes: 2 * GB, started_at: "", finished_at: "", state_after: { moved: 80, in_use: 10, changed: 0, gone: 0, failed: 0 } } },
+        { ...PLAN.items[1], operation: { id: 12, result: "skipped_changed", error: "O alvo mudou depois da revisão final; nada foi alterado.", bytes: null, started_at: "", finished_at: "", state_after: null } },
+      ],
+    };
+    const call = engine({
+      "plan.create_cleanup": () => ({ plan: PLAN, rejected: [] }),
+      "plan.authorize": () => ({ token: "TOKEN-1" }),
+      "plan.execute": () => ({ state: "executing" }),
+      "plan.status": () => (status === "executing" ? { ...PLAN, status: "executing", running: true, current_item: 1, done: 0, total: 2, results: {}, cancel_requested: false } : done),
+      "cleanup.scan_start": () => ({ state: "running" }),
+    });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Temporários do usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revisar limpeza" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar para a confirmação final" }));
+    const confirm = screen.getByRole("button", { name: "Confirmar e executar" });
+    expect(confirm).toBeDisabled();
+    expect(screen.getByText("abc123def4567890")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("checkbox", { name: /quero executar exatamente estes 2/ }));
+    fireEvent.click(confirm);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "plan.authorize")[0][1]).toEqual({ plan_id: 7, content_hash: PLAN.content_hash, phrases: {} });
+    expect(calls(call, "plan.execute")[0][1]).toEqual({ plan_id: 7, token: "TOKEN-1" });
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(screen.getByText("Executando…")).toBeInTheDocument();
+    status = "done";
+    await act(() => vi.advanceTimersByTimeAsync(600));
+    expect(screen.getByText("Concluído em parte")).toBeInTheDocument();
+    expect(screen.getByText(/80 movido\(s\) para a quarentena · 10 em uso/)).toBeInTheDocument();
+    expect(screen.getByText("Não executado: mudou depois da revisão")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "cleanup.scan_start")).toHaveLength(1); // números atualizados
+    expect(calls(call, "quarantine.summary").length).toBeGreaterThan(1);
+  });
+
+  it("fechar na revisão cancela o plano e nada é executado", async () => {
+    const call = engine({ "plan.create_cleanup": () => ({ plan: PLAN, rejected: [] }), "plan.cancel": () => ({ status: "cancelled" }) });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Temporários do usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revisar limpeza" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar para a confirmação final" }));
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "plan.cancel")[0][1]).toEqual({ plan_id: 7 });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(calls(call, "plan.authorize")).toHaveLength(0);
+  });
+
+  it("item de alto risco exige a frase digitada", async () => {
+    const high: Plan = { ...PLAN, items: [item({ id: 5, risk: "high", needs_phrase: true, confirm_phrase: "Cache X", display: { name: "Cache X" } })], rejected: [] };
+    engine({ "plan.create_cleanup": () => ({ plan: high, rejected: [] }) });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Temporários do usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revisar limpeza" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("button", { name: "Continuar para a confirmação final" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: /quero executar/ }));
+    const confirm = screen.getByRole("button", { name: "Confirmar e executar" });
+    expect(confirm).toBeDisabled();
+    fireEvent.change(screen.getByRole("textbox", { name: "Confirmação de Cache X" }), { target: { value: "cache x" } });
+    expect(confirm).toBeEnabled();
+  });
+
+  it("nada a limpar: avisa sem abrir a revisão", async () => {
+    engine({ "plan.create_cleanup": () => ({ plan: null, rejected: [], message: "Nada a limpar nas categorias escolhidas neste momento." }) });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Temporários do usuário" }));
+    fireEvent.click(screen.getByRole("button", { name: "Revisar limpeza" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByText(/Nada a limpar/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("quarentena: grupos, aviso de vencidos, restaurar sem sobrescrever e excluir com revisão", async () => {
+    const Q: QuarantineSummary = {
+      ...EMPTY_Q, files: 95, bytes: 3 * GB, expired_groups: 1, expired_files: 5, expired_bytes: GB,
+      groups: [
+        { operation_id: 11, plan_id: 7, label: "Temporários do usuário", path: "C:\\Temp", files: 90, bytes: 2 * GB, created_at: "2026-12-06T10:00:00+00:00", expires_at: "2099-12-13T10:00:00+00:00", expired: false },
+        { operation_id: 9, plan_id: 5, label: "Miniaturas", path: null, files: 5, bytes: GB, created_at: "2026-11-20T10:00:00+00:00", expires_at: "2026-11-27T10:00:00+00:00", expired: true },
+      ],
+    };
+    const call = engine({
+      "quarantine.summary": () => Q,
+      "quarantine.restore_group": (p) => (p.keep_both ? { operation_id: 11, restored: 2, conflicts: 0, failed: 0, errors: [] } : { operation_id: 11, restored: 88, conflicts: 2, failed: 0, errors: [] }),
+      "plan.create_quarantine_purge": () => ({ plan: { ...PLAN, source: "quarantine" }, rejected: [] }),
+    });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    const q = screen.getByRole("region", { name: "Quarentena" });
+    expect(within(q).getByText(/passaram de 7 dias/)).toBeInTheDocument();
+    expect(within(q).getByText(/prazo de 7 dias vencido/)).toBeInTheDocument();
+    fireEvent.click(within(q).getAllByRole("button", { name: "Restaurar" })[0]);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(within(q).getByText(/88 arquivo\(s\) restaurado\(s\).*2 não foram restaurados.*nada foi sobrescrito/)).toBeInTheDocument();
+    fireEvent.click(within(q).getByRole("button", { name: "Restaurar os restantes com outro nome" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "quarantine.restore_group").map((c) => c[1])).toEqual([{ operation_id: 11, keep_both: false }, { operation_id: 11, keep_both: true }]);
+    fireEvent.click(within(q).getByRole("button", { name: "Esvaziar vencidos" }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "plan.create_quarantine_purge")[0][1]).toEqual({ expired_only: true });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(calls(call, "plan.authorize")).toHaveLength(0);
   });
 });

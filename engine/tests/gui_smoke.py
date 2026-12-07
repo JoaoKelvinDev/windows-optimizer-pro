@@ -232,13 +232,41 @@ PROBE = r"""
     for (let i = 0; i < 50 && !document.querySelector('section[aria-label="Resumo"]'); i++) await wait(100);
     const resumo = document.querySelector('section[aria-label="Resumo"]');
     const revealBad = await api.call("cleanup.reveal", { path: "C:\\Windows\\System32\\cmd.exe" });
+    const deleteButtons = [...document.querySelectorAll("main button")].filter((b) => /apagar|excluir|remover|limpar|esvaziar/i.test(b.textContent)).length;
+    // 4B: seleciona uma categoria, abre a revisão (lista exata) e FECHA sem executar.
+    for (let i = 0; i < 50 && !document.querySelector('section[aria-label="Quarentena"]'); i++) await wait(100);
+    const quarantine = document.querySelector('section[aria-label="Quarentena"]');
+    const boxes = [...document.querySelectorAll('main input[type="checkbox"]')];
+    let dialogItems = null, dialogClosed = null;
+    if (boxes.length) {
+      boxes[0].click();
+      await wait(200);
+      const rev = [...document.querySelectorAll("main button")].find((b) => b.textContent.trim() === "Revisar limpeza");
+      if (rev) {
+        rev.click();
+        for (let i = 0; i < 100 && !document.querySelector('[role="dialog"]'); i++) await wait(100);
+        const dlg = document.querySelector('[role="dialog"]');
+        dialogItems = dlg ? dlg.querySelectorAll("li").length : null; // null: "nada a limpar agora"
+        const close = dlg && dlg.querySelector('button[aria-label="Fechar sem executar"]');
+        if (close) close.click();
+        for (let i = 0; i < 50 && document.querySelector('[role="dialog"]'); i++) await wait(100);
+        dialogClosed = !document.querySelector('[role="dialog"]');
+      }
+      boxes[0].click();
+    }
+    const q = await api.call("quarantine.summary", {});
     return {
+      clCheckboxes: boxes.length,
+      clQuarantine: quarantine ? quarantine.textContent.slice(0, 300) : null,
+      clDialogItems: dialogItems,
+      clDialogClosed: dialogClosed,
+      clQuarantineFiles: q.ok ? q.result.files : null,
       clH1: document.querySelector("h1") && document.querySelector("h1").textContent,
       clHadSaved: hadSaved,
       clRescanned: !!again,
       clResumo: resumo ? resumo.textContent : null,
       clSections: [...document.querySelectorAll("main section[aria-label]")].map((x) => x.getAttribute("aria-label")),
-      clDeleteButtons: [...document.querySelectorAll("main button")].filter((b) => /apagar|excluir|remover|limpar|esvaziar/i.test(b.textContent)).length,
+      clDeleteButtons: deleteButtons,
       clError: !!document.querySelector('[role="alert"]'),
       clText: document.body.textContent.slice(0, 2000),
       clRevealBadCode: revealBad.error && revealBad.error.code,
