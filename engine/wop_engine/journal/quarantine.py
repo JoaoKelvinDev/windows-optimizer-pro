@@ -130,7 +130,7 @@ def _move(src: str, dst: str, sha: str) -> None:
 
 
 def move_in(conn: Any, operation_id: int, plan_id: int, path: str, *, expected: dict[str, Any] | None = None,
-            check_in_use: bool = True, commit: bool = True) -> dict[str, Any]:
+            check_in_use: bool = True, commit: bool = True, protected_origin: bool = False) -> dict[str, Any]:
     """Move UM arquivo para a quarentena e registra. `expected` (tamanho/mtime) é revalidado antes.
 
     Arquivo em uso por outro programa → FileInUse (não é movido). commit=False: quem chama confirma a
@@ -163,13 +163,23 @@ def move_in(conn: Any, operation_id: int, plan_id: int, path: str, *, expected: 
     _move(path, str(dest), sha)
     created = _now().isoformat()
     cur = conn.execute(
-        "INSERT INTO quarantine_items (operation_id, original_path, quarantine_path, size_bytes, sha256, mtime, attributes, created_at)"
-        " VALUES (?,?,?,?,?,?,?,?)",
+        "INSERT INTO quarantine_items (operation_id, original_path, quarantine_path, size_bytes, sha256, mtime, attributes, created_at,"
+        " protected_origin) VALUES (?,?,?,?,?,?,?,?,?)",
         (operation_id, path, str(dest), st.st_size, sha, datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(),
-         getattr(st, "st_file_attributes", None), created))
+         getattr(st, "st_file_attributes", None), created, int(protected_origin)))
     if commit:
         conn.commit()
     return {"id": int(cur.lastrowid), "original_path": path, "quarantine_path": str(dest), "size_bytes": st.st_size, "sha256": sha}
+
+
+def needs_admin(conn: Any, *, item_id: int | None = None, operation_id: int | None = None) -> bool:
+    """True se o item (ou algum item aberto do grupo) veio de uma pasta protegida do Windows."""
+    if item_id is not None:
+        row = conn.execute("SELECT protected_origin FROM quarantine_items WHERE id = ?", (item_id,)).fetchone()
+    else:
+        row = conn.execute(f"SELECT MAX(protected_origin) protected_origin FROM quarantine_items WHERE operation_id = ? AND {_OPEN}",
+                           (operation_id,)).fetchone()
+    return bool(row and row["protected_origin"])
 
 
 def _item(conn: Any, item_id: int) -> Any:
@@ -223,7 +233,8 @@ def list_items(conn: Any, *, include_restored: bool = False) -> list[dict[str, A
         expires = created + timedelta(days=RETENTION_DAYS)
         out.append({"id": r["id"], "operation_id": r["operation_id"], "original_path": r["original_path"], "size_bytes": r["size_bytes"],
                     "created_at": r["created_at"], "expires_at": expires.isoformat(), "expired": _now() >= expires,
-                    "restored_at": r["restored_at"], "present": os.path.isfile(r["quarantine_path"])})
+                    "restored_at": r["restored_at"], "present": os.path.isfile(r["quarantine_path"]),
+                    "requires_admin": bool(r["protected_origin"])})
     return out
 
 
@@ -240,7 +251,8 @@ def _expiry(created_at: str) -> tuple[str, bool]:
 def groups(conn: Any) -> list[dict[str, Any]]:
     """Arquivos ainda na quarentena, agrupados pela operação que os moveu (ex.: uma categoria de limpeza)."""
     rows = conn.execute(
-        f"SELECT q.operation_id, COUNT(*) n, COALESCE(SUM(q.size_bytes),0) b, MIN(q.created_at) c, i.display_json, i.plan_id "
+        f"SELECT q.operation_id, COUNT(*) n, COALESCE(SUM(q.size_bytes),0) b, MIN(q.created_at) c, i.display_json, i.plan_id, "
+        f"MAX(q.protected_origin) p "
         f"FROM quarantine_items q JOIN operations o ON o.id = q.operation_id JOIN plan_items i ON i.id = o.plan_item_id "
         f"WHERE q.restored_at IS NULL AND q.purged_at IS NULL GROUP BY q.operation_id ORDER BY q.operation_id DESC").fetchall()
     out = []
@@ -249,7 +261,7 @@ def groups(conn: Any) -> list[dict[str, Any]]:
         expires, expired = _expiry(r["c"])
         out.append({"operation_id": r["operation_id"], "plan_id": r["plan_id"], "label": display.get("name") or "Arquivos",
                     "path": display.get("path"), "files": r["n"], "bytes": r["b"], "created_at": r["c"],
-                    "expires_at": expires, "expired": expired})
+                    "expires_at": expires, "expired": expired, "requires_admin": bool(r["p"])})
     return out
 
 

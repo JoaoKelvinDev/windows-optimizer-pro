@@ -26,7 +26,9 @@ from typing import Any, Callable
 from ..core import paths
 
 TOKEN_TTL = timedelta(minutes=10)
-KINDS = ("plan", "revert")
+# plan: itens de administrador de um plano; revert: reverter uma operação; qrestore_item / qrestore_group:
+# restaurar da quarentena arquivos que vieram de pastas protegidas (Etapa 4D-2).
+KINDS = ("plan", "revert", "qrestore_item", "qrestore_group")
 ERROR_CANCELLED = 1223  # o usuário recusou ou fechou o UAC
 
 now: Callable[[], datetime] = lambda: datetime.now(timezone.utc)  # noqa: E731  (substituível nos testes)
@@ -43,14 +45,15 @@ def _hash(token: str) -> str:
 # --------------------------------------------------------------------------- códigos de uso único
 
 
-def issue(conn: Any, kind: str, ref_id: int) -> tuple[str, str]:
-    """Cria um código para (kind, ref_id). Devolve (código, hash). Só o hash é gravado."""
+def issue(conn: Any, kind: str, ref_id: int, params: dict[str, Any] | None = None) -> tuple[str, str]:
+    """Cria um código para (kind, ref_id). Devolve (código, hash). Só o hash é gravado. `params` ficam no
+    banco (nunca na linha de comando) e são lidos pelo processo elevado."""
     if kind not in KINDS:
         raise ValueError(kind)
     token = secrets.token_hex(32)  # só [0-9a-f]: seguro na linha de comando
     t = now()
-    conn.execute("INSERT INTO elevation_tokens (token_hash, kind, ref_id, created_at, expires_at) VALUES (?,?,?,?,?)",
-                 (_hash(token), kind, ref_id, t.isoformat(), (t + TOKEN_TTL).isoformat()))
+    conn.execute("INSERT INTO elevation_tokens (token_hash, kind, ref_id, created_at, expires_at, params_json) VALUES (?,?,?,?,?,?)",
+                 (_hash(token), kind, ref_id, t.isoformat(), (t + TOKEN_TTL).isoformat(), json.dumps(params or {})))
     conn.commit()
     return token, _hash(token)
 
@@ -72,6 +75,11 @@ def consume(conn: Any, token: str, kind: str, ref_id: int) -> str:
     if cur.rowcount != 1:
         raise ElevationError("Código já utilizado.")
     return th
+
+
+def params(conn: Any, token_hash: str) -> dict[str, Any]:
+    row = conn.execute("SELECT params_json FROM elevation_tokens WHERE token_hash = ?", (token_hash,)).fetchone()
+    return json.loads(row["params_json"]) if row and row["params_json"] else {}
 
 
 def request_cancel(conn: Any, token_hash: str) -> None:

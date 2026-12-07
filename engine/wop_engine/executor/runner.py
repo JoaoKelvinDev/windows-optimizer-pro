@@ -262,19 +262,25 @@ class RevertError(WopError):
     code = InvalidParams.code
 
 
-def _revert_elevated(operation_id: int) -> dict[str, Any]:
-    """Reversão que exige administrador: um processo elevado (UAC) só para ela."""
+def elevated_call(kind: str, ref_id: int, params: dict[str, Any] | None = None) -> dict[str, Any] | None:
+    """Abre um processo elevado (UAC) para uma ação avulsa e espera. None = UAC recusado."""
     with closing(db.open_database()) as conn:
-        token, th = elevation.issue(conn, "revert", operation_id)
-    proc = launcher("revert", operation_id, token)
+        token, th = elevation.issue(conn, kind, ref_id, params)
+    proc = launcher(kind, ref_id, token)
     if proc is None:
-        raise RevertError("Permissão de administrador negada no Windows (UAC). Nada foi revertido.")
+        return None
     while not proc.wait(0.5):
         pass
     with closing(db.open_database()) as conn:
         res = elevation.result(conn, th)
-    if not res:
-        raise RevertError("O processo de administrador terminou sem concluir a reversão.")
+    return res or {"error": "O processo de administrador terminou sem concluir a ação."}
+
+
+def _revert_elevated(operation_id: int) -> dict[str, Any]:
+    """Reversão que exige administrador: um processo elevado (UAC) só para ela."""
+    res = elevated_call("revert", operation_id)
+    if res is None:
+        raise RevertError("Permissão de administrador negada no Windows (UAC). Nada foi revertido.")
     if res.get("error"):
         raise RevertError(res["error"], data=res.get("data"))
     return res

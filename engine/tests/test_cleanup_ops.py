@@ -114,10 +114,9 @@ def test_selection_freezes_exact_files_and_changes_nothing(env):
     assert all(f.exists() for f in (root / "low").rglob("*.tmp"))
 
 
-def test_admin_info_and_foreign_targets_are_rejected(env):
+def test_info_and_foreign_targets_are_rejected(env):
     root, rules, _ = env
     sel = [
-        {"type": "cleanup.quarantine_files", "target": {"rule_id": "t_admin", "root": str(root / "admin"), "files": [["s.tmp", 1, 0]]}},
         {"type": "cleanup.quarantine_files", "target": {"rule_id": "t_info", "root": str(root / "info"), "files": [["x", 1, 0]]}},
         {"type": "cleanup.quarantine_files", "target": {"rule_id": "t_low", "root": str(root / "outside"), "files": [["secret.txt", 7, 0]]}},
         {"type": "cleanup.quarantine_files", "target": {"rule_id": "t_low", "root": str(root / "low"), "files": [["..\\outside\\secret.txt", 7, 0]]}},
@@ -126,11 +125,10 @@ def test_admin_info_and_foreign_targets_are_rejected(env):
     r = plans.create(sel, source="cleanup")
     assert r["plan"] is None
     reasons = [x["reason"] for x in r["rejected"]]
-    assert "4D" in reasons[0]
-    assert "informativa" in reasons[1]
-    assert "não pertence" in reasons[2]
-    assert "inválida" in reasons[3]
-    assert "desconhecida" in reasons[4]
+    assert "informativa" in reasons[0]
+    assert "não pertence" in reasons[1]
+    assert "inválida" in reasons[2]
+    assert "desconhecida" in reasons[3]
     assert (root / "outside" / "secret.txt").exists()
 
 
@@ -331,3 +329,113 @@ def test_app_registers_cleanup_types():
     cleanup_ops.register_all()
     assert {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge"} <= set(base.registered())
     assert not base.get("cleanup.quarantine_files").reversible
+
+
+# --------------------------------------------------------------------------- Etapa 4D-2: pastas protegidas
+
+
+def _ops_by_name(status):
+    return {i["display"]["name"]: i for i in status["items"]}
+
+
+def test_admin_rule_runs_elevated_and_quarantine_restore_asks_uac(env, monkeypatch):
+    import uac_sim
+
+    root, rules, _ = env
+    launch = uac_sim.use(monkeypatch)
+    r = create(["t_admin", "t_low"], rules)
+    items = {i["display"]["name"]: i for i in r["plan"]["items"]}
+    adm = items["Exige admin"]
+    assert adm["requires_admin"] and not items["Temporários de teste"]["requires_admin"]
+    assert "Sem administrador, a revisão só enxerga parte" in adm["display"]["note"]
+    assert "UAC" in adm["display"]["reversal"]
+    st = run(r)
+    assert st["status"] == "done" and [c[0] for c in launch.calls] == ["plan"]
+    assert not (root / "admin" / "s.tmp").exists()
+    ops = _ops_by_name(st)
+    with closing(db.open_database()) as conn:
+        flags = {row["original_path"].endswith("s.tmp"): row["protected_origin"] for row in conn.execute("SELECT * FROM quarantine_items")}
+        assert flags == {True: 1, False: 0}
+        groups = {g["label"]: g["requires_admin"] for g in quarantine.groups(conn)}
+    assert groups == {"Exige admin": True, "Temporários de teste": False}
+    # esvaziar o grupo protegido também exige administrador
+    purge = plans.create(cleanup_ops.purge_selection([ops["Exige admin"]["operation"]["id"]]), source="cleanup")["plan"]
+    assert purge["items"][0]["requires_admin"]
+    plans.cancel_draft(purge["id"])
+    # restaurar: grupo comum direto; grupo protegido pelo processo elevado
+    assert rpc("quarantine.restore_group", operation_id=ops["Temporários de teste"]["operation"]["id"])["result"]["restored"] == 4
+    assert len(launch.calls) == 1
+    res = rpc("quarantine.restore_group", operation_id=ops["Exige admin"]["operation"]["id"])["result"]
+    assert res["restored"] == 1 and launch.calls[-1][0] == "qrestore_group"
+    assert (root / "admin" / "s.tmp").exists()
+
+
+def test_protected_restore_denied_uac_keeps_file_in_quarantine(env, monkeypatch):
+    import uac_sim
+
+    root, rules, _ = env
+    uac_sim.use(monkeypatch)
+    st = run(create(["t_admin"], rules))
+    with closing(db.open_database()) as conn:
+        listed = quarantine.list_items(conn)
+    item_id = listed[0]["id"]
+    assert listed[0]["requires_admin"]
+    uac_sim.use(monkeypatch, uac_sim.Launcher(accept=False))
+    err = rpc("quarantine.restore", item_id=item_id)["error"]
+    assert "UAC" in err["message"] and not (root / "admin" / "s.tmp").exists()
+    assert st["status"] == "done"
+
+
+class FakeDO:
+    def __init__(self, size):
+        self.size, self.deleted = size, 0
+
+    def query(self):
+        return self.size
+
+    def delete(self):
+        self.deleted += 1
+        self.size = 1000  # arquivos fixados (pinned) ficam
+
+
+def test_delivery_optimization_uses_official_command_and_is_permanent(env, monkeypatch):
+    import uac_sim
+
+    root, rules, _ = env
+    do = FakeDO(50_000)
+    op = cleanup_ops.DeliveryOptimizationOp(do.query, do.delete)
+    base.register(op)
+    try:
+        uac_sim.use(monkeypatch)
+        do_rule = {"id": "delivery_optimization", "group": "windows_update", "label": "DO", "kind": "do_cache", "risk": "low",
+                   "confidence": "high", "criterion": "c", "recommendation": "r", "requires_admin": True, "paths": [str(root / "do")]}
+        sel = cleanup_ops.cleanup_selection(["delivery_optimization"], rules=rules + [do_rule])
+        assert sel == [{"type": "cleanup.delivery_optimization", "target": {"rule_id": "delivery_optimization"}}]
+        r = plans.create(sel, source="cleanup")
+        it = r["plan"]["items"][0]
+        assert it["requires_admin"] and "PERMANENTE" in it["display"]["warning"] and it["display"]["size_bytes"] == 50_000
+        assert do.deleted == 0
+        st = run(r)
+        op_row = st["items"][0]["operation"]
+        assert op_row["result"] == "success" and op_row["bytes"] == 49_000 and do.deleted == 1
+        do.size = 0
+        assert "já está vazio" in plans.create(sel, source="cleanup")["rejected"][0]["reason"]
+        do.size = None
+        assert "não informou" in plans.create(sel, source="cleanup")["rejected"][0]["reason"]
+        bad = plans.create([{"type": "cleanup.delivery_optimization", "target": {"rule_id": "outra"}}], source="cleanup")
+        assert bad["plan"] is None and do.deleted == 1
+    finally:
+        base.unregister(op.type)
+
+
+def test_scan_measures_delivery_optimization_through_windows(tmp_path):
+    from wop_engine.collectors import cleanup as col
+
+    rule = {"id": "delivery_optimization", "group": "windows_update", "label": "DO", "kind": "do_cache", "risk": "low",
+            "confidence": "high", "criterion": "c", "recommendation": "r", "requires_admin": True, "paths": [str(tmp_path)]}
+    for size, found, denied in ((123, True, False), (0, False, False), (None, False, True)):
+        scan = col.CleanupScan([rule], background=False, do_query=lambda s=size: s)
+        scan._scan()
+        cat = scan.result["categories"][0]
+        assert cat["recoverable_bytes"] == (size or 0) and cat["found"] is found and cat["paths"][0]["access_denied"] is denied
+        assert col.result_paths(scan.result) == set()  # não abre no Explorador (pasta protegida)

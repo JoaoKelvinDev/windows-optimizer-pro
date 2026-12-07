@@ -58,6 +58,18 @@ def _run_revert(operation_id: int) -> dict[str, Any]:
         return {"error": exc.message, "data": exc.data}
 
 
+def _run_qrestore(conn: Any, kind: str, ref_id: int, token_hash: str) -> dict[str, Any]:
+    from ..journal import quarantine
+
+    keep_both = bool(elevation.params(conn, token_hash).get("keep_both"))
+    try:
+        if kind == "qrestore_item":
+            return quarantine.restore(conn, ref_id, on_conflict="keep_both" if keep_both else "fail")
+        return quarantine.restore_group(conn, ref_id, keep_both=keep_both)
+    except quarantine.QuarantineError as exc:
+        return {"error": str(exc)}
+
+
 def main(kind: str, ref_id: int, token: str) -> int:
     if not base.is_admin():
         log.warning("Processo elevado sem privilégio de administrador; nada foi feito.")
@@ -71,7 +83,12 @@ def main(kind: str, ref_id: int, token: str) -> int:
             return EXIT_BAD_TOKEN
         log.info("Processo elevado iniciado: %s %s", kind, ref_id)
         try:
-            result = _run_plan(conn, ref_id, th) if kind == "plan" else _run_revert(ref_id)
+            if kind == "plan":
+                result = _run_plan(conn, ref_id, th)
+            elif kind == "revert":
+                result = _run_revert(ref_id)
+            else:
+                result = _run_qrestore(conn, kind, ref_id, th)
         except Exception as exc:
             log.exception("Falha no processo elevado")
             result = {"error": f"Falha inesperada no processo de administrador: {exc}"}

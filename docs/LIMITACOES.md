@@ -266,7 +266,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 
 - Tipos registrados até agora: os da 4B (limpeza). Qualquer outro tipo é recusado por `plan.create`
   com "ainda não está disponível".
-- Itens que exigem administrador são recusados ao criar o plano até a 4D, quando entra o processo
+- (Até a 4D-1) Itens que exigem administrador eram recusados ao criar o plano; desde a 4D-1 entra o processo
   elevado (UAC). Se o privilégio sumir entre a autorização e a execução, o item é pulado.
 - A revisão vale 30 min: depois disso o plano expira e é preciso revisar de novo, porque as
   fingerprints ficariam velhas. O token de execução vale 5 min e só pode ser usado uma vez.
@@ -302,7 +302,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - A Lixeira é esvaziada pela API do Windows (`SHEmptyRecycleBin`), por unidade, sem passar pela
   quarentena. Se a Lixeira mudou (tamanho ou quantidade) depois da revisão, nada é feito.
 - Categorias que exigem administrador (Temporários do Windows, Minidump, Windows Update, Otimização
-  de Entrega) aparecem com cadeado até a 4D. Categorias informativas (Windows.old, restos de
+  de Entrega) pedem o UAC desde a 4D-2. Categorias informativas (Windows.old, restos de
   instalação, WinSxS) nunca entram em plano.
 
 ## Inicialização: desativar e reativar (`startup.disable`/`startup.enable`, Etapa 4C)
@@ -314,10 +314,10 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   padrão do Windows, que é ativado).
 - Apps da Store: o app grava `State` (1 = desativado pelo usuário, 2 = ativado) em
   `AppModel\SystemAppData`. Alguns apps leem o próprio estado só no próximo logon.
-- Tarefas agendadas: só as da sua conta, sem "executar com privilégios mais altos". Tarefas de
-  grupo (ex.: "Usuários autenticados"), de outras contas ou do sistema exigem administrador (4D).
-- Itens da máquina inteira (HKLM, pasta de Inicialização de todos os usuários) aparecem com cadeado
-  até a 4D. RunOnce e itens de política nunca entram em plano.
+- Tarefas agendadas da sua conta são alteradas sem administrador. Tarefas de grupo (ex.: "Usuários
+  autenticados"), de outras contas ou com privilégios mais altos pedem o UAC (desde a 4D-2).
+- Itens da máquina inteira (HKLM, pasta de Inicialização de todos os usuários) também pedem o UAC
+  (4D-2). RunOnce e itens de política nunca entram em plano.
 - Se o item já está no estado pedido na hora de executar, ele é pulado como "bloqueado: já está
   desativado/ativado". Se o valor mudou sem mudar o estado, é pulado como "mudou".
 - O efeito só aparece no próximo logon. Programas que já estão abertos continuam abertos.
@@ -341,8 +341,25 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   falhou (o serviço pode terminar de parar/iniciar sozinho depois).
 - A restauração devolve o tipo de inicialização e o estado (em execução/parado) de antes. É bloqueada
   se o serviço foi mudado depois por outra fonte (você, o Windows Update ou outro programa).
-- Itens de administrador da Limpeza (pastas do Windows) e da Inicialização (máquina inteira e tarefas
-  de grupo) chegam na Etapa 4D-2.
+
+## Itens de administrador da Limpeza e da Inicialização (Etapa 4D-2)
+
+- Sem administrador, o aplicativo só enxerga parte de `C:\Windows\Temp` e de
+  `SoftwareDistribution\Download`. O plano leva só os arquivos vistos na revisão; o restante não entra
+  (a lista nunca é ampliada no processo elevado). Abrindo o aplicativo como administrador, a análise vê
+  tudo.
+- Arquivos de pastas protegidas vão para a quarentena com as permissões originais do Windows. Por isso
+  restaurar ou excluir definitivamente esses grupos também abre o processo de administrador (UAC).
+- Downloads do Windows Update: só arquivos com mais de 10 dias e que não estejam em uso; o serviço de
+  atualização não é parado. Uma atualização pendente pode precisar baixá-los de novo.
+- Otimização de Entrega: o tamanho vem do próprio Windows (`Get-DeliveryOptimizationPerfSnap`) e a
+  limpeza usa `Delete-DeliveryOptimizationCache`. É permanente; arquivos fixados ou em uso pelo serviço
+  podem continuar no cache.
+- Inicialização da máquina inteira: o estado fica em `HKLM\...\Explorer\StartupApproved` e vale para
+  todos os usuários. Tarefas de grupo ou de outras contas são ligadas e desligadas pelo Agendador; as
+  da pasta `\Microsoft` nunca são listadas nem alteradas.
+- Se o UAC do Windows estiver em "elevar sem perguntar" (conta administradora), o processo elevado
+  abre sem nenhuma janela de confirmação; a dupla confirmação do aplicativo continua valendo.
 
 ### Privacidade
 Não são coletados: números de série, nome do computador, nome de usuário, endereços de rede.

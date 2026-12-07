@@ -23,7 +23,7 @@ const RISK_HINT = {
 
 /** Pode entrar num plano de limpeza nesta versão (sem administrador; só categorias contabilizadas com algo a remover). */
 export function selectable(c: CleanupCategory): boolean {
-  return c.counted && (c.kind === "files" || c.kind === "recycle_bin") && c.found && c.recoverable_bytes > 0 && !c.requires_admin
+  return c.counted && (c.kind === "files" || c.kind === "recycle_bin" || c.kind === "do_cache") && c.found && c.recoverable_bytes > 0
     && (c.risk === "low" || c.risk === "moderate");
 }
 
@@ -319,7 +319,6 @@ function CategoryRow({ c, onReveal, pick }: { c: CleanupCategory; onReveal: (pat
   const size = c.counted ? c.recoverable_bytes : c.bytes;
   const noAccess = c.paths.length > 0 && c.paths.every((p) => p.access_denied);
   const age = ageText(c.min_age_hours);
-  const adminOnly = c.counted && c.requires_admin && c.found;
   return (
     <li className={`rounded-md border ${pick?.on ? "border-accent/60" : "border-line/70"}`}>
       <div className="flex items-center">
@@ -327,8 +326,6 @@ function CategoryRow({ c, onReveal, pick }: { c: CleanupCategory; onReveal: (pat
         <span className="flex w-9 shrink-0 justify-center">
           {pick ? (
             <input type="checkbox" checked={pick.on} onChange={pick.toggle} aria-label={`Selecionar ${c.label}`} />
-          ) : adminOnly ? (
-            <span title="Exige administrador: disponível a partir da Etapa 4D."><Lock size={13} className="text-faint" aria-label="Exige administrador" /></span>
           ) : null}
         </span>
       )}
@@ -341,7 +338,14 @@ function CategoryRow({ c, onReveal, pick }: { c: CleanupCategory; onReveal: (pat
         <span className="flex min-w-0 items-center gap-2">
           {open ? <ChevronDown size={14} className="shrink-0 text-muted" /> : <ChevronRight size={14} className="shrink-0 text-muted" />}
           <span className="min-w-0">
-            <span className="block text-[13px] font-medium">{c.label}</span>
+            <span className="flex items-center gap-1.5 text-[13px] font-medium">
+              {c.label}
+              {c.counted && c.requires_admin && (
+                <span title="Exige administrador: o Windows pede permissão (UAC) ao executar.">
+                  <ShieldAlert size={12} className="text-warn" aria-label="Exige administrador" />
+                </span>
+              )}
+            </span>
             <span className="block text-[11px] text-faint">{c.group_label}</span>
           </span>
         </span>
@@ -363,7 +367,13 @@ function CategoryRow({ c, onReveal, pick }: { c: CleanupCategory; onReveal: (pat
           <p><span className="text-faint">Critério: </span>{c.criterion}{age ? ` (idade mínima: ${age})` : ""}</p>
           <p><span className="text-faint">Recomendação: </span>{c.recommendation}</p>
           {c.note && <p className="text-muted">{c.note}</p>}
-          {c.requires_admin && <p className="text-faint">Parte desta categoria só é acessível com permissão de administrador. A limpeza dela fica disponível a partir da Etapa 4D.</p>}
+          {c.requires_admin && c.counted && (
+            <p className="text-faint">
+              Pasta protegida do Windows: a limpeza pede permissão de administrador (UAC) ao executar
+              {c.kind === "files" ? ", e só entram os arquivos que o aplicativo consegue ver agora. Restaurar ou esvaziar esses arquivos da quarentena também pede o UAC." : "."}
+            </p>
+          )}
+          {c.kind === "do_cache" && c.counted && <p className="text-warn">A limpeza usa o comando oficial do Windows e é exclusão permanente: o cache não passa pela quarentena.</p>}
           {c.kind === "recycle_bin" && c.counted && <p className="text-warn">Esvaziar a Lixeira é exclusão permanente: os itens não passam pela quarentena.</p>}
           {c.kind === "files" && c.counted && <p className="text-faint">Ao limpar, os arquivos vão para a quarentena por 7 dias e podem ser restaurados.</p>}
           {c.oldest && c.newest && (
@@ -389,7 +399,7 @@ function CategoryRow({ c, onReveal, pick }: { c: CleanupCategory; onReveal: (pat
                       </>
                     )}
                     <td className="py-1 pl-2 text-right">
-                      {c.kind !== "recycle_bin" && !p.access_denied && (
+                      {c.kind === "files" && !p.access_denied && (
                         <button type="button" onClick={() => onReveal(p.path)} className="inline-flex items-center gap-1 text-accent hover:underline" aria-label={`Abrir pasta ${p.path}`}>
                           <FolderOpen size={12} /> Abrir
                         </button>
@@ -446,7 +456,8 @@ function QuarantinePanel({ refreshKey, onPlan, onError }: {
 
   const restore = async (operation_id: number, keep_both = false) => {
     setBusy(true);
-    setMsg(null);
+    const protectedGroup = q?.groups.find((g) => g.operation_id === operation_id)?.requires_admin;
+    setMsg(protectedGroup ? "Aguardando sua permissão no Windows (UAC)…" : null);
     try {
       const r = await call<RestoreGroupResult>("quarantine.restore_group", { operation_id, keep_both });
       const parts = [`${nf.format(r.restored)} arquivo(s) restaurado(s) ao local original.`];
@@ -522,9 +533,11 @@ function QuarantinePanel({ refreshKey, onPlan, onError }: {
                   {nf.format(g.files)} arquivo(s) · {formatBytes(g.bytes)} · em {formatDateTime(g.created_at)} ·{" "}
                   {g.expired ? <span className="text-warn">prazo de {q.retention_days} dias vencido</span> : `${daysLeft(g.expires_at)} dia(s) restante(s)`}
                 </div>
+                {g.requires_admin && <div className="text-[11px] text-faint">De uma pasta protegida do Windows: restaurar ou excluir pede permissão de administrador (UAC).</div>}
               </div>
               <div className="flex shrink-0 gap-2 text-[12px]">
-                <button type="button" disabled={busy} onClick={() => void restore(g.operation_id)} className="rounded-md border border-line px-2.5 py-1 hover:border-fg/40 disabled:opacity-50">
+                <button type="button" disabled={busy} onClick={() => void restore(g.operation_id)} className="inline-flex items-center gap-1 rounded-md border border-line px-2.5 py-1 hover:border-fg/40 disabled:opacity-50">
+                  {g.requires_admin && <ShieldAlert size={12} className="text-warn" aria-hidden />}
                   Restaurar
                 </button>
                 <button type="button" disabled={busy} onClick={() => void purge({ operation_ids: [g.operation_id] }, `Excluir da quarentena: ${g.label}`)} className="rounded-md border border-line px-2.5 py-1 hover:border-bad/60 disabled:opacity-50">

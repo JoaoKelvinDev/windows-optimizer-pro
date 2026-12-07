@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "_comment": "Regras de limpeza (Etapa 3B). Somente caminhos listados aqui são analisados; nada fora deles é considerado. Caminhos aceitam variáveis de ambiente e '*' em um trecho (ex.: perfis de navegador). 'patterns' restringe por nome de arquivo dentro da pasta da regra (nunca é usado sozinho, sem pasta). 'min_age_hours' usa a data mais recente entre criação e modificação do arquivo. 'kind': files (soma arquivos), recycle_bin (API do Windows), info (só informa, não entra no total recuperável).",
   "groups": {
     "temp": "Arquivos temporários",
@@ -203,16 +203,16 @@
       "risk": "moderate", "confidence": "medium", "requires_admin": true,
       "criterion": "Pacotes baixados pelo Windows Update há mais de 10 dias.",
       "recommendation": "Pode ser avaliado. Atualizações já instaladas não precisam desses arquivos; uma atualização pendente pode precisar baixá-los de novo.",
-      "note": "A remoção, na Fase 4, será feita com o serviço de atualização parado, como orienta a Microsoft."
+      "note": "Só arquivos com mais de 10 dias e que não estejam em uso; o serviço de atualização não é parado. Arquivos em uso ficam onde estão."
     },
     {
-      "id": "delivery_optimization", "group": "windows_update", "label": "Cache da Otimização de Entrega", "kind": "files",
+      "id": "delivery_optimization", "group": "windows_update", "label": "Cache da Otimização de Entrega", "kind": "do_cache",
       "paths": ["%SystemRoot%\\ServiceProfiles\\NetworkService\\AppData\\Local\\Microsoft\\Windows\\DeliveryOptimization\\Cache"],
       "recursive": true, "min_age_hours": 0,
       "risk": "low", "confidence": "high", "requires_admin": true,
       "criterion": "Pacotes de atualização guardados para compartilhar com outros computadores.",
       "recommendation": "Pode ser removido. A Limpeza de Disco e as Configurações do Windows oferecem a mesma opção.",
-      "note": "O próprio Windows também limpa esse cache periodicamente."
+      "note": "O tamanho vem do próprio Windows; a limpeza usa o comando oficial (Delete-DeliveryOptimizationCache) e é permanente. O Windows também limpa esse cache periodicamente."
     },
     {
       "id": "windows_old", "group": "info", "label": "Instalação anterior do Windows (Windows.old)", "kind": "info",

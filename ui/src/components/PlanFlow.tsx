@@ -310,6 +310,7 @@ function detail(item: PlanItem): string | null {
     return parts.join(" · ");
   }
   if (item.operation_type === "quarantine.purge") return `${nf.format(n("deleted"))} arquivo(s) excluído(s) definitivamente`;
+  if (item.operation_type === "cleanup.delivery_optimization") return n("bytes_left") ? `${formatBytes(n("bytes_left"))} continuaram no cache (arquivos em uso pelo Windows)` : "Cache limpo";
   if (item.operation_type === "cleanup.empty_recycle_bin") return n("items_left") ? `${nf.format(n("items_left"))} item(ns) continuaram na Lixeira` : "Lixeira esvaziada";
   return null;
 }

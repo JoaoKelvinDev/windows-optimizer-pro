@@ -61,7 +61,7 @@ const PLAN: Plan = {
     item({ id: 2, position: 1, operation_type: "cleanup.empty_recycle_bin", risk: "moderate",
       display: { name: "Lixeira (C:)", size_bytes: 5 * MB, files: 3, warning: "Exclusão PERMANENTE: não pode ser recuperada." } }),
   ],
-  rejected: [{ index: 2, operation_type: "cleanup.quarantine_files", reason: "Exige administrador: disponível a partir da Etapa 4D.", display: { name: "Temporários do Windows" } }],
+  rejected: [{ index: 2, operation_type: "cleanup.quarantine_files", reason: "O alvo não existe mais ou não pôde ser identificado.", display: { name: "Temporários do Windows" } }],
 };
 
 function engine(over: Record<string, (p: Record<string, unknown>) => unknown> = {}) {
@@ -178,7 +178,7 @@ describe("tela de limpeza", () => {
     render(<Cleanup />);
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(screen.getByRole("checkbox", { name: "Selecionar Temporários do usuário" })).toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Otimização de Entrega/ })).toBeNull(); // exige administrador
+    expect(screen.queryByRole("checkbox", { name: /Otimização de Entrega/ })).toBeNull(); // sem tamanho medido (sem acesso)
     expect(screen.queryByRole("checkbox", { name: /Windows.old/ })).toBeNull(); // informativo
     fireEvent.click(within(screen.getByRole("region", { name: "Baixo risco" })).getByRole("button", { name: "Selecionar todas" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar NVIDIA (sombreadores)" }));
@@ -283,8 +283,8 @@ describe("tela de limpeza", () => {
     const Q: QuarantineSummary = {
       ...EMPTY_Q, files: 95, bytes: 3 * GB, expired_groups: 1, expired_files: 5, expired_bytes: GB,
       groups: [
-        { operation_id: 11, plan_id: 7, label: "Temporários do usuário", path: "C:\\Temp", files: 90, bytes: 2 * GB, created_at: "2026-12-06T10:00:00+00:00", expires_at: "2099-12-13T10:00:00+00:00", expired: false },
-        { operation_id: 9, plan_id: 5, label: "Miniaturas", path: null, files: 5, bytes: GB, created_at: "2026-11-20T10:00:00+00:00", expires_at: "2026-11-27T10:00:00+00:00", expired: true },
+        { operation_id: 11, plan_id: 7, label: "Temporários do usuário", path: "C:\\Temp", files: 90, bytes: 2 * GB, created_at: "2026-12-06T10:00:00+00:00", expires_at: "2099-12-13T10:00:00+00:00", expired: false, requires_admin: false },
+        { operation_id: 9, plan_id: 5, label: "Miniaturas", path: null, files: 5, bytes: GB, created_at: "2026-11-20T10:00:00+00:00", expires_at: "2026-11-27T10:00:00+00:00", expired: true, requires_admin: true },
       ],
     };
     const call = engine({
@@ -308,5 +308,55 @@ describe("tela de limpeza", () => {
     expect(calls(call, "plan.create_quarantine_purge")[0][1]).toEqual({ expired_only: true });
     expect(screen.getByRole("dialog")).toBeInTheDocument();
     expect(calls(call, "plan.authorize")).toHaveLength(0);
+  });
+
+  it("4D-2: pastas protegidas e Otimização de Entrega podem ser selecionadas, com aviso de UAC e de exclusão permanente", async () => {
+    const R: CleanupResult = {
+      ...RESULT,
+      categories: [
+        category({ id: "windows_temp", label: "Temporários do Windows", requires_admin: true, found: true, files: 16, bytes: 2 * MB,
+          recoverable_files: 16, recoverable_bytes: 2 * MB, paths: [path("C:\\WINDOWS\\Temp", 2 * MB)] }),
+        category({ id: "delivery_optimization", label: "Cache da Otimização de Entrega", kind: "do_cache", group: "windows_update",
+          requires_admin: true, found: true, bytes: 174 * MB, recoverable_bytes: 174 * MB,
+          paths: [path("C:\\WINDOWS\\ServiceProfiles\\x\\Cache", 174 * MB)] }),
+      ],
+    };
+    const call = engine({ "cleanup.last": () => ({ result: R }), "plan.create_cleanup": () => ({ plan: PLAN, rejected: [] }) });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getAllByLabelText("Exige administrador")).toHaveLength(2);
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Temporários do Windows" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Selecionar Cache da Otimização de Entrega" }));
+    fireEvent.click(screen.getByRole("button", { name: /Cache da Otimização de Entrega/ }));
+    expect(screen.getByText(/comando oficial do Windows e é exclusão permanente/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Abrir pasta C:\\WINDOWS\\ServiceProfiles/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Temporários do Windows/ }));
+    expect(screen.getByText(/só entram os arquivos que o aplicativo consegue ver agora/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Revisar limpeza/ }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "plan.create_cleanup")[0][1]).toEqual({ rules: ["windows_temp", "delivery_optimization"] });
+  });
+
+  it("quarentena: grupo de pasta protegida avisa e mostra a espera pelo UAC ao restaurar", async () => {
+    let release: (v: unknown) => void = () => {};
+    const Q: QuarantineSummary = {
+      ...EMPTY_Q, files: 3, bytes: MB,
+      groups: [{ operation_id: 20, plan_id: 8, label: "Temporários do Windows", path: "C:\\WINDOWS\\Temp", files: 3, bytes: MB,
+        created_at: "2026-12-07T10:00:00+00:00", expires_at: "2099-12-14T10:00:00+00:00", expired: false, requires_admin: true }],
+    };
+    engine({
+      "quarantine.summary": () => Q,
+      "quarantine.restore_group": () => new Promise((r) => { release = r; }),
+    });
+    render(<Cleanup />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    const q = screen.getByRole("region", { name: "Quarentena" });
+    expect(q).toHaveTextContent(/restaurar ou excluir pede permissão de administrador \(UAC\)/);
+    fireEvent.click(within(q).getByRole("button", { name: "Restaurar" }));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(q).toHaveTextContent("Aguardando sua permissão no Windows (UAC)…");
+    release({ operation_id: 20, restored: 3, conflicts: 0, failed: 0, errors: [] });
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(q).toHaveTextContent("3 arquivo(s) restaurado(s)");
   });
 });

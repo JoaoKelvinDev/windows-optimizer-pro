@@ -84,10 +84,23 @@ def quarantine_list(include_restored: bool = False) -> dict[str, Any]:
 def quarantine_restore(item_id: int, keep_both: bool = False) -> dict[str, Any]:
     """Restaura um arquivo ao local original; nunca sobrescreve (conflito → pergunta)."""
     with closing(db.open_database()) as conn:
-        try:
-            return quarantine.restore(conn, item_id, on_conflict="keep_both" if keep_both else "fail")
-        except quarantine.QuarantineError as exc:
-            raise InvalidParams(str(exc)) from exc
+        protected = quarantine.needs_admin(conn, item_id=item_id)
+        if not (protected and not base.is_admin()):
+            try:
+                return quarantine.restore(conn, item_id, on_conflict="keep_both" if keep_both else "fail")
+            except quarantine.QuarantineError as exc:
+                raise InvalidParams(str(exc)) from exc
+    return _elevated_restore("qrestore_item", item_id, keep_both)
+
+
+def _elevated_restore(kind: str, ref_id: int, keep_both: bool) -> dict[str, Any]:
+    """Arquivos que vieram de pastas protegidas do Windows voltam pelo processo de administrador (UAC)."""
+    res = runner.elevated_call(kind, ref_id, {"keep_both": keep_both})
+    if res is None:
+        raise InvalidParams("Permissão de administrador negada no Windows (UAC). Nada foi restaurado.")
+    if res.get("error"):
+        raise InvalidParams(res["error"])
+    return res
 
 
 @method("plan.create_cleanup", params={"rules": Param(list)})
@@ -123,10 +136,13 @@ def quarantine_summary() -> dict[str, Any]:
 def quarantine_restore_group(operation_id: int, keep_both: bool = False) -> dict[str, Any]:
     """Restaura um grupo inteiro; arquivos com conflito ficam na quarentena (nada é sobrescrito)."""
     with closing(db.open_database()) as conn:
-        try:
-            return quarantine.restore_group(conn, operation_id, keep_both=keep_both)
-        except quarantine.QuarantineError as exc:
-            raise InvalidParams(str(exc)) from exc
+        protected = quarantine.needs_admin(conn, operation_id=operation_id)
+        if not (protected and not base.is_admin()):
+            try:
+                return quarantine.restore_group(conn, operation_id, keep_both=keep_both)
+            except quarantine.QuarantineError as exc:
+                raise InvalidParams(str(exc)) from exc
+    return _elevated_restore("qrestore_group", operation_id, keep_both)
 
 
 @method("operation.recent", params={"type_prefix": Param(str)})

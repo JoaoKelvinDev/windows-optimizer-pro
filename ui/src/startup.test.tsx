@@ -165,9 +165,9 @@ describe("tela de inicialização", () => {
     expect(call.mock.calls[1][1]).toEqual({ refresh: true });
   });
 
-  it("seleção: só itens alteráveis sem administrador; revisar cria o plano com a ação certa", async () => {
+  it("seleção: itens alteráveis (máquina com aviso de UAC); revisar cria o plano com a ação certa", async () => {
     const machine = item({ name: "Riot Vanguard", scope: "machine",
-      change: { allowed: true, requires_admin: true, reason: "Exige administrador: Etapa 4D.", reversal: "x" } });
+      change: { allowed: true, requires_admin: true, reason: "Vale para todos os usuários.", reversal: "x" } });
     const plan = {
       id: 3, created_at: "", status: "draft", source: "startup", content_hash: "h".repeat(64), estimated_bytes: 0, requires_admin: 0,
       needs_phrase: [], authorized_at: null, finished_at: null, draft_expires_at: "", rejected: [],
@@ -182,8 +182,8 @@ describe("tela de inicialização", () => {
     expect(screen.getByRole("checkbox", { name: "Desativar WallpaperEngine" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Reativar Steam" })).toBeInTheDocument();
     expect(screen.queryByRole("checkbox", { name: /SecurityHealth/ })).toBeNull();
-    expect(screen.queryByRole("checkbox", { name: /Riot Vanguard/ })).toBeNull();
-    expect(screen.getByLabelText("Exige administrador")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Desativar Riot Vanguard" })).toBeInTheDocument();  // 4D-2
+    expect(screen.getAllByLabelText("Exige administrador")).toHaveLength(1);
     fireEvent.click(screen.getByRole("checkbox", { name: "Desativar WallpaperEngine" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "Reativar Steam" }));
     expect(screen.getByText("1 para desativar")).toBeInTheDocument();

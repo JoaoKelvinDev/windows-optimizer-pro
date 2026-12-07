@@ -69,7 +69,7 @@ explícita e dupla confirmação.
   grupo sem sobrescrever nada. O espaço só é liberado ao esvaziar a quarentena, que é outra operação
   com dupla confirmação; os itens vencidos geram aviso no Dashboard e nunca são apagados sozinhos.
   **Esvaziar a Lixeira** também é possível: é exclusão permanente, avisada na revisão. Categorias
-  que exigem administrador ficam bloqueadas até a 4D.
+  que exigem administrador ficaram bloqueadas até a 4D (liberadas na 4D-2).
 - **Etapa 4C** concluída: **desativar e reativar itens da inicialização**, sem apagar nada. A tela
   Inicialização ganhou seleção ("Revisar alterações") e um botão no painel de detalhes, sempre com o
   mesmo fluxo de dupla confirmação. Registro (Run) e Pasta de Inicialização usam o mesmo valor do
@@ -88,6 +88,15 @@ explícita e dupla confirmação.
   confirmação; essenciais, importantes e desconhecidos continuam bloqueados. Parar é recusado se há
   serviços em execução que dependem dele; iniciar, se depende de serviços parados. Cada mudança
   guarda o tipo de inicialização e o estado anteriores e pode ser restaurada no próprio painel.
+- **Etapa 4D-2** concluída: **itens de administrador da Limpeza e da Inicialização**. Temporários do
+  Windows, despejos de tela azul e downloads antigos do Windows Update (mais de 10 dias, sem parar o
+  serviço) vão para a quarentena pelo processo de administrador; sem administrador, entram só os
+  arquivos que o aplicativo enxerga na revisão (a lista nunca é ampliada). Esses arquivos mantêm as
+  permissões do Windows, então restaurar ou esvaziar também pede o UAC. O cache da Otimização de
+  Entrega é medido e limpo pelo comando oficial do Windows (exclusão permanente, avisada). Na
+  Inicialização, itens da máquina inteira (Registro HKLM, pasta comum e tarefas de grupo) podem ser
+  desativados e reativados; tarefas em `\Microsoft`, RunOnce, política e itens de segurança continuam
+  bloqueados.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

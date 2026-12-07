@@ -9,8 +9,13 @@
   permanente (dito na revisão final). Se a Lixeira mudou depois da revisão, não executa.
 - `quarantine.purge`: exclui definitivamente um grupo da quarentena (só os itens congelados no plano).
 
-Categorias que exigem administrador ficam bloqueadas até a Etapa 4D. Categorias informativas,
-protegidas ou de alto risco nunca entram em plano.
+Etapa 4D-2: categorias em pastas protegidas do Windows exigem administrador e rodam no processo elevado
+(UAC). A lista continua sendo a da revisão: sem administrador, o app só enxerga parte dessas pastas, e o
+que ele não viu NÃO entra (a lista nunca é ampliada). Esses arquivos mantêm as permissões do Windows na
+quarentena, então restaurar ou esvaziar também pede o UAC.
+- `cleanup.delivery_optimization`: cache da Otimização de Entrega pelo comando oficial do Windows
+  (Delete-DeliveryOptimizationCache). Exclusão permanente (dita na revisão), não passa pela quarentena.
+Categorias informativas, protegidas ou de alto risco nunca entram em plano.
 """
 
 from __future__ import annotations
@@ -27,7 +32,8 @@ from ..journal import quarantine
 from . import base
 from .base import Inspection
 
-ADMIN_4D = "Exige administrador: disponível a partir da Etapa 4D-2."
+PARTIAL_VIEW = ("Sem administrador, a revisão só enxerga parte desta pasta do Windows: entram apenas os arquivos "
+                "listados aqui. Para incluir o restante, abra o aplicativo como administrador e analise de novo.")
 QUARANTINE_NOTE = (f"Pode ser desfeito na tela Limpeza › Quarentena por {quarantine.RETENTION_DAYS} dias. "
                    "O espaço em disco só é liberado quando a quarentena for esvaziada (com nova confirmação).")
 COMMIT_EVERY = 200
@@ -82,8 +88,12 @@ class QuarantineFilesOp:
         }
         if rule["kind"] != "files" or rule["risk"] not in ("low", "moderate"):
             return Inspection(None, "protected", False, display, blocked_reason="Esta categoria é só informativa ou protegida: não pode ser limpa pelo aplicativo.")
-        if rule.get("requires_admin"):
-            return Inspection(None, rule["risk"], True, display, blocked_reason=ADMIN_4D)
+        admin = bool(rule.get("requires_admin"))
+        if admin:
+            display["reversal"] = (QUARANTINE_NOTE + " Estes arquivos vieram de uma pasta protegida do Windows: "
+                                   "restaurar ou esvaziar também pede permissão de administrador (UAC).")
+            if not base.is_admin():
+                display["note"] = PARTIAL_VIEW  # substitui a nota da análise, que fala do mesmo limite
         if not _files_ok(files) or not files:
             return Inspection(None, "protected", False, display, blocked_reason="Lista de arquivos inválida.")
         if _norm(root) not in {_norm(p) for p in col.expand_rule_paths(rule)}:
@@ -91,9 +101,9 @@ class QuarantineFilesOp:
         try:
             st = os.stat(root)
         except OSError:
-            return Inspection(None, rule["risk"], False, display)
+            return Inspection(None, rule["risk"], admin, display)
         fp = {"rule_id": rule["id"], "root": _norm(root), "dev": st.st_dev, "ino": st.st_ino, "rules_version": col.rules_version()}
-        return Inspection(fp, rule["risk"], False, display)
+        return Inspection(fp, rule["risk"], admin, display)
 
     def backup(self, target: dict[str, Any]) -> dict[str, Any]:
         # O "backup" de cada arquivo é a própria quarentena (cópia exata com SHA-256); aqui fica o resumo.
@@ -138,7 +148,8 @@ class QuarantineFilesOp:
                     counts["changed"] += 1
                     continue
                 try:
-                    q = quarantine.move_in(ctx.conn, ctx.operation_id, ctx.plan_id, path, expected={"size": size, "mtime": mtime}, commit=False)
+                    q = quarantine.move_in(ctx.conn, ctx.operation_id, ctx.plan_id, path, expected={"size": size, "mtime": mtime},
+                                           commit=False, protected_origin=bool(rule.get("requires_admin")))
                 except quarantine.FileInUse:
                     counts["in_use"] += 1
                     continue
@@ -220,6 +231,67 @@ class EmptyRecycleBinOp:
         raise RuntimeError("A Lixeira esvaziada não pode ser restaurada.")
 
 
+# --------------------------------------------------------------------------- Otimização de Entrega (4D-2)
+
+
+def delete_do_cache() -> None:
+    """Comando oficial do Windows; exige administrador. Arquivos fixados (pinned) ficam."""
+    import subprocess
+
+    proc = subprocess.run(
+        ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+         "$ErrorActionPreference='Stop'; Delete-DeliveryOptimizationCache -Force"],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=300, creationflags=col.CREATE_NO_WINDOW)
+    if proc.returncode != 0:
+        raise RuntimeError((proc.stderr or proc.stdout or "").strip().splitlines()[0] if (proc.stderr or proc.stdout) else
+                           f"O comando do Windows falhou (código {proc.returncode}).")
+
+
+class DeliveryOptimizationOp:
+    type = "cleanup.delivery_optimization"
+    label = "Limpar o cache da Otimização de Entrega"
+    backup_kind = "other"
+    reversible = False
+    RULE_ID = "delivery_optimization"
+
+    def __init__(self, query: Callable[[], int | None] = col.query_do_cache, delete: Callable[[], None] = delete_do_cache) -> None:
+        self._query, self._delete = query, delete
+
+    def inspect(self, target: dict[str, Any]) -> Inspection:
+        display: dict[str, Any] = {
+            "name": "Cache da Otimização de Entrega", "group": "windows_update", "path": None,
+            "what": "Limpar o cache pelo comando oficial do Windows (Delete-DeliveryOptimizationCache).",
+            "effects": "Pacotes de atualização guardados para compartilhar com outros computadores. O Windows baixa de novo se precisar.",
+            "warning": "Exclusão PERMANENTE: o cache não vai para a quarentena e não pode ser recuperado pelo aplicativo.",
+            "reversal": "Não pode ser desfeito.",
+        }
+        if target.get("rule_id") != self.RULE_ID:
+            return Inspection(None, "protected", True, display, blocked_reason="Alvo inválido.")
+        size = self._query()
+        if size is None:
+            return Inspection(None, "protected", True, display, blocked_reason="O Windows não informou o tamanho do cache (serviço indisponível).")
+        display["size_bytes"] = size
+        if size == 0:
+            return Inspection(None, "low", True, display, blocked_reason="O cache já está vazio.")
+        # O tamanho muda com o uso normal do serviço: não faz parte da impressão digital.
+        return Inspection({"rule_id": self.RULE_ID, "rules_version": col.rules_version()}, "low", True, display)
+
+    def backup(self, target: dict[str, Any]) -> dict[str, Any]:
+        return {"bytes": self._query()}
+
+    def execute(self, target: dict[str, Any], ctx: Any) -> dict[str, Any]:
+        before = self._query() or 0
+        self._delete()
+        after = self._query() or 0
+        return {"bytes_left": after, "bytes": max(before - after, 0)}
+
+    def current_state(self, target: dict[str, Any]) -> dict[str, Any] | None:
+        return None
+
+    def revert(self, target: dict[str, Any], original: dict[str, Any], ctx: Any) -> dict[str, Any]:
+        raise RuntimeError("O cache apagado não pode ser restaurado.")
+
+
 # --------------------------------------------------------------------------- esvaziar a quarentena
 
 
@@ -243,9 +315,10 @@ class QuarantinePurgeOp:
                    "what": f"Excluir definitivamente {len(wanted)} arquivo(s) da quarentena e liberar o espaço.",
                    "warning": "Exclusão PERMANENTE: depois disso estes arquivos não podem mais ser restaurados.",
                    "reversal": "Não pode ser desfeito."}
+        admin = any(open_rows[i]["protected_origin"] for i in wanted)
         if not wanted:
-            return Inspection(None, "moderate", False, display)
-        return Inspection({"operation_id": op_id, "items": sorted(wanted), "bytes": size}, "moderate", False, display)
+            return Inspection(None, "moderate", admin, display)
+        return Inspection({"operation_id": op_id, "items": sorted(wanted), "bytes": size}, "moderate", admin, display)
 
     def backup(self, target: dict[str, Any]) -> dict[str, Any]:
         return {"operation_id": target["operation_id"], "items": len(target["items"])}
@@ -276,6 +349,8 @@ def cleanup_selection(rule_ids: list[str], *, rules: list[dict[str, Any]] | None
         if files:
             out.append({"type": QuarantineFilesOp.type,
                         "target": {"rule_id": rule["id"], "root": root, "files": files, "eligible_files": n, "eligible_bytes": b}})
+    if any(r["id"] in rule_ids and r["kind"] == "do_cache" for r in rules):
+        out.append({"type": DeliveryOptimizationOp.type, "target": {"rule_id": DeliveryOptimizationOp.RULE_ID}})
     if any(r["id"] in rule_ids and r["kind"] == "recycle_bin" for r in rules):
         rb = recycle or base.get(EmptyRecycleBinOp.type)
         if rb is not None:
@@ -301,6 +376,6 @@ def purge_selection(operation_ids: list[int] | None = None, *, expired_only: boo
 
 
 def register_all() -> None:
-    for op in (QuarantineFilesOp(), EmptyRecycleBinOp(), QuarantinePurgeOp()):
+    for op in (QuarantineFilesOp(), EmptyRecycleBinOp(), QuarantinePurgeOp(), DeliveryOptimizationOp()):
         if base.get(op.type) is None:
             base.register(op)

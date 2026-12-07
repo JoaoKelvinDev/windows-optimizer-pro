@@ -8,8 +8,9 @@
 - Tarefas agendadas: liga/desliga a tarefa pelo Agendador (Enabled), sem excluí-la. Só tarefas da
   própria conta, sem privilégios elevados.
 
-Itens da máquina inteira exigem administrador (Etapa 4D). Essenciais, de segurança, drivers,
-RunOnce e política nunca entram em plano (decisão do analisador da Etapa 2D).
+Itens da máquina inteira (HKLM, pasta de Inicialização comum, tarefas de grupo ou de outras contas) exigem
+administrador e rodam no processo elevado (UAC, Etapa 4D-2). Essenciais, de segurança, drivers, RunOnce e
+política nunca entram em plano (decisão do analisador da Etapa 2D); tarefas em \Microsoft nem são listadas.
 Backup: o valor bruto anterior (ou "ausente"); a reversão restaura exatamente esse valor e é
 bloqueada se o item foi alterado depois por outro programa.
 """
@@ -26,7 +27,6 @@ from ..collectors import startup as col
 from ..collectors.signatures import shared_verifier, version_info
 from .base import Inspection
 
-ADMIN_4D = "Exige administrador: disponível a partir da Etapa 4D-2."
 ROOTS = {"HKCU": winreg.HKEY_CURRENT_USER, "HKLM": winreg.HKEY_LOCAL_MACHINE}
 # Únicos lugares em que estas operações escrevem (os testes trocam por HKCU\Software\WOPTest).
 ALLOWED_PREFIXES = (col.APPROVED + "\\", col.APPMODEL_STATE + "\\")
@@ -135,7 +135,8 @@ class StartupStateOp:
     @staticmethod
     def _default_analyze(item: dict[str, Any]) -> dict[str, Any]:
         exe = item.get("exe") if item.get("exe_exists") else None
-        return analyzer.analyze(item, shared_verifier().get(exe), version_info(exe), None)
+        # Espera a assinatura: nenhuma decisão de segurança com a assinatura "em verificação".
+        return analyzer.analyze(item, shared_verifier().get_now(exe), version_info(exe), None)
 
     # ------------------------------------------------------------------ onde fica o estado
 
@@ -185,13 +186,13 @@ class StartupStateOp:
             risk = a["risk"] if a["risk"] in ("low", "moderate", "high") else "moderate"
         admin = item.get("scope") == "machine"
         if admin:
-            return Inspection(None, risk, True, display, blocked_reason=ADMIN_4D)
+            display["note"] = " · ".join(x for x in ("Vale para todos os usuários deste computador", display["note"]) if x)
         try:
             raw = self._raw(item)
         except ValueError as exc:
-            return Inspection(None, "protected", False, display, blocked_reason=str(exc))
+            return Inspection(None, "protected", admin, display, blocked_reason=str(exc))
         fp = {"id": item["id"], "command": item.get("command"), "exe": item.get("exe"), "state": state, "raw": raw}
-        return Inspection(fp, risk, False, display, confirm_phrase=item["name"] if risk == "high" else None)
+        return Inspection(fp, risk, admin, display, confirm_phrase=item["name"] if risk == "high" else None)
 
     def backup(self, target: dict[str, Any]) -> dict[str, Any]:
         item = self._find(target["id"])

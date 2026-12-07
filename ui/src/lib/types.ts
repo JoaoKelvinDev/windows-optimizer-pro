@@ -557,7 +557,7 @@ export interface CleanupCategory {
   group: string;
   group_label: string;
   label: string;
-  kind: "files" | "recycle_bin" | "info";
+  kind: "files" | "recycle_bin" | "info" | "do_cache";
   risk: CleanupRisk;
   confidence: "low" | "medium" | "high";
   criterion: string;
@@ -807,6 +807,8 @@ export interface QuarantineGroup {
   created_at: string;
   expires_at: string;
   expired: boolean;
+  /** 4D-2: veio de uma pasta protegida do Windows: restaurar ou excluir pede o UAC */
+  requires_admin: boolean;
 }
 
 export interface QuarantineSummary {

@@ -129,7 +129,7 @@ export function Services() {
         </div>
         <div className="flex items-center gap-3">
           <p className="flex items-center gap-1.5 text-[12px] text-faint">
-            <Lock size={13} /> Somente leitura: nenhum serviço é iniciado, parado ou alterado.
+            <Lock size={13} /> Nada muda sem sua escolha: alterações são feitas um serviço por vez, com revisão, dupla confirmação e permissão de administrador (UAC).
           </p>
           <button
             type="button"

@@ -25,11 +25,11 @@ const PENDING = ["start_pending", "stop_pending", "continue_pending", "pause_pen
 export function lockedReason(s: ServiceInfo): string | null {
   if (s.per_user) return "Serviço por usuário: o Windows o recria a cada logon. Não é alterado pelo aplicativo.";
   if (s.config_denied) return "O Windows não permitiu ler a configuração deste serviço.";
+  if (s.class === "essential") return "Essencial do Windows: não pode ser modificado.";
+  if (s.class === "important") return "Importante para o Windows: o aplicativo não oferece alteração.";
   if (s.provisional) return "A assinatura digital do arquivo ainda está em verificação. Aguarde um instante.";
   if (s.class === "optional" || s.class === "third_party") return null;
   if (s.class === "unknown" && s.flags.includes("missing_file")) return null;
-  if (s.class === "essential") return "Essencial do Windows: não pode ser modificado.";
-  if (s.class === "important") return "Importante para o Windows: o aplicativo não oferece alteração.";
   return "Sem informações suficientes: investigue antes de qualquer alteração.";
 }
 

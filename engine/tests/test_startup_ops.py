@@ -182,17 +182,16 @@ def test_task_disable_and_revert(world):
 def test_rejections(world):
     world.analysis["reg:app"] = {"change": {"allowed": False, "reason": "Bloqueado: componente essencial, de segurança ou driver."}}
     _set(APPX + r"\fam\t1", "State", winreg.REG_DWORD, 1)
-    r = plans.create([dis("reg:app"), dis("reg:machine"), dis("reg:fora"), dis("reg:once"), dis("appx:fam:t1"), ena("task:\\Minha tarefa"),
+    r = plans.create([dis("reg:app"), dis("reg:fora"), dis("reg:once"), dis("appx:fam:t1"), ena("task:\\Minha tarefa"),
                       dis("nao:existe")], source="startup")
     assert r["plan"] is None
     reasons = [x["reason"] for x in r["rejected"]]
     assert "essencial" in reasons[0]
-    assert "4D" in reasons[1]
-    assert "fora do permitido" in reasons[2]
-    assert "Execução única" in reasons[3]
-    assert reasons[4] == "Já está desativado."
-    assert reasons[5] == "Já está ativado."
-    assert "não existe" in reasons[6]
+    assert "fora do permitido" in reasons[1]
+    assert "Execução única" in reasons[2]
+    assert reasons[3] == "Já está desativado."
+    assert reasons[4] == "Já está ativado."
+    assert "não existe" in reasons[5]
     assert _get(r"Software\Microsoft\Windows\CurrentVersion\Run", "x") is None
 
 
@@ -297,3 +296,32 @@ def test_real_task_scheduler_toggle():
             del svc
         finally:
             pythoncom.CoUninitialize()
+
+
+def test_machine_item_runs_in_elevated_process(world, monkeypatch):
+    """4D-2: item da máquina inteira entra no plano e é alterado pelo processo elevado (UAC simulado)."""
+    import uac_sim
+
+    launch = uac_sim.use(monkeypatch)
+    r = plans.create([dis("reg:machine")], source="startup")
+    it = r["plan"]["items"][0]
+    assert it["requires_admin"] and "todos os usuários" in it["display"]["note"]
+    tok = plans.authorize(r["plan"]["id"], r["plan"]["content_hash"])["token"]
+    runner.execute(r["plan"]["id"], tok, background=False)
+    op = runner.status(r["plan"]["id"])["items"][0]["operation"]
+    assert op["result"] == "success" and launch.calls[0][0] == "plan"
+    assert _get(APPROVED + r"\Run", "M")[0] == 0x03
+    runner.revert(op["id"])
+    assert launch.calls[-1][0] == "revert" and _get(APPROVED + r"\Run", "M") is None
+
+
+def test_machine_item_uac_denied_changes_nothing(world, monkeypatch):
+    import uac_sim
+
+    uac_sim.use(monkeypatch, uac_sim.Launcher(accept=False))
+    r = plans.create([dis("reg:machine"), dis("reg:app")], source="startup")
+    tok = plans.authorize(r["plan"]["id"], r["plan"]["content_hash"])["token"]
+    runner.execute(r["plan"]["id"], tok, background=False)
+    res = {i["display"]["name"]: i["operation"]["result"] for i in runner.status(r["plan"]["id"])["items"]}
+    assert res == {"Da máquina": "skipped_blocked", "Meu App": "success"}
+    assert _get(APPROVED + r"\Run", "M") is None

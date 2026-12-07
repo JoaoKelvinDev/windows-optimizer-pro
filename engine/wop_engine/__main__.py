@@ -6,7 +6,7 @@
   --headless   lê requisições JSON-RPC (uma por linha) do stdin e responde no stdout.
                Usado em testes e diagnóstico; não abre janela.
   --version    mostra a versão.
-  --elevated-worker plan|revert <id> <código> [--data-dir <pasta>]
+  --elevated-worker plan|revert|qrestore_item|qrestore_group <id> <código> [--data-dir <pasta>]
                processo elevado (UAC) aberto pelo próprio aplicativo para executar os itens de
                administrador de um plano já autorizado (ou uma reversão). Ver executor/elevation.py.
 """
@@ -57,7 +57,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.data_dir:  # o processo elevado não herda o ambiente: usa a mesma pasta de dados do aplicativo
             os.environ["WOP_DATA_DIR"] = args.data_dir
         kind, ref, token = args.elevated_worker
-        if kind not in ("plan", "revert") or not ref.isdigit():
+        from .executor import elevation
+
+        if kind not in elevation.KINDS or not ref.isdigit():
             return 2
         setup_logging()
         from .executor import worker

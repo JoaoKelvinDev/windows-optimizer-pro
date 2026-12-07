@@ -31,7 +31,8 @@ log = get_logger("collectors.cleanup")
 
 SAMPLE_FILES = 20
 VALID_RISKS = {"low", "moderate", "high", "protected"}
-VALID_KINDS = {"files", "recycle_bin", "info"}
+VALID_KINDS = {"files", "recycle_bin", "info", "do_cache"}
+CREATE_NO_WINDOW = 0x08000000
 
 # Bases permitidas para regras (depois de expandir variáveis). Nenhuma regra pode apontar para a
 # própria pasta do usuário ou para pastas pessoais.
@@ -139,6 +140,25 @@ def query_recycle_bin(drive: str) -> tuple[int, int] | None:
         return None
 
 
+# --------------------------------------------------------------------------- Otimização de Entrega (4D-2)
+
+
+def query_do_cache() -> int | None:
+    """Tamanho do cache da Otimização de Entrega informado pelo próprio Windows (não exige administrador,
+    ao contrário de ler a pasta). None se o serviço não respondeu."""
+    import subprocess
+
+    try:
+        proc = subprocess.run(
+            ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+             "(Get-DeliveryOptimizationPerfSnap -ErrorAction Stop).CacheSizeBytes"],
+            capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=60, creationflags=CREATE_NO_WINDOW)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    text = (proc.stdout or "").strip()
+    return int(text) if proc.returncode == 0 and text.isdigit() else None
+
+
 def fixed_drives() -> list[str]:
     import psutil
 
@@ -181,6 +201,7 @@ class CleanupScan:
     def __init__(self, rules: list[dict[str, Any]] | None = None, *, background: bool = True, now: float | None = None,
                  recycle_query: Callable[[str], tuple[int, int] | None] = query_recycle_bin,
                  drives: Callable[[], list[str]] = fixed_drives,
+                 do_query: Callable[[], int | None] = query_do_cache,
                  on_done: Callable[["CleanupScan"], None] | None = None) -> None:
         data = load_rules()
         self.rules = rules if rules is not None else data["rules"]
@@ -189,6 +210,7 @@ class CleanupScan:
         self._now = now
         self._recycle_query = recycle_query
         self._drives = drives
+        self._do_query = do_query
         self._on_done = on_done
         self._cancel = threading.Event()
         self._lock = threading.Lock()
@@ -262,6 +284,8 @@ class CleanupScan:
                 self.current = rule["label"]
             if rule["kind"] == "recycle_bin":
                 cat = self._recycle(rule)
+            elif rule["kind"] == "do_cache":
+                cat = self._do_cache(rule)
             else:
                 cat = self._files_rule(rule, now, covered)
             if cat is None:
@@ -299,6 +323,19 @@ class CleanupScan:
             cat["bytes"] += size
         cat["recoverable_files"], cat["recoverable_bytes"] = cat["files"], cat["bytes"]
         cat["found"] = cat["files"] > 0
+        return cat
+
+    def _do_cache(self, rule: dict[str, Any]) -> dict[str, Any]:
+        cat = self._base(rule)
+        size = self._do_query()
+        path = os.path.expandvars(rule["paths"][0]) if rule.get("paths") else "Otimização de Entrega"
+        if size is None:
+            cat["paths"].append({**_PathTotals(path).as_dict(), "denied": 1, "access_denied": True})
+            cat["denied"] = 1
+            return cat
+        cat["paths"].append({**_PathTotals(path).as_dict(), "bytes": size, "recoverable_bytes": size})
+        cat["bytes"] = cat["recoverable_bytes"] = size
+        cat["found"] = size > 0
         return cat
 
     def _files_rule(self, rule: dict[str, Any], now: float, covered: list[str]) -> dict[str, Any] | None:
@@ -430,7 +467,7 @@ def result_paths(result: dict[str, Any] | None) -> set[str]:
     if not result:
         return out
     for c in result["categories"]:
-        if c["kind"] == "recycle_bin":
+        if c["kind"] in ("recycle_bin", "do_cache"):
             continue
         out.update(_norm(p["path"]) for p in c["paths"] if not p.get("access_denied"))
         out.update(_norm(s["path"]) for s in c["sample"])

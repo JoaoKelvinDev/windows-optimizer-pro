@@ -29,9 +29,10 @@ type Filter = "all" | "enabled" | "disabled" | "registry" | "startup_folder" | "
 
 const isEnabled = (i: StartupItem) => ENABLED_STATES.has(i.status.state);
 
-/** Pode entrar num plano nesta versão: alterável, sem administrador, ativado ou desativado (não política/RunOnce). */
+/** Pode entrar num plano: alterável e ativado ou desativado (não política/RunOnce). Itens da máquina inteira
+ *  também (4D-2): o Windows pede o UAC ao executar. */
 export const pickable = (i: StartupItem) =>
-  i.change.allowed && !i.change.requires_admin && i.scope === "user" && (i.status.state === "enabled" || i.status.state === "disabled");
+  i.change.allowed && (i.status.state === "enabled" || i.status.state === "disabled");
 const actionOf = (i: StartupItem) => (i.status.state === "enabled" ? "startup.disable" : "startup.enable");
 const errorText = (e: unknown) => (e instanceof EngineError ? e.message : "Falha inesperada ao falar com o motor.");
 const needsAttention = (i: StartupItem) => i.flags.some((f) => ATTENTION.includes(f));
@@ -273,14 +274,19 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
                   >
                     <td className="w-8 px-2 py-1.5 text-center" onClick={(e) => e.stopPropagation()}>
                       {pickable(i) ? (
-                        <input
-                          type="checkbox"
-                          checked={picked.has(i.id)}
-                          onChange={() => togglePick(i.id)}
-                          aria-label={`${isEnabled(i) ? "Desativar" : "Reativar"} ${i.name}`}
-                        />
-                      ) : i.change.allowed && i.change.requires_admin ? (
-                        <span title="Exige administrador: disponível a partir da Etapa 4D."><Lock size={12} className="inline text-faint" aria-label="Exige administrador" /></span>
+                        <span className="inline-flex items-center gap-1">
+                          <input
+                            type="checkbox"
+                            checked={picked.has(i.id)}
+                            onChange={() => togglePick(i.id)}
+                            aria-label={`${isEnabled(i) ? "Desativar" : "Reativar"} ${i.name}`}
+                          />
+                          {i.change.requires_admin && (
+                            <span title="Vale para todos os usuários: o Windows pede permissão de administrador (UAC) ao executar.">
+                              <ShieldAlert size={11} className="text-warn" aria-label="Exige administrador" />
+                            </span>
+                          )}
+                        </span>
                       ) : null}
                     </td>
                     <td className="max-w-0 px-3 py-1.5">

@@ -161,7 +161,7 @@ def test_without_registered_types_nothing_can_be_planned(tmp_path):
     assert r["plan"] is None and "ainda não está disponível" in r["rejected"][0]["reason"]
     assert f.exists()
     # o aplicativo só registra os tipos das subetapas já entregues (4B limpeza, 4C inicialização)
-    assert set(base.registered()) <= {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge",
+    assert set(base.registered()) <= {"cleanup.quarantine_files", "cleanup.empty_recycle_bin", "quarantine.purge", "cleanup.delivery_optimization",
                                       "startup.disable", "startup.enable", "service.set_start_type", "service.stop", "service.start"}
 
 

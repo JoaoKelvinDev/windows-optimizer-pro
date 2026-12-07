@@ -133,7 +133,8 @@ def alterable(item: dict[str, Any], category: str) -> dict[str, Any]:
         return {"allowed": False, "reason": "Entrada de execução única: o Windows a remove sozinho depois de executar.", "reversal": None}
     return {
         "allowed": True,
-        "reason": ("Exige administrador: poderá ser alterado a partir da Etapa 4D, com sua seleção e dupla confirmação."
+        "reason": ("Vale para todos os usuários: pode ser desativado ou reativado com sua seleção e dupla confirmação; "
+                   "o Windows pede permissão de administrador (UAC) ao executar."
                    if item.get("scope") == "machine" else
                    "Pode ser desativado ou reativado com sua seleção e dupla confirmação, sem apagar a entrada."),
         "requires_admin": item.get("scope") == "machine",
