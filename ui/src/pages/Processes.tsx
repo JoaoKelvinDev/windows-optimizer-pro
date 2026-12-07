@@ -1,4 +1,6 @@
 import { ArrowDown, ArrowUp, Info, Lock, Pause, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { ProcessActions } from "../components/ProcessActions";
+import type { Navigate } from "../nav";
 import { useMemo, useState, type ReactNode } from "react";
 import { formatBytes, formatDuration, formatPercent } from "../lib/format";
 import type { ProcessCategory, ProcessInfo } from "../lib/types";
@@ -41,7 +43,7 @@ export function matchesSearch(p: ProcessInfo, q: string): boolean {
   return hay.some((h) => h?.toLowerCase().includes(q));
 }
 
-export function Processes() {
+export function Processes({ onNavigate }: { onNavigate?: Navigate } = {}) {
   const { data, error, paused } = useProcesses();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -108,7 +110,7 @@ export function Processes() {
           </p>
         </div>
         <p className="flex items-center gap-1.5 text-[12px] text-faint">
-          <Lock size={13} /> Somente leitura: nenhum processo é encerrado nesta tela.
+          <Lock size={13} /> Nada é encerrado sem sua escolha: um processo por vez, com revisão e dupla confirmação.
         </p>
       </header>
 
@@ -228,7 +230,7 @@ export function Processes() {
         </div>
 
         {selected && (
-          <ProcessDetails p={selected} ended={!live && !!data} onClose={() => setSelectedKey(null)} />
+          <ProcessDetails p={selected} ended={!live && !!data} onClose={() => setSelectedKey(null)} onNavigate={onNavigate} />
         )}
       </div>
     </div>
@@ -278,7 +280,7 @@ function SortHeader({ label, k, sort, onSort, align }: {
   );
 }
 
-function ProcessDetails({ p, ended, onClose }: { p: ProcessInfo; ended: boolean; onClose: () => void }) {
+function ProcessDetails({ p, ended, onClose, onNavigate }: { p: ProcessInfo; ended: boolean; onClose: () => void; onNavigate?: Navigate }) {
   const rows: [string, ReactNode][] = [
     ["Caminho", p.exe ?? "Não disponível (acesso negado pelo Windows)"],
     ["Descrição", p.description ?? "—"],
@@ -351,8 +353,8 @@ function ProcessDetails({ p, ended, onClose }: { p: ProcessInfo; ended: boolean;
 
       <div className="mt-4 rounded-md border border-line bg-panel-2 px-3 py-2 text-[12px]">
         <div className="text-faint">Risco de encerrar: <span className="text-fg">{RISK[p.risk]}</span></div>
-        <div className="mt-1 text-muted">{p.termination.reason}</div>
       </div>
+      <ProcessActions key={`${p.pid}:${p.create_time}`} p={p} ended={ended} onNavigate={onNavigate} />
     </aside>
   );
 }

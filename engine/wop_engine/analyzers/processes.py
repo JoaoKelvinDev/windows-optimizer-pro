@@ -170,8 +170,12 @@ def classify(proc: dict[str, Any], sig: Signature, version: dict[str, str | None
         termination = {"allowed": False, "reason": "Componente do Windows: não será oferecido para encerramento."}
     elif category == "unknown":
         termination = {"allowed": False, "reason": "Não recomendado sem investigação: a identidade do processo não está clara."}
+    elif proc["services"]:
+        termination = {"allowed": False, "service": True,
+                       "reason": "Hospeda serviço(s) do Windows: para parar, use a tela Serviços, que confere as dependências."}
     else:
-        termination = {"allowed": True, "reason": "Poderá ser encerrado na Fase 4, somente após sua seleção e dupla confirmação."}
+        termination = {"allowed": True, "reason": ("Pode ser fechado ou encerrado, um por vez, com revisão e dupla confirmação. "
+                                                   "Encerrar não pode ser desfeito.")}
 
     related = None
     if proc["services"]:
@@ -194,6 +198,7 @@ def classify(proc: dict[str, Any], sig: Signature, version: dict[str, str | None
         "threads": proc["threads"],
         "running_seconds": proc["running_seconds"],
         "owner": proc["owner"]["label"],
+        "owner_category": proc["owner"]["category"],
         "has_window": proc["has_window"],
         "services": proc["services"],
         "category": category,

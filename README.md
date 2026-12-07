@@ -97,6 +97,14 @@ explícita e dupla confirmação.
   Inicialização, itens da máquina inteira (Registro HKLM, pasta comum e tarefas de grupo) podem ser
   desativados e reativados; tarefas em `\Microsoft`, RunOnce, política e itens de segurança continuam
   bloqueados.
+- **Etapa 4E** concluída: **fechar e encerrar processos**, um por vez, pelo painel da tela Processos.
+  "Fechar…" pede ao programa para fechar como pelo X da janela e espera até 10 s; se ele não fechar,
+  nada é forçado. "Encerrar à força…" é uma confirmação separada, com aviso de perda de dados não
+  salvos. A revisão congela PID, horário de início e executável, e tudo é conferido de novo antes de
+  agir (um PID reaproveitado por outro programa nunca é atingido). Essenciais, protegidos, componentes
+  do Windows, desconhecidos, o próprio aplicativo e processos que hospedam serviços continuam
+  bloqueados; estes últimos levam à tela Serviços. Processos de outra conta pedem o UAC. Não pode ser
+  desfeito: o registro guarda caminho e linha de comando.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

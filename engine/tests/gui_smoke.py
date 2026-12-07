@@ -17,6 +17,8 @@ from wop_engine.core.logging_setup import setup_logging
 from wop_engine.desktop import app
 
 PROBE = r"""
+Promise.race([
+new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda parada há 280 s na etapa: " + (window.__wopStep || "início") })), 280000)),
 (async () => { try {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 100 && !(window.pywebview && window.pywebview.api); i++) await wait(100);
@@ -40,6 +42,7 @@ PROBE = r"""
     badParamsCode: badParams.error && badParams.error.code,
     text: document.body.innerText.slice(0, 4000),
   };
+  window.__wopStep = "Tela de Processos (2B): dados reais, pai";
   // Tela de Processos (2B): dados reais, painel de detalhes e nenhum botão de encerrar.
   const navBtn = [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Processos");
   navBtn.click();
@@ -47,7 +50,8 @@ PROBE = r"""
   const rows = document.querySelectorAll("tbody tr");
   const t0 = performance.now();
   for (let i = 0; i < 60 && performance.now() - t0 < 3500; i++) await wait(100);
-  if (rows[0]) rows[0].click();
+  const sysRow = [...document.querySelectorAll("tbody tr")].find((r) => r.querySelector("td") && r.querySelector("td").textContent.startsWith("System")) || rows[0];
+  if (sysRow) sysRow.click();
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const aside = document.querySelector("aside");
   const allButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
@@ -57,9 +61,19 @@ PROBE = r"""
     procHasSystem: [...document.querySelectorAll("tbody tr td:first-child")].some((td) => td.textContent.startsWith("System")),
     procPanel: !!aside && aside.textContent.includes("Por que esta classificação"),
     procKillButtons: allButtons.filter((t) => /encerrar|finalizar|matar/i.test(t)).length,
+    procLocked: !!aside && /essencial ou protegido/.test(aside.textContent),
     procError: !!document.querySelector('[role="alert"]'),
     procText: document.body.textContent.slice(0, 3000),
   };
+  window.__wopStep = "4E: um aplicativo do usuário mostra 'Enc";
+  // 4E: um aplicativo do usuário mostra "Encerrar à força" (nada é executado: o botão não é clicado)
+  // (python.exe é o próprio aplicativo neste teste, e o próprio aplicativo fica bloqueado)
+  const userProcRow = [...document.querySelectorAll("tbody tr")].find((r) => r.textContent.includes("Aplicativo do usuário") && !/^pythonw?\.exe/i.test(r.textContent));
+  if (userProcRow) userProcRow.click();
+  await wait(300);
+  const userProcAside = document.querySelector("aside");
+  proc.procAppActions = !userProcRow || (!!userProcAside && [...userProcAside.querySelectorAll("button")].some((b) => b.textContent.trim() === "Encerrar à força…"));
+  window.__wopStep = "Tela de Aplicativos instalados (2C): dad";
   // Tela de Aplicativos instalados (2C): dados reais, painel e nenhum botão de desinstalar.
   [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Aplicativos instalados").click();
   const h1Is = (t) => document.querySelector("h1") && document.querySelector("h1").textContent === t;
@@ -80,6 +94,7 @@ PROBE = r"""
     appsError: !!document.querySelector('[role="alert"]'),
     appsText: document.body.textContent.slice(0, 3000),
   };
+  window.__wopStep = "Tela de Inicialização (2D): dados reais,";
   // Tela de Inicialização (2D): dados reais, painel e nenhum botão de desativar.
   [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Inicialização").click();
   for (let i = 0; i < 50 && !h1Is("Inicialização"); i++) await wait(100);
@@ -89,6 +104,7 @@ PROBE = r"""
   for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
   const stAside = document.querySelector("aside");
   const stButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
+  window.__wopStep = "4C: marca um item, abre a revisão e FECH";
   // 4C: marca um item, abre a revisão e FECHA sem executar; os estados não podem mudar.
   const stState = async () => {
     const r = await api.call("startup.list", {});
@@ -126,6 +142,7 @@ PROBE = r"""
     stError: !!document.querySelector('[role="alert"]'),
     stText: document.body.textContent.slice(0, 3000),
   };
+  window.__wopStep = "Tela de Serviços (2E): dados reais, pain";
   // Tela de Serviços (2E): dados reais, painel com dependências e nenhum botão de alterar.
   [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Serviços do Windows").click();
   for (let i = 0; i < 50 && !h1Is("Serviços do Windows"); i++) await wait(100);
@@ -146,6 +163,7 @@ PROBE = r"""
     svError: !!document.querySelector('[role="alert"]'),
     svText: document.body.textContent.slice(0, 3000),
   };
+  window.__wopStep = "4D-1: um serviço de terceiros mostra os ";
   // 4D-1: um serviço de terceiros mostra os controles (nada é executado aqui)
   const thirdRow = [...document.querySelectorAll("tbody tr")].find((r) => r.textContent.includes("De terceiros"));
   if (thirdRow) thirdRow.click();
@@ -153,6 +171,7 @@ PROBE = r"""
   const thirdAside = document.querySelector("aside");
   sv.svThirdControls = !thirdRow || (!!thirdAside && (!!thirdAside.querySelector('select[aria-label="Novo tipo de inicialização"]')
     || /por usuário|não permitiu|mudando de estado/.test(thirdAside.textContent)));
+  window.__wopStep = "Tela de Armazenamento (2F): unidades rea";
   // Tela de Armazenamento (2F): unidades reais; a análise completa do disco leva minutos, então a
   // varredura é testada pela ponte real numa pasta pequena (__SCAN_ROOT__).
   [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Armazenamento").click();
@@ -190,6 +209,7 @@ PROBE = r"""
     ...(await reportsProbe()),
   });
 
+  window.__wopStep = "Relatórios (3D): relatório da análise qu";
   // Relatórios (3D): relatório da análise que acabou de rodar; depois o Dashboard com o índice.
   async function reportsProbe() {
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Relatórios").click();
@@ -256,6 +276,7 @@ PROBE = r"""
     };
   }
 
+  window.__wopStep = "Limpeza (3B): a análise completa já grav";
   // Limpeza (3B): a análise completa já gravou um resultado; a tela mostra e reanalisa sob pedido.
   async function cleanupProbe() {
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Limpeza inteligente").click();
@@ -310,7 +331,7 @@ PROBE = r"""
     };
   }
 } catch (e) { return JSON.stringify({ fatal: "erro na sonda JavaScript: " + e + " " + (e && e.stack || "") }); }
-})()
+})()])
 """
 SCAN_ROOT = os.path.dirname(os.path.abspath(app.__file__))  # pasta pequena e sempre presente
 PROBE = PROBE.replace("__SCAN_ROOT__", json.dumps(SCAN_ROOT))
@@ -327,7 +348,11 @@ def probe(window, out_path: str) -> None:
             box: list = []
             window.evaluate_js(PROBE, lambda value: (box.append(value), done.set()))
             if not done.wait(300):
-                result = {"fatal": "a sonda JavaScript não respondeu em 300 s"}
+                step: list = []
+                got = threading.Event()
+                window.evaluate_js("window.__wopStep || 'início'", lambda v: (step.append(v), got.set()))
+                got.wait(5)
+                result = {"fatal": f"a sonda JavaScript não respondeu em 300 s (última etapa: {step[0] if step else '?'})"}
             else:
                 raw = box[0]
                 result = json.loads(raw) if isinstance(raw, str) else {"fatal": f"retorno inesperado: {raw!r}"}

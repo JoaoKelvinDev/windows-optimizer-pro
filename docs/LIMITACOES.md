@@ -367,3 +367,18 @@ Não são coletados: números de série, nome do computador, nome de usuário, e
 ### Desempenho
 A primeira coleta após ligar o computador leva ~2–3 s (inicialização da WMI); as seguintes, ~0,3 s.
 Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
+
+## Fechar e encerrar processos (`process.close`/`process.terminate`, Etapa 4E)
+
+- "Fechar" envia o pedido de fechamento (WM_CLOSE) só para as janelas principais visíveis do
+  processo. Programas que perguntam "salvar?" esperam sua resposta na janela deles; se não fecharem
+  em 10 s, o item termina como "falhou" e nada é forçado. Processos sem janela só podem ser
+  encerrados à força.
+- "Encerrar à força" usa TerminateProcess: o programa não tem chance de salvar nem de fechar arquivos.
+  Só aquele processo é encerrado; processos filhos continuam.
+- Processos que hospedam serviços (ex.: svchost) não são encerrados aqui: pare o serviço na tela
+  Serviços, que confere dependências.
+- Desconhecidos (sem assinatura nem fabricante) continuam bloqueados até investigação, mais restrito
+  do que "alto risco com nome digitado".
+- Não pode ser desfeito. O registro guarda caminho, linha de comando e pasta de trabalho, quando o
+  Windows permite lê-los, para abrir o programa de novo.

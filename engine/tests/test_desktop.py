@@ -87,7 +87,9 @@ def test_real_window(tmp_path: Path):
     assert not result["procError"], result["procText"]
     assert result["procRows"] >= 20 and result["procHasSystem"], result
     assert result["procPanel"], result["procText"]
-    assert result["procKillButtons"] == 0
+    assert result["procKillButtons"] == 0  # painel do System (protegido): sem botões
+    assert result["procLocked"], result["procText"]
+    assert result["procAppActions"], result["procText"]
     # tela de Aplicativos instalados (2C)
     assert result["appsH1"] == "Aplicativos instalados"
     assert not result["appsError"], result["appsText"]
@@ -152,3 +154,21 @@ def test_real_window(tmp_path: Path):
     assert result["rpHealth"] and "Como é calculado" not in result["rpHealth"] and "metodologia v1" in result["rpHealth"], result["rpHealth"]
     assert result["rpRecs"] >= 0 and result["rpSaveButton"] and result["rpActionButtons"] == 0, result["rpText"]
     assert result["dbHealth"] and "Recomendações pendentes:" in result["dbHealth"] and "Como é calculado" in result["dbHealth"], result["dbHealth"]
+
+
+def test_gui_probe_is_valid_javascript(tmp_path: Path):
+    """Um erro de sintaxe na sonda não gera erro: ela só não responde, e o teste da janela espera 5 min."""
+    import shutil
+
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js não encontrado")
+    sys.path.insert(0, str(Path(__file__).parent))
+    try:
+        import gui_smoke
+    finally:
+        sys.path.pop(0)
+    js = tmp_path / "probe.js"
+    js.write_text(gui_smoke.PROBE, encoding="utf-8")
+    proc = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr

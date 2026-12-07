@@ -155,7 +155,9 @@ export interface ProcessInfo {
   flags: ProcessFlag[];
   evidence: string[];
   recommendation: string;
-  termination: { allowed: boolean; reason: string };
+  termination: { allowed: boolean; reason: string; service?: boolean };
+  /** 4E: current_user | system | other_user | unknown (fora de current_user o encerramento pede o UAC) */
+  owner_category?: string;
 }
 
 export interface ProcessList {

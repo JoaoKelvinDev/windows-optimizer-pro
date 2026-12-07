@@ -156,3 +156,9 @@ class ProcessCollector:
 
         self._prev = seen  # descarta processos que terminaram
         return {"t": now, "processes": records, "details_denied": denied, "logical_cpus": self._ncpu}
+
+
+def find_process(pid: int) -> dict[str, Any] | None:
+    """Relê AGORA um processo pelo PID (para revisão e revalidação). SOMENTE LEITURA."""
+    raw = ProcessCollector().collect()
+    return next((p for p in raw["processes"] if p["pid"] == pid), None)

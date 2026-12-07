@@ -31,7 +31,7 @@ export default function App() {
         ) : item.id === "analysis" ? (
           <Analysis onNavigate={setActive} />
         ) : item.id === "processes" ? (
-          <Processes />
+          <Processes onNavigate={setActive} />
         ) : item.id === "apps" ? (
           <Apps />
         ) : item.id === "startup" ? (

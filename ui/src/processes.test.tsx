@@ -22,7 +22,7 @@ function proc(over: Partial<ProcessInfo>): ProcessInfo {
     cpu_percent: 1, memory_bytes: 100 * 2 ** 20, threads: 10, running_seconds: 600, owner: "Você (usuário atual)",
     has_window: false, services: [], category, category_label: LABELS[category], risk: "moderate",
     confidence: "high", provisional: false, flags: [], evidence: ["Executa em segundo plano, sem janela aberta."],
-    recommendation: "Avalie se reconhece o programa.", termination: { allowed: true, reason: "Poderá ser encerrado na Fase 4." },
+    recommendation: "Avalie se reconhece o programa.", termination: { allowed: true, reason: "Pode ser fechado ou encerrado." }, owner_category: "current_user",
     ...over,
   };
 }
@@ -44,17 +44,34 @@ const BASE = [
     termination: { allowed: false, reason: "Bloqueado: processo essencial ou protegido do Windows." } }),
   proc({ pid: 200, name: "chrome.exe", category: "user_app", cpu_percent: 30, memory_bytes: 2e9, has_window: true, flags: ["high_usage"] }),
   proc({ pid: 300, name: "updater.exe", category: "third_party", cpu_percent: null, memory_bytes: 5e7,
-    services: [{ name: "UpdSvc", display_name: "Serviço de Atualização" }] }),
+    services: [{ name: "UpdSvc", display_name: "Serviço de Atualização" }],
+    termination: { allowed: false, service: true, reason: "Hospeda serviço(s) do Windows: para parar, use a tela Serviços." } }),
 ];
 
 function engine(responses: ProcessList[]) {
   let i = 0;
-  const call = vi.fn(async (method: unknown) => {
+  const call = vi.fn(async (method: unknown, params?: unknown) => {
+    if (method === "plan.create") return { ok: true, result: planFor(params as { items: { type: string }[] }) };
+    if (method === "plan.cancel") return { ok: true, result: {} };
     if (method !== "processes.list") throw new Error(`método inesperado ${String(method)}`);
     return { ok: true, result: responses[Math.min(i++, responses.length - 1)] };
   });
   setBridge(call);
   return call;
+}
+
+function planFor(p: { items: { type: string }[] }) {
+  const type = p.items[0].type;
+  return {
+    plan: {
+      id: 4, status: "draft", source: "processes", content_hash: "0123456789abcdef0123", created_at: "", draft_expires_at: "",
+      requires_admin: 0, estimated_bytes: 0, rejected: [], needs_phrase: [], authorized_at: null, finished_at: null,
+      items: [{ id: 1, position: 0, operation_type: type, target: {}, risk: "low", requires_admin: false, needs_phrase: false,
+        confirm_phrase: null, recommendation_id: null, operation: null,
+        display: { name: "chrome.exe", what: type === "process.close" ? "Pedir para chrome.exe fechar." : "Encerrar chrome.exe imediatamente." } }],
+    },
+    rejected: [],
+  };
 }
 
 const bodyRows = () => screen.getAllByRole("row").slice(1);
@@ -115,7 +132,7 @@ describe("tela de processos", () => {
     expect(screen.getByText(/Nenhum processo corresponde/)).toBeInTheDocument();
   });
 
-  it("painel de detalhes mostra evidências e não oferece encerrar", async () => {
+  it("processo protegido: painel mostra evidências e não oferece encerrar", async () => {
     engine([list(BASE)]);
     render(<Processes />);
     await act(() => vi.advanceTimersByTimeAsync(50));
@@ -139,6 +156,46 @@ describe("tela de processos", () => {
     await act(() => vi.advanceTimersByTimeAsync(3000));
     expect(screen.getByRole("status")).toHaveTextContent(/foi encerrado/);
     expect(screen.getByRole("complementary", { name: /Detalhes de updater/ })).toBeInTheDocument();
+  });
+
+  it("aplicativo com janela: Fechar e Encerrar à força abrem a revisão com o alvo exato", async () => {
+    const call = engine([list(BASE)]);
+    render(<Processes />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(bodyRows().find((r) => r.textContent?.startsWith("chrome"))!);
+    const panel = screen.getByRole("complementary", { name: /Detalhes de chrome/ });
+    expect(within(panel).getByText(/Prefira Fechar/)).toBeInTheDocument();
+    expect(within(panel).queryByText(/UAC/)).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Fechar…" }));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    const sent = call.mock.calls.find((c) => c[0] === "plan.create")![1];
+    expect(sent).toEqual({ items: [{ type: "process.close", target: { pid: 200, create_time: 1, exe: "C:\\Program Files\\App\\app.exe", name: "chrome.exe" } }], source: "processes" });
+    const dialog = screen.getByRole("dialog", { name: "Fechar chrome.exe" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Fechar sem executar" }));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    fireEvent.click(within(panel).getByRole("button", { name: "Encerrar à força…" }));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(call.mock.calls.filter((c) => c[0] === "plan.create")[1][1]).toMatchObject({ items: [{ type: "process.terminate" }] });
+    expect(screen.getByRole("dialog", { name: "Encerrar à força: chrome.exe" })).toBeInTheDocument();
+    expect(call.mock.calls.some((c) => c[0] === "plan.authorize" || c[0] === "plan.execute")).toBe(false);
+  });
+
+  it("processo que hospeda serviço leva à tela Serviços; de outra conta avisa do UAC", async () => {
+    const other = proc({ pid: 500, name: "helper.exe", owner: "Outro usuário", owner_category: "other_user" });
+    engine([list([...BASE, other])]);
+    const nav = vi.fn();
+    render(<Processes onNavigate={nav} />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(bodyRows().find((r) => r.textContent?.startsWith("updater"))!);
+    let panel = screen.getByRole("complementary", { name: /Detalhes de updater/ });
+    expect(within(panel).queryByRole("button", { name: /Encerrar|Fechar…/ })).toBeNull();
+    fireEvent.click(within(panel).getByRole("button", { name: "Abrir Serviços do Windows" }));
+    expect(nav).toHaveBeenCalledWith("services");
+    fireEvent.click(bodyRows().find((r) => r.textContent?.startsWith("helper"))!);
+    panel = screen.getByRole("complementary", { name: /Detalhes de helper/ });
+    expect(panel).toHaveTextContent(/outra conta: o Windows pede permissão de administrador \(UAC\)/);
+    expect(within(panel).queryByRole("button", { name: "Fechar…" })).toBeNull();  // sem janela
+    expect(within(panel).getByRole("button", { name: "Encerrar à força…" })).toBeInTheDocument();
   });
 
   it("erro do motor aparece sem dados inventados", async () => {
