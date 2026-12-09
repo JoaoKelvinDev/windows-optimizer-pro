@@ -1,10 +1,11 @@
 import type { Navigate } from "../nav";
-import { CircleAlert, Download, Info, Lightbulb, Lock, TriangleAlert } from "lucide-react";
+import { ArrowLeftRight, CircleAlert, Download, Info, Lightbulb, TriangleAlert, X } from "lucide-react";
 import { Fragment, useCallback, useEffect, useState } from "react";
 import { HealthIndexView, RecommendationCard } from "../components/HealthIndex";
+import { ScanComparisonView } from "../components/ScanComparison";
 import { formatBytes, formatDateTime } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
-import type { FindingKind, ScanDetail, ScanListItem } from "../lib/types";
+import type { ExportFormat, ExportResult, FindingKind, ScanComparison, ScanDetail, ScanListItem } from "../lib/types";
 
 const errorText = (e: unknown) => (e instanceof EngineError ? e.message : "Falha inesperada ao consultar o motor.");
 const STATUS: Record<string, string> = {
@@ -26,12 +27,29 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
   const [detail, setDetail] = useState<ScanDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
+  const [saving, setSaving] = useState<ExportFormat | null>(null);
+  const [compareWith, setCompareWith] = useState<number | null>(null);
+  const [comparison, setComparison] = useState<ScanComparison | null>(null);
 
   const open = useCallback((id: number) => {
     setSaved(null);
+    setError(null);
+    setCompareWith(null);
+    setComparison(null);
     call<ScanDetail>("report.get", { scan_id: id }).then(setDetail).catch((e) => setError(errorText(e)));
   }, []);
+
+  const startCompare = (otherId: number) => {
+    if (!detail) return;
+    setSaved(null);
+    setError(null);
+    setCompareWith(otherId);
+    setComparison(null);
+    call<ScanComparison>("report.compare", { scan_a: detail.id, scan_b: otherId })
+      .then(setComparison)
+      .catch((e) => { setError(errorText(e)); setCompareWith(null); });
+  };
+  const stopCompare = () => { setCompareWith(null); setComparison(null); setSaved(null); };
 
   useEffect(() => {
     call<{ scans: ScanListItem[] }>("scan.list")
@@ -43,19 +61,34 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
       .catch((e) => setError(errorText(e)));
   }, [open]);
 
-  const exportHtml = async () => {
+  const exportAs = async (format: ExportFormat) => {
     if (!detail) return;
-    setSaving(true);
+    setSaving(format);
+    setSaved(null);
     setError(null);
     try {
-      const r = await call<{ saved: string | null; cancelled: boolean }>("report.export_html", { scan_id: detail.id });
+      const r = comparison
+        ? await call<ExportResult>("report.export_comparison", { scan_a: comparison.before.id, scan_b: comparison.after.id, format })
+        : await call<ExportResult>("report.export", { scan_id: detail.id, format });
       setSaved(r.saved);
     } catch (e) {
       setError(errorText(e));
     } finally {
-      setSaving(false);
+      setSaving(null);
     }
   };
+  const comparable = (scans ?? []).filter((s) => s.health_score != null && s.id !== detail?.id && s.status !== "running");
+  const what = comparison ? "comparação" : "relatório";
+  const exportButtons = (
+    <div className="flex flex-wrap gap-2">
+      {(["pdf", "html"] as ExportFormat[]).map((f) => (
+        <button key={f} type="button" onClick={() => void exportAs(f)} disabled={saving !== null || (compareWith !== null && !comparison)}
+          className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-[13px] disabled:opacity-50 ${f === "pdf" ? "border-accent/60 bg-accent/15 hover:bg-accent/25" : "border-line hover:border-fg/40"}`}>
+          <Download size={14} /> {saving === f ? "Gerando…" : `Salvar ${what} (${f.toUpperCase()})`}
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-8 py-8">
@@ -64,8 +97,8 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
           <h1 className="font-display text-2xl font-semibold">Relatórios</h1>
           <p className="mt-1 text-sm text-muted">Relatório de cada análise completa: índice de saúde, recomendações, problemas e evidências.</p>
         </div>
-        <p className="flex items-center gap-1.5 text-[12px] text-faint">
-          <Lock size={13} /> Exportação em PDF, histórico de operações e comparação chegam na Fase 5.
+        <p className="max-w-sm text-[12px] text-faint">
+          O PDF é gerado pelo Microsoft Edge do próprio Windows, sem abrir janela. Nada é enviado para a internet.
         </p>
       </header>
 
@@ -94,16 +127,51 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
               </button>
             ))}
           </nav>
-          {detail && (
+          {detail && compareWith !== null && (
+            <article aria-label="Comparação" className="min-w-0 space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-[15px] font-medium">
+                  {comparison ? <>Comparação: {formatDateTime(comparison.before.started_at)} → {formatDateTime(comparison.after.started_at)}</> : "Comparando…"}
+                </h2>
+                <div className="flex flex-wrap gap-2">
+                  {exportButtons}
+                  <button type="button" onClick={stopCompare}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-line px-3 py-1.5 text-[13px] hover:border-fg/40">
+                    <X size={14} /> Voltar ao relatório
+                  </button>
+                </div>
+              </div>
+              {saved && <p role="status" className="text-[12px] text-ok">Comparação salva em {saved}</p>}
+              {comparison && <ScanComparisonView cmp={comparison} />}
+            </article>
+          )}
+          {detail && compareWith === null && (
             <article aria-label="Relatório" className="min-w-0 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-[15px] font-medium">Análise de {formatDateTime(detail.started_at)} · {STATUS[detail.status]}</h2>
-                <button type="button" onClick={() => void exportHtml()} disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-accent/60 bg-accent/15 px-3 py-1.5 text-[13px] hover:bg-accent/25 disabled:opacity-50">
-                  <Download size={14} /> Salvar relatório (HTML)
-                </button>
+                {exportButtons}
               </div>
               {saved && <p role="status" className="text-[12px] text-ok">Relatório salvo em {saved}</p>}
+
+              <div className="flex flex-wrap items-center gap-2 text-[12px]">
+                <ArrowLeftRight size={14} className="text-faint" />
+                {!detail.health ? (
+                  <span className="text-faint">Esta análise não tem índice de saúde, por isso não pode ser comparada. Análises novas podem.</span>
+                ) : comparable.length === 0 ? (
+                  <span className="text-faint">Para comparar, é preciso outra análise com índice de saúde.</span>
+                ) : (
+                  <label className="flex items-center gap-2">
+                    <span className="text-muted">Comparar com</span>
+                    <select value="" onChange={(e) => e.target.value && startCompare(Number(e.target.value))}
+                      className="rounded-md border border-line bg-panel px-2 py-1">
+                      <option value="">escolha uma análise…</option>
+                      {comparable.map((s) => (
+                        <option key={s.id} value={s.id}>{formatDateTime(s.started_at)} · índice {s.health_score}</option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+              </div>
 
               <section aria-label="Computador" className="rounded-lg border border-line bg-panel p-4 text-[12px]">
                 <h3 className="text-[13px] font-medium">Computador</h3>

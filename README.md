@@ -126,6 +126,11 @@ explícita e dupla confirmação.
   backup, erro, espaço estimado × medido e plano que a autorizou. **Desfazer…** usa a mesma reversão das
   outras telas (inicialização e serviços conferem antes se o item mudou; arquivos da limpeza voltam pela
   quarentena), sempre com confirmação. O resultado de cada plano tem o atalho "Ver no Histórico".
+- **Etapa 5B** concluída: relatórios em **PDF** (A4, gerado pelo Microsoft Edge do próprio Windows, sem
+  janela e sem instalar nada) além do HTML, e **comparação de duas análises**: índice antes → depois por
+  dimensão, números (falhas de serviços, espaço livre, espaço recuperável, inicialização etc.), achados
+  novos, que não aparecem mais e que continuam, e as alterações do aplicativo no período (do Histórico),
+  sem afirmar causa. A comparação também pode ser salva em PDF ou HTML.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

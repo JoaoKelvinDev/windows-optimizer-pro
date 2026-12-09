@@ -37,7 +37,10 @@ td,th{text-align:left;padding:4px 6px;border-bottom:1px solid #edf0f4;vertical-a
 ul{margin:4px 0 0 18px;padding:0} li{margin:2px 0} .tag{display:inline-block;border:1px solid #cbd2dc;border-radius:4px;padding:0 6px;font-size:11px;margin-right:4px}
 .p1{border-color:#c53030;color:#c53030} .p2{border-color:#b7791f;color:#b7791f}
 footer{margin-top:32px;font-size:11px;color:#8a93a3}
-@media print{body{background:#fff}.card{break-inside:avoid}}
+@page{size:A4 portrait;margin:14mm 12mm}
+@media print{body{background:#fff}main{max-width:none;padding:0}.card{break-inside:avoid}h2{break-after:avoid}
+tr{break-inside:avoid}.score{font-size:32px}}
+.up{color:#1f9d6b}.down{color:#c53030}
 """
 
 
@@ -146,8 +149,94 @@ def render(detail: dict[str, Any]) -> str:
 
     a(f"<footer>Gerado em {e(datetime.now().strftime('%d/%m/%Y %H:%M:%S'))} pelo Windows Optimizer Pro. "
       "Dados coletados localmente; nada foi enviado para a internet.</footer>")
-    body = "".join(parts)
-    title = f"Relatório de análise — {_dt(detail.get('started_at'))}"
+    return _document(f"Relatório de análise — {_dt(detail.get('started_at'))}", "".join(parts))
+
+
+def _document(title: str, body: str) -> str:
     return (f"<!DOCTYPE html><html lang='pt-BR'><head><meta charset='utf-8'><title>{e(title)}</title>"
             f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{CSS}</style></head>"
             f"<body><main>{body}</main></body></html>")
+
+
+def _signed(n: Any) -> str:
+    if not isinstance(n, (int, float)):
+        return "—"
+    if n == 0:
+        return "0"
+    txt = f"{n:+.1f}".replace(".", ",") if isinstance(n, float) and not float(n).is_integer() else f"{int(n):+d}"
+    return txt.replace("-", "−")
+
+
+def _metric_value(v: Any, unit: str) -> str:
+    if v is None:
+        return "—"
+    if unit == "bytes":
+        return _bytes(v)
+    if unit == "percent":
+        return f"{v:.1f}%".replace(".", ",")
+    return str(v)
+
+
+def _metric_change(m: dict[str, Any]) -> str:
+    c = m.get("change")
+    if c is None:
+        return "—"
+    if m["unit"] == "bytes":
+        return ("+" if c > 0 else "−" if c < 0 else "") + _bytes(abs(c))
+    if m["unit"] == "percent":
+        return _signed(round(c, 1)) + " p.p."
+    return _signed(c)
+
+
+TREND = {"better": ("up", "melhorou"), "worse": ("down", "piorou")}
+
+
+def render_comparison(cmp: dict[str, Any]) -> str:
+    """Relatório comparativo de duas análises (Etapa 5B). Mesmo cuidado: tudo escapado, sem scripts."""
+    h = cmp["health"]
+    b_at, a_at = _dt(cmp["before"]["started_at"]), _dt(cmp["after"]["started_at"])
+    parts: list[str] = []
+    a = parts.append
+    a(f"<h1>Comparação de análises</h1><p class='muted'>Windows Optimizer Pro {e(__version__)} · antes: {e(b_at)} · depois: {e(a_at)}</p>")
+    a(f"<p class='muted small'>{e(cmp['note'])}</p>")
+    for w in cmp.get("warnings", []):
+        a(f"<div class='card small'><strong>Atenção:</strong> {e(w)}</div>")
+
+    a("<h2>Índice de saúde</h2><div class='card'>")
+    cb, ca = BAND_COLOR.get(h["before_band"], "#1a202c"), BAND_COLOR.get(h["after_band"], "#1a202c")
+    cls = "up" if h["change"] > 0 else "down" if h["change"] < 0 else "muted"
+    a(f"<span class='score' style='color:{cb}'>{e(h['before'])}</span> <span class='muted'>{e(h['before_band_label'])}</span> → "
+      f"<span class='score' style='color:{ca}'>{e(h['after'])}</span> <span class='muted'>{e(h['after_band_label'])}</span> "
+      f"<strong class='{cls}'>({e(_signed(h['change']))})</strong>")
+    a("<table><tr><th>Dimensão</th><th>Desconto antes</th><th>Desconto depois</th><th>Motivos depois</th></tr>")
+    for d in h["dimensions"]:
+        bp = f"{d['before_penalty']} de {d['max']}" if d["before_evaluated"] else "não avaliada"
+        ap = f"{d['after_penalty']} de {d['max']}" if d["after_evaluated"] else "não avaliada"
+        reasons = ("<ul>" + "".join(f"<li>{e(r)}</li>" for r in d["after_reasons"]) + "</ul>") if d["after_reasons"] else "Nenhum desconto."
+        a(f"<tr><td>{e(d['label'])}</td><td>{e(bp)}</td><td>{e(ap)}</td><td>{reasons}</td></tr>")
+    a("</table></div>")
+
+    a("<h2>Números</h2><div class='card'><table><tr><th>Indicador</th><th>Antes</th><th>Depois</th><th>Diferença</th></tr>")
+    for m in cmp["metrics"]:
+        cls, word = TREND.get(m.get("trend") or "", ("", ""))
+        note = f"<div class='muted small'>{e(m['note'])}</div>" if m.get("note") else ""
+        a(f"<tr><td>{e(m['label'])}{note}</td><td>{e(_metric_value(m['before'], m['unit']))}</td>"
+          f"<td>{e(_metric_value(m['after'], m['unit']))}</td><td class='{cls}'>{e(_metric_change(m))}{(' · ' + word) if word else ''}</td></tr>")
+    a("</table></div>")
+
+    f = cmp["findings"]
+    for key, title in (("resolved", "Não aparecem mais"), ("new", "Novos"), ("persisting", "Continuam")):
+        items = f[key]
+        a(f"<h2>{e(title)} ({len(items)})</h2>")
+        if not items:
+            a("<p class='muted'>Nenhum.</p>")
+            continue
+        a("<div class='card'><ul>")
+        for it in items:
+            a(f"<li><strong>{e(it['title'])}</strong> <span class='muted small'>· {e(MODULE.get(it['module'], it['module']))} · "
+              f"{e(KIND.get(it['kind'], it['kind']))}</span></li>")
+        a("</ul></div>")
+    a("<p class='muted small'>As alterações feitas pelo aplicativo entre as duas análises estão na tela Histórico.</p>")
+    a(f"<footer>Gerado em {e(datetime.now().strftime('%d/%m/%Y %H:%M:%S'))} pelo Windows Optimizer Pro. "
+      "Dados coletados localmente; nada foi enviado para a internet.</footer>")
+    return _document(f"Comparação de análises — {b_at} × {a_at}", "".join(parts))

@@ -119,6 +119,7 @@ class Execution:
         self.current: int | None = None
         self.thread: threading.Thread | None = None
         self.elevation: str | None = None  # None | waiting | running | done | denied | failed
+        self.elevation_hash: str | None = None  # código do processo elevado em andamento (para cancelar na hora)
 
     def run(self) -> None:
         results: list[str] = []
@@ -166,6 +167,7 @@ class Execution:
     def _run_elevated(self, rows: list[Any]) -> list[str]:
         """Itens de administrador: um processo elevado (UAC) executa todos e termina."""
         token, th = elevation.issue(self.conn, "plan", self.plan_id)
+        self.elevation_hash = th
         self.elevation = "waiting"
         try:
             proc = launcher("plan", self.plan_id, token)
@@ -233,6 +235,14 @@ def cancel(plan_id: int) -> dict[str, Any]:
         ex = _running.get(plan_id)
     if ex is not None:
         ex.cancel_event.set()
+        th = ex.elevation_hash
+        if th and ex.elevation in ("waiting", "running"):
+            # avisa o processo elevado já, sem esperar a próxima volta do laço de espera (até 0,3 s)
+            try:
+                with closing(db.open_database()) as conn:
+                    elevation.request_cancel(conn, th)
+            except Exception as exc:  # o laço de espera repete o pedido
+                log.warning("Pedido de cancelamento ao processo elevado adiado: %s", exc)
         return {"plan_id": plan_id, "cancelling": True}
     return {**plans.cancel_draft(plan_id), "cancelling": False}
 

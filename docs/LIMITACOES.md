@@ -259,7 +259,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   recalcular com dados incompletos.
 - **Relatório HTML**: um único arquivo, sem scripts e sem recursos externos, gravado só no local
   escolhido na janela "Salvar como" do Windows. Cancelar não grava nada. Nomes de programas e
-  caminhos são escapados. PDF e comparação entre análises ficam para a Fase 5 (5B); o histórico de
+  caminhos são escapados. PDF e comparação entre análises: Etapa 5B (seção no fim); o histórico de
   operações está na tela Histórico (5A).
 
 ## Operações controladas: base (`plan.*`, `operation.revert`, `quarantine.*`, Etapa 4A)
@@ -433,3 +433,21 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
   Nas limpezas, arquivos alterados ou em uso entre a revisão e a execução fazem os dois diferirem.
 - Datas filtradas em UTC (o mesmo formato gravado). Sem limite de retenção por enquanto: a retenção
   configurável fica para as Configurações (5C).
+
+## PDF e comparação de análises (`report.export`, `report.compare`, `report.export_comparison`, Etapa 5B)
+
+- O PDF é impresso pelo **Microsoft Edge** já instalado no Windows (`--headless`, perfil próprio numa pasta
+  temporária, apagada no fim; o Edge do usuário não é tocado). Sem Edge, o app avisa e sugere o HTML: não
+  troca de formato sozinho. Limite de 60 s. O PDF só é copiado para o destino depois de conferido.
+- Página A4 retrato, sem cabeçalho/rodapé do navegador. O conteúdo é o mesmo do HTML.
+- Só são comparadas análises **com índice de saúde** (feitas a partir da 3D). A mais antiga é o "antes".
+- Achados são casados por módulo + tipo + alvo. Um achado cujo texto mudou (ex.: tamanho do cache) continua
+  sendo o mesmo; um alvo renomeado aparece como "novo" e "não aparece mais".
+- Os números vêm dos resumos gravados em cada etapa. O **tempo de inicialização não é guardado** nesses
+  resumos, por isso não entra na comparação. Etapas que não terminaram em uma das análises não são comparadas
+  (aviso na tela). CPU, RAM e processos são medições momentâneas de 30 s.
+- Mudança de versão da metodologia do índice ou índice parcial geram aviso: a diferença pode vir da regra.
+- A comparação **não afirma causa**. As alterações do aplicativo no período vêm do Histórico e aparecem lado
+  a lado só na tela (o arquivo exportado remete à tela Histórico).
+- Melhoria junto da 5B: cancelar um plano com itens de administrador agora avisa o processo elevado na hora
+  (antes o aviso podia atrasar até 0,3 s e deixar o item seguinte começar).

@@ -153,6 +153,7 @@ def test_real_window(tmp_path: Path):
     assert result["rpH1"] == "Relatórios" and not result["rpError"], result["rpText"]
     assert result["rpHealth"] and "Como é calculado" not in result["rpHealth"] and "metodologia v1" in result["rpHealth"], result["rpHealth"]
     assert result["rpRecs"] >= 0 and result["rpSaveButton"] and result["rpActionButtons"] == 0, result["rpText"]
+    assert result["rpPdfButton"] and result["rpCompareArea"], result["rpText"]  # 5B
     assert result["dbHealth"] and "Recomendações pendentes:" in result["dbHealth"] and "Como é calculado" in result["dbHealth"], result["dbHealth"]
     # Otimização inteligente (4F-2): recomendações da análise; nada pré-selecionado; revisão aberta e fechada sem executar
     assert result["opH1"] == "Otimização inteligente" and not result["opError"], result["opText"]

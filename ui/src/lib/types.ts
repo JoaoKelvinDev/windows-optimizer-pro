@@ -461,6 +461,8 @@ export interface ScanListItem {
   status: Exclude<ScanState, "none">;
   options: { include_storage?: boolean };
   summary: ScanSummary | null;
+  /** 5B: só análises com índice podem ser comparadas. */
+  health_score?: number | null;
 }
 
 export interface Finding {
@@ -953,4 +955,59 @@ export interface RecentOperation {
   original: Record<string, unknown>;
   state_after: Record<string, unknown> | null;
   requires_admin: boolean;
+}
+
+/* ---------- Etapa 5B: comparação de análises e exportação ---------- */
+
+export type ExportFormat = "html" | "pdf";
+export interface ExportResult { saved: string | null; cancelled: boolean; bytes?: number; format?: ExportFormat }
+
+export interface ComparisonFinding {
+  module: string;
+  target_type: string;
+  target_id: string;
+  title: string | null;
+  detail: string | null;
+  kind: FindingKind;
+  classification: string;
+  kind_before?: FindingKind;
+}
+
+export interface ComparisonDimension {
+  id: string;
+  label: string;
+  max: number;
+  before_penalty: number | null;
+  after_penalty: number;
+  before_evaluated: boolean;
+  after_evaluated: boolean;
+  /** positivo = perdeu menos pontos (melhorou) */
+  change: number | null;
+  before_reasons: string[];
+  after_reasons: string[];
+}
+
+export interface ComparisonMetric {
+  id: string;
+  label: string;
+  unit: "bytes" | "count" | "percent";
+  before: number | null;
+  after: number | null;
+  change: number | null;
+  trend: "better" | "worse" | null;
+  note: string | null;
+}
+
+export interface ScanComparison {
+  before: { id: number; started_at: string; status: string };
+  after: { id: number; started_at: string; status: string };
+  health: {
+    before: number; after: number; change: number;
+    before_band: HealthIndex["band"]; before_band_label: string; after_band: HealthIndex["band"]; after_band_label: string;
+    dimensions: ComparisonDimension[];
+  };
+  findings: { new: ComparisonFinding[]; resolved: ComparisonFinding[]; persisting: ComparisonFinding[] };
+  metrics: ComparisonMetric[];
+  warnings: string[];
+  note: string;
 }

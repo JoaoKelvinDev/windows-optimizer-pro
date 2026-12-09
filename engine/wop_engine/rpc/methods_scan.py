@@ -363,7 +363,9 @@ def status() -> dict[str, Any]:
 def _scan_row(r: Any) -> dict[str, Any]:
     return {"id": r["id"], "started_at": r["started_at"], "finished_at": r["finished_at"], "status": r["status"],
             "options": json.loads(r["options_json"]) if r["options_json"] else {},
-            "summary": json.loads(r["summary_json"]) if r["summary_json"] else None}
+            "summary": json.loads(r["summary_json"]) if r["summary_json"] else None,
+            # 5B: só análises com índice podem ser comparadas
+            "health_score": json.loads(r["health_json"]).get("score") if r["health_json"] else None}
 
 
 @method("scan.list")
