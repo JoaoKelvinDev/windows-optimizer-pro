@@ -249,6 +249,9 @@ function ScanResult({ detail, onNavigate }: { detail: ScanDetail; onNavigate?: N
             {onNavigate && (
               <button type="button" onClick={() => onNavigate("reports")} className="text-accent hover:underline">Ver relatório completo</button>
             )}
+            {onNavigate && (detail.recommendations?.length ?? 0) > 0 && (
+              <button type="button" onClick={() => onNavigate("optimize")} className="text-accent hover:underline">Abrir Otimização inteligente</button>
+            )}
           </div>
         )}
         <details className="mt-3">

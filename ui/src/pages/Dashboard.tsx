@@ -295,9 +295,16 @@ function LastScan({ onNavigate }: { onNavigate?: Navigate }) {
             Recomendações pendentes{scan?.health ? `: ${recs.length}` : ""}
           </h2>
           {scan && onNavigate && (
-            <button type="button" onClick={() => onNavigate("reports")} className="text-[12px] text-accent hover:underline">
-              Ver relatório completo
-            </button>
+            <span className="flex gap-3">
+              {recs.length > 0 && (
+                <button type="button" onClick={() => onNavigate("optimize")} className="text-[12px] text-accent hover:underline">
+                  Abrir Otimização inteligente
+                </button>
+              )}
+              <button type="button" onClick={() => onNavigate("reports")} className="text-[12px] text-accent hover:underline">
+                Ver relatório completo
+              </button>
+            </span>
           )}
         </div>
         {!scan?.health ? (

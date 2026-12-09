@@ -193,7 +193,7 @@ def cleanup_findings(result: dict[str, Any] | None) -> list[dict[str, Any]]:
             kind="opportunity", classification="Limpeza de baixo risco", risk="low", confidence="high",
             evidence=[f"{c['label']}: {_gb(c['recoverable_bytes'])} ({c['recoverable_files']} arquivo(s))."
                       for c in sorted(low, key=lambda c: -c["recoverable_bytes"])],
-            screen="cleanup", extra={"bytes": low_total},
+            screen="cleanup", extra={"bytes": low_total, "rules": [c["id"] for c in low]},
         ))
     for c in cats:
         if c["kind"] == "recycle_bin" and c["bytes"] >= CLEANUP_RECYCLE_MIN_BYTES:

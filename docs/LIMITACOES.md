@@ -400,3 +400,20 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
 - Pastas e configurações que o desinstalador deixar para trás **não são apagadas**; o resultado só
   mostra a pasta que sobrou.
 - Não pode ser desfeito. O registro guarda nome, versão, fabricante, chave do Registro e comando usado.
+
+## Otimização inteligente (`optimize.list`/`optimize.create`, Etapa 4F-2)
+
+- Usa as recomendações da **última análise completa**. Cada item é conferido de novo ao abrir a tela
+  (mesma revisão do plano), mas oportunidades novas só aparecem depois de uma nova análise. Análises
+  com mais de 7 dias mostram um aviso.
+- O app só executa o que já tem operação própria: limpeza (quarentena/Lixeira), desativar itens de
+  inicialização (inclusive entradas órfãs, que são desativadas e não apagadas) e desativar serviços sem
+  arquivo. Investigações, ajustes de energia, espaço em disco e o restante são orientações manuais.
+- A limpeza monta a lista exata de arquivos só na revisão; na lista da tela aparecem a estimativa da
+  análise e as categorias envolvidas. "Remover arquivos de baixo risco" inclui os Temporários do
+  usuário (`%TEMP%`), com idade mínima de 24 h e arquivos em uso ignorados.
+- A modalidade é decidida pelo risco de **agora**: Segura = baixo risco e reversível; Personalizada =
+  baixo e moderado; Avançada = também alto risco. Em Segura a seleção é marcada como "em massa", e o
+  motor recusa qualquer item que não seja de baixo risco.
+- "Já feita antes" vem do registro de operações com sucesso ligadas à recomendação. Limpezas podem
+  voltar a aparecer como prontas, porque novos arquivos se acumulam.

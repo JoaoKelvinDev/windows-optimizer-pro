@@ -113,6 +113,14 @@ explícita e dupla confirmação.
   próprio aplicativo são recusados. Programas para todos os usuários pedem o UAC; runtimes, drivers e
   itens da Microsoft/Windows são alto risco, com o nome digitado. Pastas que sobrarem só são avisadas,
   nunca apagadas. Não pode ser desfeito.
+- **Etapa 4F-2** concluída (Fase 4 concluída): **Otimização inteligente**. Reúne as recomendações da
+  última análise numa lista revisável, com o que será feito, por quê, evidências, benefício, risco,
+  efeito colateral, reversão, necessidade de administrador e estado atual → pretendido. Cada item é
+  conferido de novo ao abrir a tela. Três modalidades: **Segura** (baixo risco e reversível),
+  **Personalizada** (baixo e moderado) e **Avançada** (inclui alto risco, com detalhes técnicos e nome
+  digitado). Nada vem pré-selecionado; as escolhidas viram **um único plano** (limpeza + inicialização +
+  serviços) com a mesma revisão, dupla confirmação, registro e reversão das outras telas. Entradas
+  órfãs são desativadas (não apagadas). Orientações que o app não executa aparecem à parte.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

@@ -210,7 +210,52 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
     ...(await cleanupProbe()),
     ...(await perfProbe()),
     ...(await reportsProbe()),
+    ...(await optimizeProbe()),
   });
+
+  // Otimização inteligente (4F-2): recomendações da análise que acabou de rodar; abre a revisão e FECHA sem executar.
+  async function optimizeProbe() {
+    window.__wopStep = "optimizeProbe";
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Otimização inteligente").click();
+    for (let i = 0; i < 50 && !h1Is("Otimização inteligente"); i++) await wait(100);
+    for (let i = 0; i < 300 && !document.querySelector('[role="tablist"]') && !/Faça uma análise completa/.test(document.body.textContent); i++) await wait(100);
+    const tabs = [...document.querySelectorAll('[role="tab"]')].map((t) => t.textContent.replace(/\d+$/, "").trim());
+    const listEl = () => document.querySelector('ul[aria-label="Ações recomendadas"]');
+    let boxes = listEl() ? [...listEl().querySelectorAll('input[type="checkbox"]')] : [];
+    const checkedAtStart = boxes.filter((b) => b.checked).length;
+    if (!boxes.length) {  // nenhuma segura nesta máquina: tenta a Personalizada
+      const custom = [...document.querySelectorAll('[role="tab"]')].find((t) => /Personalizada/.test(t.textContent));
+      if (custom) { custom.click(); await wait(300); }
+      boxes = listEl() ? [...listEl().querySelectorAll('input[type="checkbox"]')] : [];
+    }
+    let dialogItems = null, dialogClosed = null;
+    if (boxes.length) {
+      boxes[0].click();
+      await wait(200);
+      const rev = [...document.querySelectorAll("main button")].find((b) => /^Revisar \d+ ação/.test(b.textContent.trim()));
+      if (rev) {
+        rev.click();
+        for (let i = 0; i < 300 && !document.querySelector('[role="dialog"]') && !document.querySelector('main ul[role="status"]'); i++) await wait(100);
+        const dlg = document.querySelector('[role="dialog"]');
+        dialogItems = dlg ? dlg.querySelectorAll("li").length : null; // null: nada pôde ser feito agora (aviso na tela)
+        const close = dlg && dlg.querySelector('button[aria-label="Fechar sem executar"]');
+        if (close) close.click();
+        for (let i = 0; i < 50 && document.querySelector('[role="dialog"]'); i++) await wait(100);
+        dialogClosed = !document.querySelector('[role="dialog"]');
+      }
+    }
+    return {
+      opH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+      opTabs: tabs,
+      opCheckboxes: boxes.length,
+      opCheckedAtStart: checkedAtStart,
+      opDialogItems: dialogItems,
+      opDialogClosed: dialogClosed,
+      opNoAnalysis: /Faça uma análise completa/.test(document.body.textContent),
+      opError: !!document.querySelector('[role="alert"]'),
+      opText: document.body.textContent.slice(0, 2500),
+    };
+  }
 
   window.__wopStep = "Relatórios (3D): relatório da análise qu";
   // Relatórios (3D): relatório da análise que acabou de rodar; depois o Dashboard com o índice.

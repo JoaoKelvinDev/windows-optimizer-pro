@@ -23,7 +23,7 @@ describe("navegação", () => {
   it("módulo não implementado avisa claramente e não tem botões de ação", () => {
     setBridge(vi.fn(() => new Promise(() => {})));
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Otimização inteligente/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Histórico/ }));
     expect(screen.getByText("Módulo ainda não implementado")).toBeInTheDocument();
     const main = screen.getByRole("main");
     expect(main.querySelectorAll("button")).toHaveLength(0);

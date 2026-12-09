@@ -515,6 +515,49 @@ export interface Recommendation {
   title: string | null;
 }
 
+// ------------------------------------------------------------ otimização inteligente (4F-2)
+
+export type OptimizeTier = "safe" | "custom" | "advanced";
+
+export interface OptimizeCheck {
+  /** ready: pode entrar no plano · resolved: já está como pretendido · gone: não existe mais · unavailable: bloqueado agora */
+  status: "ready" | "resolved" | "gone" | "unavailable";
+  reason?: string;
+  risk?: "low" | "moderate" | "high";
+  requires_admin?: boolean;
+  reversible?: boolean;
+  needs_phrase?: boolean;
+  current?: string | null;
+  technical?: {
+    operation: string;
+    target?: Record<string, unknown>;
+    rules?: { id: string; label: string }[];
+    path?: string | null;
+    note?: string | null;
+  };
+}
+
+export interface OptimizeAction extends Recommendation {
+  scan_id: number;
+  check: OptimizeCheck;
+  applied: { plan_id: number; at: string | null } | null;
+  tier: OptimizeTier | null;
+  risk_now: Recommendation["risk"];
+  reversible_now: boolean;
+}
+
+export interface OptimizeList {
+  scan: { id: number; finished_at: string | null; status: string; age_days: number | null; stale: boolean } | null;
+  actions: OptimizeAction[];
+  manual: Recommendation[];
+  stale_days: number;
+}
+
+export interface OptimizeCreateResult extends PlanCreateResult {
+  rejected: (PlanRejected & { recommendation_id?: number })[];
+  skipped: { recommendation_id: number; action?: string; reason: string }[];
+}
+
 export interface HealthDimension {
   id: string;
   label: string;

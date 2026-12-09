@@ -6,6 +6,7 @@ import { Analysis } from "./pages/Analysis";
 import { Apps } from "./pages/Apps";
 import { Cleanup } from "./pages/Cleanup";
 import { Dashboard } from "./pages/Dashboard";
+import { Optimize } from "./pages/Optimize";
 import { Performance } from "./pages/Performance";
 import { Processes } from "./pages/Processes";
 import { Reports } from "./pages/Reports";
@@ -44,6 +45,8 @@ export default function App() {
           <Performance onNavigate={setActive} />
         ) : item.id === "storage" ? (
           <Storage />
+        ) : item.id === "optimize" ? (
+          <Optimize onNavigate={setActive} />
         ) : item.id === "reports" ? (
           <Reports onNavigate={setActive} />
         ) : (

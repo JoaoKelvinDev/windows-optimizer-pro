@@ -68,10 +68,16 @@ def test_checker_detects_violation(tmp_path, monkeypatch):
 
 
 def test_only_plan_rpc_reaches_the_executor():
-    """Na camada RPC, só methods_plan pode importar executor/journal (o caminho da dupla confirmação)."""
+    """Na camada RPC, só methods_plan pode importar executor/journal (o caminho da dupla confirmação).
+    methods_optimize (4F-2) só monta planos: pode usar o contrato dos tipos e a seleção da limpeza, nunca o runner/journal."""
     offenders = []
     for py in (PKG_ROOT / "rpc").glob("*.py"):
         if py.name == "methods_plan.py":
+            continue
+        if py.name == "methods_optimize.py":
+            allowed = {"wop_engine.executor", "wop_engine.executor.base", "wop_engine.executor.cleanup_ops"}
+            offenders += [f"{py.name} importa {m}" for m in imported_modules(py)
+                          if m.startswith(("wop_engine.executor", "wop_engine.journal")) and m not in allowed]
             continue
         for mod in imported_modules(py):
             parts = mod.split(".")

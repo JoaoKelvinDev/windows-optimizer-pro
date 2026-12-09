@@ -63,10 +63,11 @@ def _startup(f: dict[str, Any]) -> dict[str, Any] | None:
             reversible=True, reversal=None, requires_admin=False, current="Inicia com o Windows", target="Origem confirmada",
             priority=2, how=HOW_MANUAL)
     if d.get("signal") == "orphan":
-        return rec(f, action=f"Remover a entrada órfã {name}", reason="A entrada aponta para um arquivo que não existe mais.",
-                   benefit="Organização: a lista de inicialização fica correta. Não muda o desempenho (a entrada não executa nada).",
-                   side_effects="Nenhum esperado.", reversible=True, reversal=d.get("reversal") or "Backup da entrada antes da remoção.",
-                   requires_admin=machine, current="Entrada sem arquivo", target="Entrada removida", priority=3, how=HOW_APP)
+        return rec(f, action=f"Desativar a entrada órfã {name}", reason="A entrada aponta para um arquivo que não existe mais.",
+                   benefit="Organização: a entrada fica marcada como desativada. Não muda o desempenho (ela não executa nada).",
+                   side_effects="Nenhum esperado. A entrada não é apagada.", reversible=True,
+                   reversal=d.get("reversal") or "Reativar na tela Inicialização.",
+                   requires_admin=machine, current="Entrada sem arquivo", target="Entrada desativada", priority=3, how=HOW_APP)
     if d.get("signal") == "startup_enabled":
         side = ("O programa não abrirá sozinho: notificações, sincronização ou recursos em segundo plano dele só "
                 "funcionam depois que você o abrir. Não desinstala nada.")
