@@ -28,7 +28,7 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 | Disco (tempo ativo) | Contador `\PhysicalDisk(_Total)\% Idle Time` (PDH) | Mesmo princípio do Gerenciador de Tarefas. Se os contadores de desempenho estiverem desativados/corrompidos, aparece "indisponível" com o motivo. |
 | Leitura/escrita | `psutil.disk_io_counters` | Soma de todos os discos. |
 
-- Histórico mantido **só em memória durante a sessão** (30 min). A persistência e a comparação
+- Gráficos do dashboard mantidos **só em memória durante a sessão** (30 min). A persistência e a comparação
   entre sessões ficam para a Fase 5.
 - Alertas exigem consumo **sustentado** (CPU/disco ≥ 90% por 30 s; RAM ≥ 90% por 60 s) e mostram
   as evidências; espaço livre gera alerta abaixo de 10% ou de 5 GB. Picos isolados não geram alerta.
@@ -259,8 +259,8 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   recalcular com dados incompletos.
 - **Relatório HTML**: um único arquivo, sem scripts e sem recursos externos, gravado só no local
   escolhido na janela "Salvar como" do Windows. Cancelar não grava nada. Nomes de programas e
-  caminhos são escapados. PDF, comparação entre análises e histórico de operações ficam para a
-  Fase 5.
+  caminhos são escapados. PDF e comparação entre análises ficam para a Fase 5 (5B); o histórico de
+  operações está na tela Histórico (5A).
 
 ## Operações controladas: base (`plan.*`, `operation.revert`, `quarantine.*`, Etapa 4A)
 
@@ -417,3 +417,19 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
   motor recusa qualquer item que não seja de baixo risco.
 - "Já feita antes" vem do registro de operações com sucesso ligadas à recomendação. Limpezas podem
   voltar a aparecer como prontas, porque novos arquivos se acumulam.
+
+## Histórico (`history.list`/`history.get`, Etapa 5A)
+
+- Mostra as **operações registradas pelo executor** (itens de plano processados: concluídos, com falha,
+  pulados ou cancelados). Planos criados e nunca executados não aparecem. Mudanças feitas fora do
+  aplicativo não são registradas.
+- A consulta não altera nada. `history.get` só lê o estado atual do item (inicialização e serviços) para
+  dizer se ainda dá para desfazer; se o item mudou depois da operação, **Desfazer** fica bloqueado para não
+  sobrescrever essa mudança.
+- Podem ser desfeitos: desativar/reativar inicialização e tipo/parar/iniciar serviço (uma única vez,
+  pelo backup) e arquivos ainda na quarentena. Não podem: desinstalação, fechar/encerrar processo,
+  esvaziar a Lixeira, cache da Otimização de Entrega e esvaziar a quarentena.
+- O "espaço medido" é o que o executor contou ao mover/excluir; o "estimado" vem da revisão do plano.
+  Nas limpezas, arquivos alterados ou em uso entre a revisão e a execução fazem os dois diferirem.
+- Datas filtradas em UTC (o mesmo formato gravado). Sem limite de retenção por enquanto: a retenção
+  configurável fica para as Configurações (5C).

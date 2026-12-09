@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { formatBytes } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { OperationResult, Plan, PlanItem, PlanRejected, PlanRisk, PlanStatus } from "../lib/types";
+import { openScreen } from "../nav";
 
 /**
  * Dupla confirmação (spec 18; ARCHITECTURE 9). Recebe um plano já CRIADO (a lista congelada).
@@ -221,7 +222,11 @@ export function PlanFlow({ plan, title, onClose }: Props) {
             </button>
           )}
           {step === "result" && (
-            <button type="button" onClick={() => onClose(true)} className="rounded-md border border-accent/60 bg-accent/15 px-3 py-1.5 hover:bg-accent/25">Fechar</button>
+            <>
+              <button type="button" onClick={() => { onClose(true); openScreen("history"); }}
+                className="rounded-md border border-line px-3 py-1.5 hover:border-fg/40">Ver no Histórico</button>
+              <button type="button" onClick={() => onClose(true)} className="rounded-md border border-accent/60 bg-accent/15 px-3 py-1.5 hover:bg-accent/25">Fechar</button>
+            </>
           )}
         </footer>
       </div>

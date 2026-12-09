@@ -121,6 +121,11 @@ explícita e dupla confirmação.
   digitado). Nada vem pré-selecionado; as escolhidas viram **um único plano** (limpeza + inicialização +
   serviços) com a mesma revisão, dupla confirmação, registro e reversão das outras telas. Entradas
   órfãs são desativadas (não apagadas). Orientações que o app não executa aparecem à parte.
+- **Etapa 5A** concluída: **Histórico** de tudo o que o aplicativo alterou, com filtros (período,
+  módulo, resultado, origem e busca), paginação e detalhes de cada operação: alvo, estado antes/depois,
+  backup, erro, espaço estimado × medido e plano que a autorizou. **Desfazer…** usa a mesma reversão das
+  outras telas (inicialização e serviços conferem antes se o item mudou; arquivos da limpeza voltam pela
+  quarentena), sempre com confirmação. O resultado de cada plano tem o atalho "Ver no Histórico".
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

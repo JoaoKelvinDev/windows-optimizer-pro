@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
     summary: "Recomendações da análise numa lista revisável: modos Segura, Personalizada e Avançada, com dupla confirmação." },
   { id: "reports", label: "Relatórios", icon: FileText, availableIn: "Fase 3 (3D)",
     summary: "Relatório de cada análise completa, com índice de saúde e recomendações; exportação em HTML." },
-  { id: "history", label: "Histórico", icon: History, availableIn: "Fase 5",
+  { id: "history", label: "Histórico", icon: History, availableIn: "Fase 5 (5A)",
     summary: "Todas as operações registradas, com filtros e opção de reversão." },
   { id: "settings", label: "Configurações", icon: Settings, availableIn: "Fase 5",
     summary: "Intervalo de atualização, retenção de histórico e preferências." },
@@ -57,3 +57,9 @@ export const NAV_ITEMS: NavItem[] = [
 
 /** Troca de tela; `focus` (opcional) é o id de um item a abrir na tela de destino (ex.: vindo de uma recomendação). */
 export type Navigate = (screen: string, focus?: string) => void;
+
+/** Troca de tela a partir de componentes sem `onNavigate` (ex.: o fim de um plano no PlanFlow). O App escuta este evento. */
+export const NAVIGATE_EVENT = "wop:navigate";
+export function openScreen(screen: string): void {
+  window.dispatchEvent(new CustomEvent(NAVIGATE_EVENT, { detail: screen }));
+}

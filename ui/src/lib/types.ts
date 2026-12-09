@@ -515,6 +515,74 @@ export interface Recommendation {
   title: string | null;
 }
 
+// ------------------------------------------------------------ histórico (5A)
+
+export interface HistoryUndo {
+  kind: "revert" | "quarantine" | null;
+  available: boolean;
+  reason: string;
+  requires_admin?: boolean;
+  changed?: boolean;
+  reverted_at?: string;
+}
+
+export interface HistoryQuarantine {
+  files: number;
+  open: number;
+  open_bytes: number;
+  restored: number;
+  purged: number;
+  protected: boolean;
+  expires_at: string | null;
+}
+
+export interface HistoryItem {
+  operation_id: number;
+  plan_id: number;
+  source: string | null;
+  source_label: string | null;
+  operation_type: string;
+  module: string;
+  module_label: string;
+  name: string | null;
+  path: string | null;
+  what: string | null;
+  risk: "low" | "moderate" | "high";
+  requires_admin: boolean;
+  result: string;
+  result_label: string;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+  authorized_at: string | null;
+  estimated_bytes: number | null;
+  measured_bytes: number | null;
+  recommendation_id: number | null;
+  quarantine: HistoryQuarantine | null;
+  undo: HistoryUndo;
+}
+
+export interface HistoryList {
+  items: HistoryItem[];
+  offset: number;
+  limit: number;
+  total: number;
+  totals: { success: number; failed: number; measured_bytes: number };
+  facets: { modules: Record<string, string>; sources: Record<string, string>; results: Record<string, string>; types: string[] };
+  admin: boolean;
+}
+
+export interface HistoryDetail extends HistoryItem {
+  display: Record<string, unknown>;
+  target: unknown;
+  state_before: unknown;
+  state_after: unknown;
+  state_now?: unknown;
+  backup: { id: number; kind: string; created_at: string; restored_at: string | null; original: unknown } | null;
+  plan: { id: number; status: string; source: string | null; items: number };
+  admin: boolean;
+}
+
 // ------------------------------------------------------------ otimização inteligente (4F-2)
 
 export type OptimizeTier = "safe" | "custom" | "advanced";

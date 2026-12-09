@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { ModulePlaceholder } from "./components/ModulePlaceholder";
-import { NAV_ITEMS, type Navigate } from "./nav";
+import { NAV_ITEMS, NAVIGATE_EVENT, type Navigate } from "./nav";
 import { Analysis } from "./pages/Analysis";
 import { Apps } from "./pages/Apps";
 import { Cleanup } from "./pages/Cleanup";
 import { Dashboard } from "./pages/Dashboard";
+import { History } from "./pages/History";
 import { Optimize } from "./pages/Optimize";
 import { Performance } from "./pages/Performance";
 import { Processes } from "./pages/Processes";
@@ -22,6 +23,18 @@ export default function App() {
     setActiveScreen(screen);
     setFocus(target ?? null);
   };
+
+  useEffect(() => {
+    const go = (e: Event) => {
+      const screen = (e as CustomEvent<unknown>).detail;
+      if (typeof screen === "string" && NAV_ITEMS.some((n) => n.id === screen)) {
+        setActiveScreen(screen);
+        setFocus(null);
+      }
+    };
+    window.addEventListener(NAVIGATE_EVENT, go);
+    return () => window.removeEventListener(NAVIGATE_EVENT, go);
+  }, []);
 
   return (
     <div className="flex h-full">
@@ -47,6 +60,8 @@ export default function App() {
           <Storage />
         ) : item.id === "optimize" ? (
           <Optimize onNavigate={setActive} />
+        ) : item.id === "history" ? (
+          <History />
         ) : item.id === "reports" ? (
           <Reports onNavigate={setActive} />
         ) : (

@@ -19,7 +19,7 @@ from ..authorization import plans
 from ..core import db
 from ..core.errors import InvalidParams
 from ..executor import base, cleanup_ops, process_ops, runner, service_ops, startup_ops, uninstall_ops
-from ..journal import journal, quarantine
+from ..journal import history, journal, quarantine
 from .registry import Param, method
 
 cleanup_ops.register_all()
@@ -145,6 +145,53 @@ def quarantine_restore_group(operation_id: int, keep_both: bool = False) -> dict
             except quarantine.QuarantineError as exc:
                 raise InvalidParams(str(exc)) from exc
     return _elevated_restore("qrestore_group", operation_id, keep_both)
+
+
+_HISTORY_FILTERS = ("since", "until", "module", "type", "result", "source", "query")
+
+
+@method("history.list", params={"filters": Param(dict, required=False), "offset": Param(int, required=False),
+                                "limit": Param(int, required=False)})
+def history_list(filters: dict[str, Any] | None = None, offset: int = 0, limit: int = 50) -> dict[str, Any]:
+    """Histórico de alterações (somente leitura), mais recentes primeiro."""
+    clean: dict[str, Any] = {}
+    for k, v in (filters or {}).items():
+        if k not in _HISTORY_FILTERS:
+            raise InvalidParams(f"Filtro desconhecido: {k}.")
+        if v in (None, ""):
+            continue
+        if not isinstance(v, str) or len(v) > 200:
+            raise InvalidParams(f"Filtro inválido: {k}.")
+        clean[k] = v
+    with closing(db.open_database()) as conn:
+        return {**history.list_operations(conn, clean, offset=offset, limit=limit), "admin": base.is_admin()}
+
+
+@method("history.get", params={"operation_id": Param(int)})
+def history_get(operation_id: int) -> dict[str, Any]:
+    """Uma alteração com todos os detalhes. Para as reversíveis, confere AGORA se o item mudou depois (sem alterar nada)."""
+    with closing(db.open_database()) as conn:
+        out = history.get_operation(conn, operation_id)
+    if out is None:
+        raise InvalidParams(f"Operação {operation_id} não encontrada.")
+    undo = out["undo"]
+    if undo["kind"] == "revert" and undo["available"]:
+        op = base.get(out["operation_type"])
+        try:
+            with closing(db.open_database()) as conn:
+                raw_target = journal.operation(conn, operation_id)["target"]  # type: ignore[index]
+            current = op.current_state(raw_target) if op else None
+        except Exception:
+            current = None
+            undo.update(available=False, reason="Não foi possível conferir o estado atual do item agora.")
+        else:
+            out["state_now"] = current
+            if current != out["state_after"]:
+                undo.update(available=False, changed=True, reason=(
+                    "O item foi alterado depois desta operação (por você ou por outro programa). Desfazer agora "
+                    "sobrescreveria essa mudança, por isso está bloqueado."))
+    out["admin"] = base.is_admin()
+    return out
 
 
 @method("operation.recent", params={"type_prefix": Param(str)})

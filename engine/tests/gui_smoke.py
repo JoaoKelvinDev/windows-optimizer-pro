@@ -211,7 +211,27 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
     ...(await perfProbe()),
     ...(await reportsProbe()),
     ...(await optimizeProbe()),
+    ...(await historyProbe()),
   });
+
+  // Histórico (5A): nenhuma sonda executou planos, então a lista vem vazia; filtros e a consulta direta respondem.
+  async function historyProbe() {
+    window.__wopStep = "historyProbe";
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Histórico").click();
+    for (let i = 0; i < 50 && !h1Is("Histórico"); i++) await wait(100);
+    for (let i = 0; i < 100 && !/registradas|Nenhuma alteração/.test(document.body.textContent); i++) await wait(100);
+    const svc = [...document.querySelectorAll('[aria-label="Filtrar por módulo"] button')].find((b) => b.textContent.trim() === "Serviços");
+    if (svc) svc.click();
+    await wait(400);
+    const direct = await api.call("history.list", { filters: { module: "services" } });
+    return {
+      hiH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+      hiText: document.body.textContent.slice(0, 1500),
+      hiModuleChips: document.querySelectorAll('[aria-label="Filtrar por módulo"] button').length,
+      hiError: !!document.querySelector('[role="alert"]'),
+      hiTotal: direct.ok ? direct.result.total : null,
+    };
+  }
 
   // Otimização inteligente (4F-2): recomendações da análise que acabou de rodar; abre a revisão e FECHA sem executar.
   async function optimizeProbe() {

@@ -161,6 +161,10 @@ def test_real_window(tmp_path: Path):
     if result["opCheckboxes"]:
         assert result["opDialogItems"] is None or result["opDialogItems"] >= 1, result
         assert result["opDialogClosed"] in (None, True), result
+    # Histórico (5A): nada foi executado pelas sondas; tela e consulta respondem sem erro
+    assert result["hiH1"] == "Histórico" and not result["hiError"], result["hiText"]
+    assert result["hiModuleChips"] == 6 and result["hiTotal"] == 0, result
+    assert "Nenhuma alteração" in result["hiText"], result["hiText"]
 
 
 def test_gui_probe_is_valid_javascript(tmp_path: Path):
