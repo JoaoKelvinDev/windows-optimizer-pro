@@ -4,6 +4,7 @@ import { formatBytes, formatDate } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { AppCategory, InstalledApp } from "../lib/types";
 import { useApps } from "../lib/useApps";
+import { AppUninstall } from "../components/AppUninstall";
 
 const CATEGORY_ORDER: AppCategory[] = ["third_party", "microsoft", "windows", "runtime", "driver"];
 
@@ -102,7 +103,7 @@ export function Apps() {
         <div>
           <h1 className="font-display text-2xl font-semibold">Aplicativos instalados</h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-            <Lock size={13} /> Somente leitura: nada é desinstalado nesta tela.
+            <Lock size={13} /> Nada é desinstalado sem sua escolha: um aplicativo por vez, pelo desinstalador oficial e com dupla confirmação.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -241,7 +242,7 @@ export function Apps() {
           )}
         </div>
 
-        {selected && <AppDetails a={selected} onClose={() => setSelectedId(null)} onOpenSettings={() => void openSettings()} />}
+        {selected && <AppDetails a={selected} onClose={() => setSelectedId(null)} onOpenSettings={() => void openSettings()} onFinished={refresh} />}
       </div>
     </div>
   );
@@ -294,7 +295,7 @@ function sizeText(size: InstalledApp["size"]): ReactNode {
   );
 }
 
-function AppDetails({ a, onClose, onOpenSettings }: { a: InstalledApp; onClose: () => void; onOpenSettings: () => void }) {
+function AppDetails({ a, onClose, onOpenSettings, onFinished }: { a: InstalledApp; onClose: () => void; onOpenSettings: () => void; onFinished: () => void }) {
   const rows: [string, ReactNode][] = [
     ["Tipo", a.type],
     ["Fabricante", a.publisher ?? "Não registrado"],
@@ -368,27 +369,7 @@ function AppDetails({ a, onClose, onOpenSettings }: { a: InstalledApp; onClose: 
         )}
       </dl>
 
-      <div className="mt-4 rounded-md border border-line bg-panel-2 px-3 py-2 text-[12px]">
-        <div className="text-faint">
-          Forma oficial de desinstalar: <span className="text-fg">{a.uninstall.label}</span>
-        </div>
-        {a.uninstall.command && <div className="mt-1 font-mono text-[11px] break-all text-muted selectable">{a.uninstall.command}</div>}
-        {a.uninstall.kind !== "none" && (
-          <>
-            <p className="mt-2 text-muted">
-              A desinstalação pelo próprio aplicativo chega na Fase 4, com dupla confirmação. Por enquanto, use a tela
-              oficial do Windows:
-            </p>
-            <button
-              type="button"
-              onClick={onOpenSettings}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-md border border-line px-2.5 py-1 text-fg hover:border-accent/60"
-            >
-              <ExternalLink size={13} /> Abrir Configurações › Aplicativos
-            </button>
-          </>
-        )}
-      </div>
+      <AppUninstall key={a.id} a={a} onOpenSettings={onOpenSettings} onFinished={onFinished} />
     </aside>
   );
 }

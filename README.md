@@ -17,7 +17,7 @@ explícita e dupla confirmação.
   confiança; filtros, busca, ordenação e painel de detalhes. Nenhum processo é encerrado.
 - **Etapa 2C** concluída: aplicativos instalados (Registro + Microsoft Store) com fabricante,
   versão, data, pasta, tamanho, tipo, serviços associados, forma oficial de desinstalar e
-  recomendação. Nada é desinstalado; há só um atalho para Configurações › Aplicativos do Windows.
+  recomendação. (Desinstalação pelo desinstalador oficial chegou na Etapa 4F-1.)
 - **Etapa 2D** concluída: itens de inicialização (Registro Run/RunOnce e políticas, pastas de
   Inicialização, apps da Store e tarefas agendadas de logon/inicialização) com status real,
   fabricante, assinatura, classificação, risco, consumo atual e forma de reversão. Nada é
@@ -105,6 +105,14 @@ explícita e dupla confirmação.
   do Windows, desconhecidos, o próprio aplicativo e processos que hospedam serviços continuam
   bloqueados; estes últimos levam à tela Serviços. Processos de outra conta pedem o UAC. Não pode ser
   desfeito: o registro guarda caminho e linha de comando.
+- **Etapa 4F-1** concluída: **desinstalação pelo desinstalador oficial**, um aplicativo por vez, pelo
+  painel da tela Aplicativos. Nada é desinstalado em silêncio: o app abre o desinstalador do próprio
+  programa (ou `MsiExec /X`, ou o lançador que o gerencia, como o Steam), você conduz as janelas dele,
+  e o app acompanha até ele terminar e relê o Registro para dizer se o programa saiu. Apps da Store
+  continuam pelo botão de Configurações; sem desinstalador, comando silencioso, desinstalador órfão e o
+  próprio aplicativo são recusados. Programas para todos os usuários pedem o UAC; runtimes, drivers e
+  itens da Microsoft/Windows são alto risco, com o nome digitado. Pastas que sobrarem só são avisadas,
+  nunca apagadas. Não pode ser desfeito.
 
 Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
 **sem dados simulados nem botões fictícios**.

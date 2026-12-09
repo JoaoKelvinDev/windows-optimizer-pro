@@ -95,7 +95,7 @@ def test_real_window(tmp_path: Path):
     assert not result["appsError"], result["appsText"]
     assert result["appsRows"] >= 10, result["appsText"]
     assert result["appsPanel"], result["appsText"]
-    assert result["appsUninstallButtons"] == 0 and result["appsSettingsButton"]
+    assert result["appsUninstallButtons"] == 1  # 4F-1: "Desinstalar…" no painel do Git (não é clicado)
     # tela de Inicialização (2D)
     assert result["stH1"] == "Inicialização"
     assert not result["stError"], result["stText"]

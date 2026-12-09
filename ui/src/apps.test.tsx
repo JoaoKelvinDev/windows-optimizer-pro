@@ -141,8 +141,14 @@ describe("tela de aplicativos instalados", () => {
     expect(firstCells()).toHaveLength(1);
   });
 
-  it("painel mostra forma oficial de desinstalar e só oferece abrir as Configurações", async () => {
-    const call = engine({ "apps.list": [list(BASE)], "apps.open_settings": [{ opened: "ms-settings:appsfeatures" }] });
+  it("painel: Desinstalar… abre a revisão com o alvo exato; nada é executado sem confirmar", async () => {
+    const plan = {
+      id: 9, status: "draft", source: "apps", content_hash: "0123456789abcdef0123", created_at: "", draft_expires_at: "",
+      requires_admin: 1, estimated_bytes: 0, rejected: [], needs_phrase: [], authorized_at: null, finished_at: null,
+      items: [{ id: 1, position: 0, operation_type: "app.uninstall", target: {}, risk: "moderate", requires_admin: true, needs_phrase: false,
+        confirm_phrase: null, recommendation_id: null, operation: null, display: { name: "PostgreSQL 18", what: "Abrir o Windows Installer." } }],
+    };
+    const call = engine({ "apps.list": [list(BASE)], "plan.create": [{ plan, rejected: [] }], "plan.cancel": [{}] });
     render(<Apps />);
     await act(() => vi.advanceTimersByTimeAsync(50));
     fireEvent.click(bodyRows().find((r) => r.textContent?.startsWith("PostgreSQL"))!);
@@ -150,8 +156,26 @@ describe("tela de aplicativos instalados", () => {
     const panel = screen.getByRole("complementary", { name: /Detalhes de PostgreSQL/ });
     expect(within(panel).getByText("MsiExec.exe /X{ABC}")).toBeInTheDocument();
     expect(within(panel).getByText(/PostgreSQL Server 18/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^desinstalar|remover/i })).toBeNull();
+    expect(panel).toHaveTextContent(/todos os usuários: o Windows pede permissão de administrador \(UAC\)/);
+    fireEvent.click(within(panel).getByRole("button", { name: "Desinstalar…" }));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(calls(call, "plan.create")[0][1]).toEqual({ items: [{ type: "app.uninstall", target: { id: "PostgreSQL 18", name: "PostgreSQL 18" } }], source: "apps" });
+    expect(screen.getByRole("dialog", { name: "Desinstalar PostgreSQL 18" })).toBeInTheDocument();
+    expect(calls(call, "plan.authorize")).toHaveLength(0);
+    expect(calls(call, "plan.execute")).toHaveLength(0);
+  });
 
+  it("runtime avisa do nome digitado; app da Store só oferece abrir as Configurações", async () => {
+    const store = app({ name: "Spotify", source: "appx", scope: "user", uninstall: { kind: "settings", label: "Configurações do Windows › Aplicativos", command: null } });
+    const call = engine({ "apps.list": [list([...BASE, store])], "apps.open_settings": [{ opened: "ms-settings:appsfeatures" }] });
+    render(<Apps />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(bodyRows().find((r) => r.textContent?.startsWith("Microsoft Visual"))!);
+    expect(screen.getByRole("complementary", { name: /Detalhes de Microsoft Visual/ })).toHaveTextContent(/pede o nome digitado/);
+
+    fireEvent.click(bodyRows().find((r) => r.textContent?.startsWith("Spotify"))!);
+    const panel = screen.getByRole("complementary", { name: /Detalhes de Spotify/ });
+    expect(within(panel).queryByRole("button", { name: /Desinstalar/ })).toBeNull();
     fireEvent.click(within(panel).getByRole("button", { name: /Abrir Configurações/ }));
     await act(() => vi.advanceTimersByTimeAsync(10));
     expect(calls(call, "apps.open_settings")).toHaveLength(1);

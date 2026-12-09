@@ -80,8 +80,8 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   desnecessário por ser antigo, grande ou de fabricante pouco conhecido. Várias versões do
   Visual C++ instaladas ao mesmo tempo é normal.
 - **Desinstalação**: a tela mostra a forma oficial (MSI, desinstalador do fabricante, winget,
-  launcher como Steam/Riot ou Configurações para apps da Store). Executar fica para a Fase 4, com
-  dupla confirmação. O botão "Abrir Configurações › Aplicativos" só abre a tela oficial do Windows
+  launcher como Steam/Riot ou Configurações para apps da Store). Executar chegou na Etapa 4F-1 (ver
+  seção "Desinstalar aplicativos"). O botão "Abrir Configurações › Aplicativos" só abre a tela oficial do Windows
   (`ms-settings:appsfeatures`, endereço fixo) e não desinstala nada.
 - A lista é lida ao abrir a tela e no botão "Atualizar lista" (programas mudam pouco). Medição
   nesta máquina: ~1,6 s para ~95 aplicativos, a maior parte sendo a inicialização do PowerShell.
@@ -382,3 +382,21 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
   do que "alto risco com nome digitado".
 - Não pode ser desfeito. O registro guarda caminho, linha de comando e pasta de trabalho, quando o
   Windows permite lê-los, para abrir o programa de novo.
+
+## Desinstalar aplicativos (`app.uninstall`, Etapa 4F-1)
+
+- O app só **abre** o desinstalador registrado pelo próprio programa (`UninstallString`), o Windows
+  Installer (`MsiExec /X{código}`) ou o lançador que o gerencia. Quem conduz as janelas e decide é
+  você; cancelar na janela do desinstalador deixa o programa instalado e o item termina como "falhou".
+- Comandos registrados que desinstalam em silêncio (`/S`, `/quiet`, `/qn`, `/verysilent`…) são
+  recusados: o app nunca remove nada sem janela.
+- A entrada do Registro é lida de novo antes de agir; se nome, versão, fabricante ou comando mudaram
+  desde a revisão, nada é feito.
+- O acompanhamento segue o processo do desinstalador e os que ele abre, por até 1 hora. Desinstaladores
+  que repassam o pedido a outro programa e saem na hora (lançadores como Steam/Riot, links `steam://`)
+  não podem ser acompanhados: o resultado diz "não foi possível confirmar daqui" e a confirmação fica
+  pela tela Aplicativos.
+- Apps da Microsoft Store não são desinstalados aqui: o botão abre Configurações › Aplicativos.
+- Pastas e configurações que o desinstalador deixar para trás **não são apagadas**; o resultado só
+  mostra a pasta que sobrou.
+- Não pode ser desfeito. O registro guarda nome, versão, fabricante, chave do Registro e comando usado.

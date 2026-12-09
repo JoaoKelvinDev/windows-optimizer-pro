@@ -311,6 +311,10 @@ function detail(item: PlanItem): string | null {
   }
   if (item.operation_type === "quarantine.purge") return `${nf.format(n("deleted"))} arquivo(s) excluído(s) definitivamente`;
   if (item.operation_type === "cleanup.delivery_optimization") return n("bytes_left") ? `${formatBytes(n("bytes_left"))} continuaram no cache (arquivos em uso pelo Windows)` : "Cache limpo";
+  if (item.operation_type === "app.uninstall") {
+    const head = s.installed === false ? "Desinstalado" : s.installed === null ? "Não foi possível confirmar daqui" : "Ainda instalado";
+    return typeof s.note === "string" ? `${head}. ${s.note}` : head;
+  }
   if (item.operation_type === "cleanup.empty_recycle_bin") return n("items_left") ? `${nf.format(n("items_left"))} item(ns) continuaram na Lixeira` : "Lixeira esvaziada";
   return null;
 }
@@ -329,6 +333,11 @@ function Progress({ plan, status }: { plan: Plan; status: PlanStatus | null }) {
         </span>
         <span className="tabular-nums text-muted">{done} de {total} item(ns){freed ? ` · ${formatBytes(freed)}` : ""}</span>
       </div>
+      {!finished && items.some((i) => i.operation_type === "app.uninstall") && status?.elevation !== "waiting" && (
+        <div role="status" className="rounded-lg border border-line px-3 py-2 text-muted">
+          O desinstalador foi aberto em outra janela: siga as instruções dele. Este aplicativo acompanha até ele terminar.
+        </div>
+      )}
       {!finished && status?.elevation === "waiting" && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-warn/40 bg-warn/5 px-3 py-2">
           <ShieldAlert size={15} className="shrink-0 text-warn" />

@@ -50,9 +50,12 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   const rows = document.querySelectorAll("tbody tr");
   const t0 = performance.now();
   for (let i = 0; i < 60 && performance.now() - t0 < 3500; i++) await wait(100);
-  const sysRow = [...document.querySelectorAll("tbody tr")].find((r) => r.querySelector("td") && r.querySelector("td").textContent.startsWith("System")) || rows[0];
-  if (sysRow) sysRow.click();
-  for (let i = 0; i < 30 && !document.querySelector("aside"); i++) await wait(100);
+  // a lista se atualiza a cada 3 s: procura a linha de novo e repete o clique se o painel não abrir
+  for (let attempt = 0; attempt < 3 && !document.querySelector("aside"); attempt++) {
+    const sysRow = [...document.querySelectorAll("tbody tr")].find((r) => r.querySelector("td") && r.querySelector("td").textContent.startsWith("System")) || document.querySelector("tbody tr");
+    if (sysRow) sysRow.click();
+    for (let i = 0; i < 20 && !document.querySelector("aside"); i++) await wait(100);
+  }
   const aside = document.querySelector("aside");
   const allButtons = [...document.querySelectorAll("main button")].map((b) => b.textContent + " " + (b.getAttribute("aria-label") || ""));
   const proc = {
@@ -74,7 +77,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   const userProcAside = document.querySelector("aside");
   proc.procAppActions = !userProcRow || (!!userProcAside && [...userProcAside.querySelectorAll("button")].some((b) => b.textContent.trim() === "Encerrar à força…"));
   window.__wopStep = "Tela de Aplicativos instalados (2C): dad";
-  // Tela de Aplicativos instalados (2C): dados reais, painel e nenhum botão de desinstalar.
+  // Tela de Aplicativos instalados (2C): dados reais e painel; 4F-1: um botão "Desinstalar" no painel (não é clicado).
   [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Aplicativos instalados").click();
   const h1Is = (t) => document.querySelector("h1") && document.querySelector("h1").textContent === t;
   for (let i = 0; i < 50 && !h1Is("Aplicativos instalados"); i++) await wait(100);
@@ -212,6 +215,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   window.__wopStep = "Relatórios (3D): relatório da análise qu";
   // Relatórios (3D): relatório da análise que acabou de rodar; depois o Dashboard com o índice.
   async function reportsProbe() {
+    window.__wopStep = "reportsProbe";
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Relatórios").click();
     for (let i = 0; i < 50 && !h1Is("Relatórios"); i++) await wait(100);
     for (let i = 0; i < 100 && !document.querySelector('article[aria-label="Relatório"] section[aria-label="Recomendações"]'); i++) await wait(100);
@@ -237,6 +241,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
 
   // Análise completa (3A): iniciada pela própria tela, sem armazenamento; espera o resultado.
   async function analysisProbe() {
+    window.__wopStep = "analysisProbe";
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Análise completa").click();
     for (let i = 0; i < 50 && !h1Is("Análise completa"); i++) await wait(100);
     let startBtn = null;
@@ -245,6 +250,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
       if (!startBtn) await wait(100);
     }
     if (startBtn) startBtn.click();
+    window.__wopStep = "analysisProbe: aguardando resultado (h1=" + (document.querySelector("h1") || {}).textContent + ")";
     const t0 = performance.now();
     for (let i = 0; i < 1500 && !document.querySelector('section[aria-label="Resultado da análise"]'); i++) await wait(100);
     const result = document.querySelector('section[aria-label="Resultado da análise"]');
@@ -261,6 +267,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
 
   // Desempenho (3C): a análise completa já gravou uma medição de 30 s; a tela mostra o relatório.
   async function perfProbe() {
+    window.__wopStep = "perfProbe";
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Desempenho").click();
     for (let i = 0; i < 50 && !h1Is("Desempenho"); i++) await wait(100);
     for (let i = 0; i < 100 && !document.querySelector('section[aria-label="Gargalos"]'); i++) await wait(100);
@@ -279,6 +286,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   window.__wopStep = "Limpeza (3B): a análise completa já grav";
   // Limpeza (3B): a análise completa já gravou um resultado; a tela mostra e reanalisa sob pedido.
   async function cleanupProbe() {
+    window.__wopStep = "cleanupProbe";
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Limpeza inteligente").click();
     for (let i = 0; i < 50 && !h1Is("Limpeza inteligente"); i++) await wait(100);
     for (let i = 0; i < 100 && !document.querySelector('section[aria-label="Resumo"]'); i++) await wait(100);
@@ -344,13 +352,19 @@ def probe(window, out_path: str) -> None:
             result = {"fatal": "janela não carregou em 30 s"}
         else:
             # Para Promises, o pywebview entrega o valor resolvido ao callback.
+            # O Windows pode abrir a janela de teste MINIMIZADA (proteção contra roubo de foco quando outra
+            # janela está em primeiro plano); minimizada, o WebView2 congela a página. Restaura uma vez.
+            time.sleep(1)
+            window.restore()
+            time.sleep(1)
             done = threading.Event()
             box: list = []
             window.evaluate_js(PROBE, lambda value: (box.append(value), done.set()))
             if not done.wait(300):
                 step: list = []
                 got = threading.Event()
-                window.evaluate_js("window.__wopStep || 'início'", lambda v: (step.append(v), got.set()))
+                # o callback do evaluate_js só é chamado para Promises
+                window.evaluate_js("Promise.resolve(window.__wopStep || 'início')", lambda v: (step.append(v), got.set()))
                 got.wait(5)
                 result = {"fatal": f"a sonda JavaScript não respondeu em 300 s (última etapa: {step[0] if step else '?'})"}
             else:

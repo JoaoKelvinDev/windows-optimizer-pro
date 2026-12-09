@@ -427,3 +427,38 @@ class FolderSizer:
                 self._cache[path] = result
                 if self._queue and self._queue[0] == path:
                     self._queue.pop(0)
+
+
+# --------------------------------------------------------------------------- consulta de um item (Etapa 4F)
+
+
+def find_registry_app(
+    app_id: str,
+    read_values: Callable[[int, str], dict[str, Any] | None] = reg.read_values,
+) -> tuple[dict[str, Any], dict[str, Any]] | None:
+    """(entrada, valores brutos) de um aplicativo do Registro pelo id da lista, lido agora; None se sumiu."""
+    if not isinstance(app_id, str) or not app_id.startswith("reg:"):
+        return None
+    root_label, sep, key = app_id[4:].rpartition(":")
+    if not sep or not key or "\\" in key:
+        return None
+    for root, path, scope, arch in REG_SOURCES:
+        if reg.describe(root, path).replace("Registro ", "") != root_label:
+            continue
+        values = read_values(root, f"{path}\\{key}")
+        if not values:
+            return None
+        entry = registry_entry(values, key=key, root_label=root_label, scope=scope, arch=arch)
+        return (entry, values) if entry else None
+    return None
+
+
+def split_command(cmd: str) -> tuple[str, str]:
+    """(executável, parâmetros) de uma linha de comando de desinstalação."""
+    cmd = cmd.strip()
+    exe = exe_from_command(cmd) or ""
+    if cmd.startswith('"'):
+        rest = cmd[len(exe) + 2:]
+    else:
+        rest = cmd[len(exe):]
+    return exe, rest.strip()
