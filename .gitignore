@@ -11,6 +11,7 @@ engine/dist/
 # Node / Vite
 node_modules/
 ui/dist/
+*.tsbuildinfo
 
 # Sistema
 Thumbs.db
