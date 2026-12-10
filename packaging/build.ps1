@@ -2,8 +2,9 @@
 #   1. compila a interface (ui\dist\index.html)
 #   2. empacota com PyInstaller em packaging\dist\WindowsOptimizerPro\
 #   3. roda o autoteste do executável (--self-check) numa pasta de dados temporária
-# Uso (na raiz do projeto):  powershell -ExecutionPolicy Bypass -File packaging\build.ps1 [-SkipUi]
-param([switch]$SkipUi)
+#   4. com -Installer: gera o instalador com o Inno Setup 6 em packaging\Output\ (Etapa 6B)
+# Uso (na raiz do projeto):  powershell -ExecutionPolicy Bypass -File packaging\build.ps1 [-SkipUi] [-Installer]
+param([switch]$SkipUi, [switch]$Installer)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -46,3 +47,18 @@ try {
 
 $bytes = (Get-ChildItem $app -Recurse -File | Measure-Object Length -Sum).Sum
 Write-Host ("== Pronto: {0} ({1:N1} MB)" -f $exe, ($bytes / 1MB))
+
+if ($Installer) {
+    Write-Host "== Instalador (Inno Setup)"
+    $iscc = @(
+        (Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"),
+        (Join-Path $env:ProgramFiles "Inno Setup 6\ISCC.exe"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Inno Setup 6\ISCC.exe")
+    ) | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $iscc) { throw "Inno Setup 6 não encontrado (winget install JRSoftware.InnoSetup)" }
+    $version = $r.version
+    & $iscc /Q "/DAppVersion=$version" (Join-Path $PSScriptRoot "installer.iss")
+    if ($LASTEXITCODE -ne 0) { throw "Inno Setup falhou ($LASTEXITCODE)" }
+    $setup = Join-Path $PSScriptRoot "Output\WindowsOptimizerPro-Setup-$version.exe"
+    Write-Host ("== Instalador: {0} ({1:N1} MB)" -f $setup, ((Get-Item $setup).Length / 1MB))
+}

@@ -138,7 +138,10 @@ explícita e dupla confirmação.
   na janela mínima (960×640) e com zoom de 125%, sem rolagem horizontal.
 - **Etapa 6A** concluída: **executável** `WindowsOptimizerPro.exe` (versão 1.0.0, ~28 MB em pasta única,
   sem console, ícone próprio). Quem usa não precisa de Python nem Node.js. As operações de administrador
-  abrem o próprio executável pelo UAC. O instalador vem na 6B.
+  abrem o próprio executável pelo UAC.
+- **Etapa 6B** concluída: **instalador** `WindowsOptimizerPro-Setup-1.0.0.exe` (~13,5 MB, Inno Setup) em
+  Arquivos de Programas, com atalho no Menu Iniciar e opcional na Área de Trabalho, atualização por cima e
+  desinstalação que mantém os dados por padrão. Ver [docs/INSTALACAO.md](docs/INSTALACAO.md).
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 
@@ -175,7 +178,9 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1      # -SkipUi para
 
 Compila a interface, empacota com PyInstaller (`packaging\wop.spec`) em
 `packaging\dist\WindowsOptimizerPro\` e roda o autoteste do executável numa pasta de dados temporária.
-O ícone (`packaging\wop.ico`) é gerado por `packaging\make_icon.py`.
+O ícone (`packaging\wop.ico`) é gerado por `packaging\make_icon.py`. Com `-Installer`, gera também o
+instalador (Inno Setup 6, `packaging\installer.iss`) em `packaging\Output\`; ver
+[docs/INSTALACAO.md](docs/INSTALACAO.md).
 
 ## Testes
 

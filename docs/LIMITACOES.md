@@ -476,9 +476,26 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
 - Sem UPX (compactação), para não disparar antivírus.
 - O app abre como usuário comum. O processo de cada operação de administrador é o próprio
   `WindowsOptimizerPro.exe` (`--elevated-worker`), por isso ele deve ficar numa pasta que só o
-  administrador altera (Arquivos de Programas, na 6B).
+  administrador altera (Arquivos de Programas, pelo instalador da 6B).
 - Teste real feito: abertura (janela em ~0,8 s; ~81 MB de memória própria, ~284 MB com o WebView2),
   autoteste com janela, e o modo de processo elevado do executável aberto pelo UAC, que recusou um código
   inválido sem fazer nada. **Uma operação de administrador completa (mudar e desfazer) pela interface do
   executável não foi feita**: o mesmo código já foi testado assim na versão de desenvolvimento (4D-1/4D-2).
 - Requer o WebView2 Runtime (já vem no Windows 11 e nas versões atualizadas do Windows 10).
+
+## Instalador (Etapa 6B)
+
+- Instalação **só para todos os usuários**, em Arquivos de Programas, com administrador (decisão de segurança:
+  ver INSTALACAO.md). Não há opção de instalar só para o usuário atual.
+- Os dados ficam em `%LOCALAPPDATA%` **de cada usuário**. Ao desinstalar, a pergunta "apagar os dados" só
+  vale para o usuário que está desinstalando; se o UAC pedir a senha de **outra** conta de administrador, a
+  pasta considerada é a dessa conta (os dados do usuário comum ficam).
+- Sem assinatura de código: SmartScreen e UAC mostram "editor desconhecido".
+- WebView2: só verificado (registro `EdgeUpdate\Clients\{F3017226-…}`); se faltar, o app não abre até ele ser
+  instalado.
+- Testado neste PC (Windows 11): instalação silenciosa, atualização por cima com o app aberto (fechado pelo
+  Gerenciador de Reinicialização, sem reiniciar o Windows), desinstalação silenciosa (pasta, atalho e
+  registro removidos; dados intactos), reinstalação, app instalado se reconhecendo e recusando a própria
+  desinstalação, e permissões da pasta (usuários comuns só leem e executam). **Não testados**: as telas do
+  instalador clicadas à mão (inclusive a pergunta de apagar os dados), o aviso de WebView2 ausente e o
+  Windows 10.
