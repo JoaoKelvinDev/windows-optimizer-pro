@@ -136,6 +136,9 @@ explícita e dupla confirmação.
   A retenção vem em **"Sempre"**; com um prazo escolhido, só saem registros do próprio app que não podem
   mais ser desfeitos; se algo for sair, o app mostra antes quantos são e pede confirmação. Todas as telas foram conferidas
   na janela mínima (960×640) e com zoom de 125%, sem rolagem horizontal.
+- **Etapa 6A** concluída: **executável** `WindowsOptimizerPro.exe` (versão 1.0.0, ~28 MB em pasta única,
+  sem console, ícone próprio). Quem usa não precisa de Python nem Node.js. As operações de administrador
+  abrem o próprio executável pelo UAC. O instalador vem na 6B.
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 
@@ -160,13 +163,26 @@ cd ..\engine
 ```
 
 Opções: `--dev` (usa `npm run dev` da pasta `ui`, com recarga automática), `--debug` (DevTools),
-`--headless` (JSON-RPC por stdin/stdout, sem janela).
+`--headless` (JSON-RPC por stdin/stdout, sem janela), `--self-check <arquivo> [--window]` (autoteste que
+não altera nada: confere o pacote e os métodos de leitura; com `--window` abre e fecha a janela real),
+`--data-dir <pasta>` (outra pasta de dados, para testes).
+
+### Gerar o executável
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\build.ps1      # -SkipUi para não recompilar a interface
+```
+
+Compila a interface, empacota com PyInstaller (`packaging\wop.spec`) em
+`packaging\dist\WindowsOptimizerPro\` e roda o autoteste do executável numa pasta de dados temporária.
+O ícone (`packaging\wop.ico`) é gerado por `packaging\make_icon.py`.
 
 ## Testes
 
 ```powershell
 cd engine; .\.venv\Scripts\python.exe -m pytest -q                          # motor
 cd engine; .\.venv\Scripts\python.exe -m pytest -q -m gui -o addopts=""     # abre a janela real (não use o PC durante o teste)
+cd engine; .\.venv\Scripts\python.exe -m pytest -q -m frozen               # executável (depois do build; abre a janela)
 cd ui; npm test                                                               # interface
 ```
 

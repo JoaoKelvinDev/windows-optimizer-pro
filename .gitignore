@@ -7,6 +7,10 @@ engine/build/
 engine/dist/
 *.egg-info/
 *.spec
+!packaging/wop.spec
+packaging/build/
+packaging/dist/
+packaging/Output/
 
 # Node / Vite
 node_modules/

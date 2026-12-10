@@ -466,4 +466,19 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
 - Compatibilidade de tela conferida pelo teste da janela real: as 13 telas na janela mínima (960×640) e com
   zoom real de 125% do WebView2 (Ctrl + roda do mouse), sem rolagem horizontal. Escalas do Windows acima de
   125% com a janela mínima não foram testadas; textos muito longos (nomes de pacotes) quebram no meio.
-- Instalador (PyInstaller + Inno Setup) fica para a Fase 6.
+
+## Executável (Etapa 6A)
+
+- Pasta única (`--onedir`) com ~28 MB; não é um `.exe` solitário. Um executável de arquivo único seria
+  descompactado numa pasta temporária a cada abertura (mais lento, e antivírus costumam desconfiar).
+- **Sem assinatura de código**: sem certificado, o Windows SmartScreen pode avisar "editor desconhecido" e
+  o UAC mostra "Editor: Desconhecido" nas operações de administrador.
+- Sem UPX (compactação), para não disparar antivírus.
+- O app abre como usuário comum. O processo de cada operação de administrador é o próprio
+  `WindowsOptimizerPro.exe` (`--elevated-worker`), por isso ele deve ficar numa pasta que só o
+  administrador altera (Arquivos de Programas, na 6B).
+- Teste real feito: abertura (janela em ~0,8 s; ~81 MB de memória própria, ~284 MB com o WebView2),
+  autoteste com janela, e o modo de processo elevado do executável aberto pelo UAC, que recusou um código
+  inválido sem fazer nada. **Uma operação de administrador completa (mudar e desfazer) pela interface do
+  executável não foi feita**: o mesmo código já foi testado assim na versão de desenvolvimento (4D-1/4D-2).
+- Requer o WebView2 Runtime (já vem no Windows 11 e nas versões atualizadas do Windows 10).

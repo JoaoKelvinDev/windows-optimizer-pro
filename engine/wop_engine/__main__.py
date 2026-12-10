@@ -6,6 +6,12 @@
   --headless   lê requisições JSON-RPC (uma por linha) do stdin e responde no stdout.
                Usado em testes e diagnóstico; não abre janela.
   --version    mostra a versão.
+  --self-check <arquivo> [--window]
+               autoteste sem alterar nada (Etapa 6A): confere que o pacote tem tudo e que os métodos de
+               leitura respondem; grava o resultado em JSON. Código de saída 0 = tudo certo. Com --window,
+               também abre a janela real, espera a interface e a fecha.
+  --data-dir <pasta>
+               usa outra pasta de dados (testes); o padrão é %LOCALAPPDATA%\\WindowsOptimizerPro.
   --elevated-worker plan|revert|qrestore_item|qrestore_group <id> <código> [--data-dir <pasta>]
                processo elevado (UAC) aberto pelo próprio aplicativo para executar os itens de
                administrador de um plano já autorizado (ou uma reversão). Ver executor/elevation.py.
@@ -62,15 +68,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--version", action="store_true", help="mostra a versão e sai")
     parser.add_argument("--dev", action="store_true", help="carrega a interface do Vite (desenvolvimento)")
     parser.add_argument("--debug", action="store_true", help="habilita DevTools")
+    parser.add_argument("--self-check", metavar="ARQUIVO", help="autoteste; grava o resultado em JSON")
+    parser.add_argument("--window", action="store_true", help="com --self-check: testa também a janela real")
     parser.add_argument("--elevated-worker", nargs=3, metavar=("TIPO", "ID", "CODIGO"), help=argparse.SUPPRESS)
     parser.add_argument("--data-dir", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
-    if args.elevated_worker:
+    if args.data_dir:  # o processo elevado não herda o ambiente: recebe a mesma pasta de dados do aplicativo
         import os
 
-        if args.data_dir:  # o processo elevado não herda o ambiente: usa a mesma pasta de dados do aplicativo
-            os.environ["WOP_DATA_DIR"] = args.data_dir
+        os.environ["WOP_DATA_DIR"] = args.data_dir
+
+    if args.elevated_worker:
         kind, ref, token = args.elevated_worker
         from .executor import elevation
 
@@ -84,6 +93,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.version:
         print(f"Windows Optimizer Pro engine {__version__}")
         return 0
+
+    if args.self_check:
+        setup_logging()
+        from . import selfcheck
+
+        return selfcheck.run(args.self_check, window=args.window)
 
     log = setup_logging()
     log.info("Motor iniciado (versão %s)", __version__)

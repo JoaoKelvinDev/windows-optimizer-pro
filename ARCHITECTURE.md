@@ -239,6 +239,6 @@ Garantias:
 | 3 Recomendações | 3A–3D | Risco/confiança; scan de limpeza; gargalos de desempenho; índice de saúde documentado; relatório de análise |
 | 4 Operações | 4A–4F | Autorização + dupla confirmação; journal/backup/quarentena; limpeza; inicialização; serviços; processos; desinstalação via oficial; Otimização inteligente (4F-2: `rpc/methods_optimize.py` liga recomendações a operações e cria um plano único; pode importar só `executor.base` e `executor.cleanup_ops`, nunca runner/journal — verificado por teste) |
 | 5 Relatórios | 5A–5C | Histórico, PDF, comparação antes/depois, polimento |
-| 6 Empacotamento | 6A–6B | PyInstaller + instalador Inno Setup; testes Win10/11; documentação |
+| 6 Empacotamento | 6A–6B | 6A: `packaging\build.ps1` → PyInstaller (`wop.spec`, pasta única, sem console, versão no recurso do .exe) + `--self-check` (autoteste sem alterar nada; `pytest -m frozen`). 6B: instalador Inno Setup em Arquivos de Programas; documentação |
 
 Nenhuma operação de escrita (Fase 4) começa antes de o modelo de autorização e os testes de somente leitura estarem aprovados.

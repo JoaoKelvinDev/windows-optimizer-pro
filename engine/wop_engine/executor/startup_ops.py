@@ -10,7 +10,7 @@
 
 Itens da máquina inteira (HKLM, pasta de Inicialização comum, tarefas de grupo ou de outras contas) exigem
 administrador e rodam no processo elevado (UAC, Etapa 4D-2). Essenciais, de segurança, drivers, RunOnce e
-política nunca entram em plano (decisão do analisador da Etapa 2D); tarefas em \Microsoft nem são listadas.
+política nunca entram em plano (decisão do analisador da Etapa 2D); tarefas em \\Microsoft nem são listadas.
 Backup: o valor bruto anterior (ou "ausente"); a reversão restaura exatamente esse valor e é
 bloqueada se o item foi alterado depois por outro programa.
 """

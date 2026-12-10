@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "wop-engine"
-version = "0.1.0"
+version = "1.0.0"
 description = "Windows Optimizer Pro — motor de diagnóstico e operações controladas"
 requires-python = ">=3.12"
 dependencies = [
@@ -14,7 +14,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "pyinstaller>=6.10"]
 
 [tool.setuptools.packages.find]
 include = ["wop_engine*"]
@@ -25,8 +25,9 @@ include = ["wop_engine*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Testes que abrem a janela real ficam fora da execução padrão: rode com `pytest -m gui`.
+# Testes que abrem a janela real ficam fora da execução padrão: rode com `pytest -m gui`
+# (e `pytest -m frozen` para o executável empacotado, depois de packaging\build.ps1).
 # -p no:logging: a captura de logs do pytest guarda tracebacks com objetos COM vivos depois do
 # CoUninitialize (aviso "releasing IUnknown"); os logs do motor já vão para arquivo.
-addopts = "-m 'not gui and not system' -p no:logging"
-markers = ["gui: abre a janela real do aplicativo (WebView2)", "system: análise completa real para o teste de somente leitura (~1 min)"]
+addopts = "-m 'not gui and not system and not frozen' -p no:logging"
+markers = ["gui: abre a janela real do aplicativo (WebView2)", "system: análise completa real para o teste de somente leitura (~1 min)", "frozen: testa o executável gerado por packaging\\build.ps1 (abre a janela real)"]
