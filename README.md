@@ -142,6 +142,9 @@ explícita e dupla confirmação.
 - **Etapa 6B** concluída: **instalador** `WindowsOptimizerPro-Setup-1.0.0.exe` (~13,5 MB, Inno Setup) em
   Arquivos de Programas, com atalho no Menu Iniciar e opcional na Área de Trabalho, atualização por cima e
   desinstalação que mantém os dados por padrão. Ver [docs/INSTALACAO.md](docs/INSTALACAO.md).
+- **Marca JK Systems**: ícone com o monograma JK (executável, atalhos, Menu Iniciar, instalador), logo na
+  barra lateral e em Configurações › Sobre, cabeçalho dos relatórios PDF/HTML e telas do instalador.
+  Imagens geradas a partir de `packaging\brand\jk-systems-logo.png` por `packaging\brand\make_brand.ps1`.
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 
@@ -178,7 +181,8 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1      # -SkipUi para
 
 Compila a interface, empacota com PyInstaller (`packaging\wop.spec`) em
 `packaging\dist\WindowsOptimizerPro\` e roda o autoteste do executável numa pasta de dados temporária.
-O ícone (`packaging\wop.ico`) é gerado por `packaging\make_icon.py`. Com `-Installer`, gera também o
+O ícone (`packaging\wop.ico`) é montado por `packaging\make_icon.py` com os quadros que
+`packaging\brand\make_brand.ps1` gera a partir do logo (rode os dois só se o logo mudar). Com `-Installer`, gera também o
 instalador (Inno Setup 6, `packaging\installer.iss`) em `packaging\Output\`; ver
 [docs/INSTALACAO.md](docs/INSTALACAO.md).
 

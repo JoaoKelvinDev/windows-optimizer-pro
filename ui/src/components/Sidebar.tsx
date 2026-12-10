@@ -1,4 +1,4 @@
-import { MonitorCog } from "lucide-react";
+import jkMark from "../assets/jk-mark.png";
 import { NAV_ITEMS } from "../nav";
 
 interface Props {
@@ -13,12 +13,10 @@ export function Sidebar({ active, onSelect }: Props) {
       className="flex w-60 shrink-0 flex-col border-r border-line bg-panel px-3 py-4"
     >
       <div className="mb-5 flex items-center gap-2.5 px-2">
-        <div className="grid size-8 place-items-center rounded-lg bg-accent/15 text-accent">
-          <MonitorCog size={18} />
-        </div>
+        <img src={jkMark} alt="JK Systems" width={32} height={32} className="size-8 shrink-0" draggable={false} />
         <div className="leading-tight">
           <div className="font-display text-[15px] font-semibold">Optimizer Pro</div>
-          <div className="text-[11px] text-faint">Diagnóstico local e seguro</div>
+          <div className="text-[11px] text-faint">por JK Systems</div>
         </div>
       </div>
 

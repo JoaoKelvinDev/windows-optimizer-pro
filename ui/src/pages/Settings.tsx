@@ -1,5 +1,6 @@
 import { Check, FolderOpen, Info, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import jkLogo from "../assets/jk-logo.jpg";
 import { formatBytes } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { AppInfo, AppSettings, RetentionResult } from "../lib/types";
@@ -185,6 +186,14 @@ export function Settings() {
       </Section>
 
       <Section title="Sobre">
+        <div className="flex items-center gap-4 border-b border-line/50 py-3">
+          <img src={jkLogo} alt="Logo JK Systems" width={96} height={96} className="size-24 shrink-0 rounded-full" draggable={false} />
+          <div className="text-[12px] leading-relaxed">
+            <div className="font-display text-[15px] font-semibold text-fg">Windows Optimizer Pro</div>
+            <div className="text-muted">Desenvolvido por <span className="font-medium text-fg">JK Systems</span> — Soluções Digitais</div>
+            <div className="text-faint">© 2026 JK Systems. Todos os direitos reservados.</div>
+          </div>
+        </div>
         {info && (
           <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 py-2 text-[12px]">
             <dt className="text-faint">Versão</dt><dd>Windows Optimizer Pro {info.engine}{info.frozen ? "" : " (desenvolvimento)"}</dd>

@@ -246,3 +246,11 @@ def test_rpc_export_rejects_format_and_reports_pdf_error(scans, out, monkeypatch
     r = dispatch({"jsonrpc": "2.0", "id": 1, "method": "report.export", "params": {"scan_id": 4, "format": "pdf"}})
     assert r["error"]["code"] == errors.INVALID_PARAMS and "Edge" in r["error"]["message"]
     assert list(tmp_path.iterdir()) == []
+
+
+def test_exported_reports_carry_jk_systems_brand():
+    """Cabeçalho com o monograma embutido (data URI, continua offline) e autoria no rodapé."""
+    out = report_html.render_comparison(C.compare(OLD, NEW))
+    assert "<header class='brand'><img src='data:image/png;base64," in out
+    assert "JK Systems — Soluções Digitais" in out and "pelo Windows Optimizer Pro (JK Systems)" in out
+    assert "src='http" not in out and "src='file:" not in out

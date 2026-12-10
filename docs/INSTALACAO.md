@@ -69,3 +69,11 @@ powershell -ExecutionPolicy Bypass -File packaging\build.ps1 -Installer      # e
 
 Saída: `packaging\Output\WindowsOptimizerPro-Setup-<versão>.exe`. A versão vem de
 `engine\wop_engine\__init__.py`.
+
+Se o logo da JK Systems mudar, troque `packaging\brand\jk-systems-logo.png` e gere de novo as imagens antes do
+build:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packaging\brand\make_brand.ps1   # ícone, interface, relatórios, instalador
+engine\.venv\Scripts\python.exe packaging\make_icon.py                     # monta packaging\wop.ico
+```

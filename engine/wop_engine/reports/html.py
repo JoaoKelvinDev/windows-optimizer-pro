@@ -5,8 +5,11 @@ Todo texto vindo da análise passa por html.escape: nomes de programas e caminho
 
 from __future__ import annotations
 
+import base64
 import html
 from datetime import datetime
+from functools import lru_cache
+from importlib import resources
 from typing import Any
 
 from .. import __version__
@@ -147,15 +150,29 @@ def render(detail: dict[str, Any]) -> str:
           f"<td>{e(s.get('error') or '')}</td></tr>")
     a("</table></div>")
 
-    a(f"<footer>Gerado em {e(datetime.now().strftime('%d/%m/%Y %H:%M:%S'))} pelo Windows Optimizer Pro. "
+    a(f"<footer>Gerado em {e(datetime.now().strftime('%d/%m/%Y %H:%M:%S'))} pelo Windows Optimizer Pro (JK Systems). "
       "Dados coletados localmente; nada foi enviado para a internet.</footer>")
     return _document(f"Relatório de análise — {_dt(detail.get('started_at'))}", "".join(parts))
 
 
+BRAND_CSS = (".brand{display:flex;align-items:center;gap:10px;padding-bottom:10px;margin-bottom:14px;"
+             "border-bottom:1px solid #d9dde5}.brand img{width:36px;height:36px}"
+             ".brand b{display:block;font-size:14px}.brand span{font-size:11px;color:#5b6475}")
+
+
+@lru_cache(maxsize=1)
+def _brand_mark() -> str:
+    """Monograma JK Systems embutido (data URI): o arquivo exportado continua autocontido e offline."""
+    data = resources.files("wop_engine.reports").joinpath("assets/jk-mark.png").read_bytes()
+    return "data:image/png;base64," + base64.b64encode(data).decode("ascii")
+
+
 def _document(title: str, body: str) -> str:
+    brand = (f"<header class='brand'><img src='{_brand_mark()}' alt='JK Systems'>"
+             "<div><b>Windows Optimizer Pro</b><span>JK Systems — Soluções Digitais</span></div></header>")
     return (f"<!DOCTYPE html><html lang='pt-BR'><head><meta charset='utf-8'><title>{e(title)}</title>"
-            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{CSS}</style></head>"
-            f"<body><main>{body}</main></body></html>")
+            f"<meta name='viewport' content='width=device-width,initial-scale=1'><style>{CSS}{BRAND_CSS}</style></head>"
+            f"<body><main>{brand}{body}</main></body></html>")
 
 
 def _signed(n: Any) -> str:
@@ -237,6 +254,6 @@ def render_comparison(cmp: dict[str, Any]) -> str:
               f"{e(KIND.get(it['kind'], it['kind']))}</span></li>")
         a("</ul></div>")
     a("<p class='muted small'>As alterações feitas pelo aplicativo entre as duas análises estão na tela Histórico.</p>")
-    a(f"<footer>Gerado em {e(datetime.now().strftime('%d/%m/%Y %H:%M:%S'))} pelo Windows Optimizer Pro. "
+    a(f"<footer>Gerado em {e(datetime.now().strftime('%d/%m/%Y %H:%M:%S'))} pelo Windows Optimizer Pro (JK Systems). "
       "Dados coletados localmente; nada foi enviado para a internet.</footer>")
     return _document(f"Comparação de análises — {b_at} × {a_at}", "".join(parts))

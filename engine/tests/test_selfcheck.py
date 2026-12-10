@@ -14,7 +14,7 @@ def test_self_check_passes_in_development(tmp_path, isolated_data_dir):
     result = json.loads(out.read_text(encoding="utf-8"))
     assert result["ok"] and result["frozen"] is False
     names = [c["name"] for c in result["checks"]]
-    assert names[:5] == ["imports", "database", "knowledge", "ui", "elevation_command"]
+    assert names[:6] == ["imports", "database", "knowledge", "ui", "report_brand", "elevation_command"]
     assert all(f"rpc:{m}" in names for m, _ in selfcheck.READ_ONLY_RPC)
     assert "window" not in names  # a janela só com --window
     db = next(c for c in result["checks"] if c["name"] == "database")

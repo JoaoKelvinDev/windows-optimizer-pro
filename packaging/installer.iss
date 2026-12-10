@@ -37,6 +37,11 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
 SetupIconFile=wop.ico
+AppCopyright=© 2026 JK Systems
+; marca JK Systems nas telas do instalador (100% e 200% de escala), geradas por brand\make_brand.ps1
+WizardImageFile=brand\wizard_large.bmp,brand\wizard_large_200.bmp
+WizardSmallImageFile=brand\wizard_small.bmp,brand\wizard_small_200.bmp
+WizardImageStretch=no
 WizardStyle=modern
 Compression=lzma2/max
 SolidCompression=yes

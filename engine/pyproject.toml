@@ -22,6 +22,7 @@ include = ["wop_engine*"]
 [tool.setuptools.package-data]
 "wop_engine.core" = ["migrations/*.sql"]
 "wop_engine.knowledge" = ["*.json"]
+"wop_engine.reports" = ["assets/*.png"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

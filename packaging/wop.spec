@@ -3,7 +3,7 @@
 # Uso: packaging\build.ps1 (compila a interface antes). Saída: packaging\dist\WindowsOptimizerPro\
 #
 # - A interface vai como ui\index.html (arquivo único do Vite), lida por desktop/app.py via sys._MEIPASS.
-# - Migrações do banco e bases de conhecimento (.json) vão como dados do pacote wop_engine
+# - Migrações do banco, bases de conhecimento (.json) e a marca dos relatórios (.png) vão como dados do pacote wop_engine
 #   (lidos com importlib.resources).
 # - Sem UPX (antivírus costumam desconfiar) e sem pedir administrador ao abrir: o app roda como usuário
 #   comum e só o processo de cada operação aprovada pede o UAC (ARCHITECTURE 3.2).
@@ -46,7 +46,7 @@ a = Analysis(
     [str(ROOT / "packaging" / "launcher.py")],
     pathex=[str(ENGINE)],
     binaries=[],
-    datas=[(str(UI_INDEX), "ui")] + collect_data_files("wop_engine", includes=["**/*.sql", "**/*.json"]),
+    datas=[(str(UI_INDEX), "ui")] + collect_data_files("wop_engine", includes=["**/*.sql", "**/*.json", "**/*.png"]),
     hiddenimports=collect_submodules("wop_engine") + [
         "webview.platforms.winforms", "webview.platforms.edgechromium", "clr",
         "win32com.shell.shell", "win32com.shell.shellcon", "win32timezone",

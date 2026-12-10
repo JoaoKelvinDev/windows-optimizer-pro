@@ -114,6 +114,16 @@ def _ui() -> dict[str, Any]:
     return {"path": str(index), "bytes": len(text.encode("utf-8"))}
 
 
+def _brand() -> dict[str, int]:
+    """Marca JK Systems dos relatórios (arquivo de dados do pacote, embutido no HTML/PDF exportado)."""
+    from .reports import html
+
+    uri = html._brand_mark()  # noqa: SLF001
+    if not uri.startswith("data:image/png;base64,"):
+        raise RuntimeError("marca dos relatórios inválida")
+    return {"bytes": len(uri)}
+
+
 def _elevation() -> dict[str, str]:
     from .executor import elevation
 
@@ -194,6 +204,7 @@ def run(out_path: str, window: bool = False) -> int:
         _check("database", _database),
         _check("knowledge", _knowledge),
         _check("ui", _ui),
+        _check("report_brand", _brand),
         _check("elevation_command", _elevation),
     ]
     checks += [_check(f"rpc:{m}", _rpc(m, p)) for m, p in READ_ONLY_RPC]
