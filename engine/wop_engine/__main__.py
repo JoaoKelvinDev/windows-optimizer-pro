@@ -41,6 +41,21 @@ def run_headless() -> int:
     return 0
 
 
+def _apply_retention(conn, log) -> None:
+    """Retenção do histórico (5C): só registros do app que não podem mais ser desfeitos. Falha não impede abrir."""
+    try:
+        from .core import settings
+        from .journal import history
+
+        days = settings.get_all(conn)["history.retention_days"]
+        if days:
+            out = history.prune(conn, days)
+            if out["plans"]:
+                log.info("Retenção do histórico (%s dias): %s plano(s), %s operação(ões) removidos", days, out["plans"], out["operations"])
+    except Exception as exc:  # noqa: BLE001
+        log.warning("Retenção do histórico não aplicada: %s", exc)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="wop", description="Windows Optimizer Pro — motor")
     parser.add_argument("--headless", action="store_true", help="modo JSON-RPC por stdin/stdout")
@@ -72,8 +87,8 @@ def main(argv: list[str] | None = None) -> int:
 
     log = setup_logging()
     log.info("Motor iniciado (versão %s)", __version__)
-    with closing(db.open_database()):
-        pass  # garante esquema atualizado na inicialização
+    with closing(db.open_database()) as conn:  # garante esquema atualizado na inicialização
+        _apply_retention(conn, log)
 
     if args.headless:
         return run_headless()

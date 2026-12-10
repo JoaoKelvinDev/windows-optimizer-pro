@@ -99,6 +99,20 @@ describe("tela de desempenho", () => {
     expect(screen.getByRole("region", { name: "Gargalos" })).toHaveTextContent("Memória RAM sob pressão");
   });
 
+  it("usa a duração padrão de Configurações (5C)", async () => {
+    let state: PerfProgress = { state: "none" };
+    const call = engine({
+      "settings.get_all": () => ({ "dashboard.refresh_seconds": 2, "performance.default_seconds": 30 }),
+      "perf.last": () => ({ report: null }), "perf.history": () => ({ runs: [] }), "perf.measure_status": () => state,
+      "perf.measure_start": (p) => (state = { state: "running", duration_s: p.duration_s as number, elapsed_s: 0, samples: 0, recent: [] }),
+    });
+    render(<Performance />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    fireEvent.click(screen.getByRole("button", { name: /Medir agora/ }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "perf.measure_start")[0][1]).toEqual({ duration_s: 30 });
+  });
+
   it("duração escolhida e cancelamento", async () => {
     let state: PerfProgress = { state: "none" };
     const call = engine({

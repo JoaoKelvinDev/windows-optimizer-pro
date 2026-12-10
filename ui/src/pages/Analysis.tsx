@@ -3,7 +3,7 @@ import { ArrowRight, CircleAlert, CircleCheck, CircleDashed, CircleMinus, Circle
 import { useCallback, useEffect, useState } from "react";
 import { formatBytes, formatDateTime } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
-import type { Finding, FindingKind, LiveScan, ScanDetail, ScanListItem, ScanStep, StepStatus } from "../lib/types";
+import type { AppSettings, Finding, FindingKind, LiveScan, ScanDetail, ScanListItem, ScanStep, StepStatus } from "../lib/types";
 import { useAppHidden } from "../lib/useAppVisibility";
 import { NAV_ITEMS, type Navigate } from "../nav";
 
@@ -21,7 +21,7 @@ const STATE_TONE: Record<string, string> = {
 
 const KIND = {
   attention: { label: "Merecem atenção", icon: CircleAlert, tone: "text-warn", hint: "Itens a investigar: nome, local ou assinatura não conferem, ou faltam informações." },
-  opportunity: { label: "Podem ser avaliados", icon: Lightbulb, tone: "text-accent", hint: "Itens que podem liberar recursos, sempre com sua decisão (Fase 4)." },
+  opportunity: { label: "Podem ser avaliados", icon: Lightbulb, tone: "text-accent", hint: "Itens que podem liberar recursos, sempre com sua decisão." },
   info: { label: "Para conhecimento", icon: Info, tone: "text-muted", hint: "Constatações sem ação sugerida." },
 } as const;
 const KIND_ORDER: FindingKind[] = ["attention", "opportunity", "info"];
@@ -45,6 +45,12 @@ export function Analysis({ onNavigate }: { onNavigate?: Navigate }) {
   const [history, setHistory] = useState<ScanListItem[] | null>(null);
   const [detail, setDetail] = useState<ScanDetail | null>(null);
   const [includeStorage, setIncludeStorage] = useState(false);
+
+  useEffect(() => {  // 5C: padrão escolhido em Configurações
+    call<AppSettings>("settings.get_all")
+      .then((s) => { if (typeof s["scan.include_storage"] === "boolean") setIncludeStorage(s["scan.include_storage"]); })
+      .catch(() => {});
+  }, []);
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const hidden = useAppHidden();

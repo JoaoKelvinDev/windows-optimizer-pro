@@ -198,3 +198,67 @@ def _short(value: Any) -> Any:
     if isinstance(value, dict):
         return {k: ({"count": len(v)} if isinstance(v, list) and len(v) > 20 else v) for k, v in value.items()}
     return value
+
+
+# --------------------------------------------------------------------------- retenção (Etapa 5C)
+# Apaga só registros do PRÓPRIO aplicativo, de planos inteiros, quando nenhuma operação do plano pode mais ser
+# desfeita (sem arquivos ainda na quarentena e sem backup de reversível pendente). Nada no sistema é tocado.
+
+_ACTIVE = ("draft", "reviewed", "authorized", "executing")
+
+
+def _cutoff(days: int, now: datetime | None = None) -> str:
+    from datetime import timezone
+
+    return ((now or datetime.now(timezone.utc)) - timedelta(days=days)).isoformat()
+
+
+def prunable_plans(conn: Any, days: int, now: datetime | None = None) -> list[int]:
+    """Planos cujos registros podem sair: mais antigos que `days`, terminados e sem nada que ainda dê para desfazer."""
+    if days <= 0:
+        return []
+    cutoff = _cutoff(days, now)
+    plans = conn.execute(
+        "SELECT p.id, p.created_at, (SELECT MAX(o.started_at) FROM operations o JOIN plan_items i ON i.id = o.plan_item_id "
+        "WHERE i.plan_id = p.id) last_op FROM plans p WHERE p.status NOT IN (" + ",".join("?" * len(_ACTIVE)) + ")",
+        _ACTIVE).fetchall()
+    old = [p["id"] for p in plans if (p["last_op"] or p["created_at"]) < cutoff]
+    out = []
+    for pid in old:
+        rows = conn.execute(f"{_SELECT} WHERE i.plan_id = ?", (pid,)).fetchall()
+        q = _quarantine_counts(conn, [r["id"] for r in rows if r["operation_type"] == "cleanup.quarantine_files"])
+        if not any(_undo(r, q.get(r["id"]))["available"] for r in rows):
+            out.append(pid)
+    return out
+
+
+def retention_preview(conn: Any, days: int, now: datetime | None = None) -> dict[str, Any]:
+    pids = prunable_plans(conn, days, now)
+    ops = 0
+    if pids:
+        ops = conn.execute("SELECT COUNT(*) FROM operations o JOIN plan_items i ON i.id = o.plan_item_id "
+                           f"WHERE i.plan_id IN ({','.join('?' * len(pids))})", pids).fetchone()[0]
+    return {"days": days, "plans": len(pids), "operations": ops}
+
+
+def prune(conn: Any, days: int, now: datetime | None = None) -> dict[str, Any]:
+    """Remove os registros elegíveis (numa transação). Retorna quantos saíram."""
+    pids = prunable_plans(conn, days, now)
+    if not pids:
+        return {"days": days, "plans": 0, "operations": 0}
+    marks = ",".join("?" * len(pids))
+    op_ids = [r[0] for r in conn.execute(
+        f"SELECT o.id FROM operations o JOIN plan_items i ON i.id = o.plan_item_id WHERE i.plan_id IN ({marks})", pids)]
+    try:
+        if op_ids:
+            om = ",".join("?" * len(op_ids))
+            conn.execute(f"DELETE FROM quarantine_items WHERE operation_id IN ({om})", op_ids)
+            conn.execute(f"DELETE FROM backups WHERE operation_id IN ({om})", op_ids)
+            conn.execute(f"DELETE FROM operations WHERE id IN ({om})", op_ids)
+        conn.execute(f"DELETE FROM elevation_tokens WHERE kind = 'plan' AND ref_id IN ({marks})", pids)
+        conn.execute(f"DELETE FROM plans WHERE id IN ({marks})", pids)  # plan_items em cascata
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    return {"days": days, "plans": len(pids), "operations": len(op_ids)}

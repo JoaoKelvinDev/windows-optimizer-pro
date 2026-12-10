@@ -74,7 +74,7 @@ def render(detail: dict[str, Any]) -> str:
     a(f"<h1>Relatório de análise</h1><p class='muted'>Windows Optimizer Pro {e(__version__)} · análise de {e(_dt(detail.get('started_at')))} · "
       f"situação: {e(STATUS.get(detail.get('status'), detail.get('status')))}</p>")
     a("<p class='muted small'>Somente leitura: esta análise não alterou nada no computador. As recomendações dependem da sua "
-      "decisão; as que o aplicativo poderá executar exigem seleção e dupla confirmação (Fase 4).</p>")
+      "decisão; as que o aplicativo executa exigem seleção e dupla confirmação.</p>")
 
     # computador
     a("<h2>Computador</h2><div class='card'><table>")

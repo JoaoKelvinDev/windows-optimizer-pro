@@ -16,11 +16,14 @@ from contextlib import closing
 from typing import Any
 
 from ..authorization import plans
-from ..core import db
+from ..core import db, settings
 from ..core.errors import InvalidParams
+from ..core.logging_setup import get_logger
 from ..executor import base, cleanup_ops, process_ops, runner, service_ops, startup_ops, uninstall_ops
 from ..journal import history, journal, quarantine
 from .registry import Param, method
+
+log = get_logger("rpc.plan")
 
 cleanup_ops.register_all()
 startup_ops.register_all()
@@ -192,6 +195,25 @@ def history_get(operation_id: int) -> dict[str, Any]:
                     "sobrescreveria essa mudança, por isso está bloqueado."))
     out["admin"] = base.is_admin()
     return out
+
+
+@method("history.retention_preview", params={"days": Param(int)})
+def history_retention_preview(days: int) -> dict[str, Any]:
+    """Quantos registros sairiam com esta retenção (só os que não podem mais ser desfeitos). Não apaga nada."""
+    if days not in settings.SPECS["history.retention_days"].allowed:
+        raise InvalidParams("Prazo de retenção não permitido.")
+    with closing(db.open_database()) as conn:
+        return history.retention_preview(conn, days)
+
+
+@method("history.set_retention", params={"days": Param(int)})
+def history_set_retention(days: int) -> dict[str, Any]:
+    """Grava a retenção e já aplica: remove só registros do app que não podem mais ser desfeitos."""
+    with closing(db.open_database()) as conn:
+        settings.set_value(conn, "history.retention_days", days)
+        removed = history.prune(conn, days)
+    log.info("Retenção do histórico: %s dia(s); removidos %s plano(s), %s operação(ões)", days, removed["plans"], removed["operations"])
+    return removed
 
 
 @method("operation.recent", params={"type_prefix": Param(str)})

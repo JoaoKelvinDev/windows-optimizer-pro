@@ -148,23 +148,26 @@ export function LineChart({ title, points, windowSeconds, now, height = 150, sta
         </div>
       )}
 
-      <table className="sr-only">
-        <caption>{title} — leituras mais recentes</caption>
-        <thead>
-          <tr>
-            <th>Horário</th>
-            <th>Valor</th>
-          </tr>
-        </thead>
-        <tbody>
-          {recent.map((p) => (
-            <tr key={p.t}>
-              <td>{timeFmt.format(p.t * 1000)}</td>
-              <td>{p.v === null ? "sem leitura" : `${pctFmt.format(p.v)}%`}</td>
+      {/* sr-only no invólucro: uma <table> com sr-only cresce até o conteúdo e gera rolagem horizontal */}
+      <div className="sr-only">
+        <table>
+          <caption>{title} — leituras mais recentes</caption>
+          <thead>
+            <tr>
+              <th>Horário</th>
+              <th>Valor</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {recent.map((p) => (
+              <tr key={p.t}>
+                <td>{timeFmt.format(p.t * 1000)}</td>
+                <td>{p.v === null ? "sem leitura" : `${pctFmt.format(p.v)}%`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

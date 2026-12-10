@@ -131,9 +131,13 @@ explícita e dupla confirmação.
   dimensão, números (falhas de serviços, espaço livre, espaço recuperável, inicialização etc.), achados
   novos, que não aparecem mais e que continuam, e as alterações do aplicativo no período (do Histórico),
   sem afirmar causa. A comparação também pode ser salva em PDF ou HTML.
+- **Etapa 5C** concluída: tela **Configurações** (intervalo do dashboard, duração padrão da medição de
+  desempenho, incluir armazenamento na análise completa, retenção do histórico, pasta de dados e versão).
+  A retenção vem em **"Sempre"**; com um prazo escolhido, só saem registros do próprio app que não podem
+  mais ser desfeitos; se algo for sair, o app mostra antes quantos são e pede confirmação. Todas as telas foram conferidas
+  na janela mínima (960×640) e com zoom de 125%, sem rolagem horizontal.
 
-Os demais módulos aparecem na barra lateral com a fase em que serão implementados —
-**sem dados simulados nem botões fictícios**.
+Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 
 ## Desenvolvimento
 

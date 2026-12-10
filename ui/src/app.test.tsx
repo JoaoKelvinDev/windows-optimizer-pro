@@ -20,13 +20,12 @@ describe("navegação", () => {
     ]);
   });
 
-  it("módulo não implementado avisa claramente e não tem botões de ação", () => {
+  it("todos os módulos estão implementados: Configurações abre a tela própria", () => {
     setBridge(vi.fn(() => new Promise(() => {})));
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: /Configurações/ }));
-    expect(screen.getByText("Módulo ainda não implementado")).toBeInTheDocument();
-    const main = screen.getByRole("main");
-    expect(main.querySelectorAll("button")).toHaveLength(0);
+    expect(screen.getByRole("heading", { level: 1, name: "Configurações" })).toBeInTheDocument();
+    expect(screen.queryByText("Módulo ainda não implementado")).toBeNull();
   });
 });
 

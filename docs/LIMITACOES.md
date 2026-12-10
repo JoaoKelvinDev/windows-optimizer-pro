@@ -431,8 +431,7 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
   esvaziar a Lixeira, cache da Otimização de Entrega e esvaziar a quarentena.
 - O "espaço medido" é o que o executor contou ao mover/excluir; o "estimado" vem da revisão do plano.
   Nas limpezas, arquivos alterados ou em uso entre a revisão e a execução fazem os dois diferirem.
-- Datas filtradas em UTC (o mesmo formato gravado). Sem limite de retenção por enquanto: a retenção
-  configurável fica para as Configurações (5C).
+- Datas filtradas em UTC (o mesmo formato gravado). Retenção: ver "Configurações" (Etapa 5C).
 
 ## PDF e comparação de análises (`report.export`, `report.compare`, `report.export_comparison`, Etapa 5B)
 
@@ -451,3 +450,20 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
   a lado só na tela (o arquivo exportado remete à tela Histórico).
 - Melhoria junto da 5B: cancelar um plano com itens de administrador agora avisa o processo elevado na hora
   (antes o aviso podia atrasar até 0,3 s e deixar o item seguinte começar).
+
+## Configurações e compatibilidade de tela (`settings.*`, `history.retention_*`, `app.*`, Etapa 5C)
+
+- Cada configuração aceita só os valores da lista (tipo exato: `true` não vale como `1`). Um valor gravado
+  inválido volta ao padrão ao ler.
+- **Retenção do histórico**: padrão "Sempre" (nada é apagado). Com 30/90/180/365 dias, ao abrir o app são
+  removidos só os registros de **planos inteiros** terminados, mais antigos que o prazo, em que **nenhuma**
+  operação ainda pode ser desfeita (nada na quarentena, nenhum backup reversível pendente). Planos em
+  andamento nunca saem. Só o banco do app é alterado; nada no Windows é tocado. Ao trocar o prazo, se algo
+  for sair, a tela mostra quantos planos/operações e pede confirmação.
+- Relatórios de análises e medições têm limites próprios (20 análises, 10 medições/limpezas por tipo) e não
+  dependem dessa retenção.
+- "Abrir pasta de dados" só abre `%LOCALAPPDATA%\WindowsOptimizerPro` no Explorador.
+- Compatibilidade de tela conferida pelo teste da janela real: as 13 telas na janela mínima (960×640) e com
+  zoom real de 125% do WebView2 (Ctrl + roda do mouse), sem rolagem horizontal. Escalas do Windows acima de
+  125% com a janela mínima não foram testadas; textos muito longos (nomes de pacotes) quebram no meio.
+- Instalador (PyInstaller + Inno Setup) fica para a Fase 6.

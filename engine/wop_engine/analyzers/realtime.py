@@ -26,7 +26,7 @@ LOW_SPACE_MIN_BYTES = 5 * GB
 
 CONTEXT_NOTE = (
     "Consumo elevado não indica, por si só, defeito ou programa desnecessário. "
-    "A análise de processos (Fase 2B) mostrará quem está consumindo."
+    "A tela Processos mostra quem está consumindo."
 )
 
 

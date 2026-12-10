@@ -104,6 +104,17 @@ describe("tela de análise completa", () => {
     expect(calls(call, "scan.get").at(-1)![1]).toEqual({ scan_id: 3 });
   });
 
+  it("usa o padrão de Configurações para incluir o armazenamento (5C)", async () => {
+    const call = engine({ "settings.get_all": () => ({ "dashboard.refresh_seconds": 2, "scan.include_storage": true }),
+                          "scan.start": () => ({ scan_id: 9, state: "running", elapsed_s: 0, options: { include_storage: true }, steps: [] }) });
+    render(<Analysis />);
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.getByRole("checkbox", { name: /Incluir análise do armazenamento/ })).toBeChecked();
+    fireEvent.click(screen.getByRole("button", { name: /Iniciar análise completa/ }));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(calls(call, "scan.start")[0][1]).toEqual({ include_storage: true });
+  });
+
   it("cancelar chama o motor", async () => {
     const running: LiveScan = { scan_id: 3, state: "running", steps: [{ id: "a", label: "A", status: "running", duration_ms: null, error: null, summary: null }] };
     const call = engine({ "scan.status": () => running, "scan.cancel": () => ({ cancelling: true }) });

@@ -175,7 +175,7 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
 
               <section aria-label="Computador" className="rounded-lg border border-line bg-panel p-4 text-[12px]">
                 <h3 className="text-[13px] font-medium">Computador</h3>
-                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+                <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-0.5 [overflow-wrap:anywhere]">
                   <dt className="text-faint">Sistema</dt><dd>{detail.system?.os ?? "—"} {detail.system?.version ?? ""} (build {detail.system?.build ?? "—"})</dd>
                   <dt className="text-faint">Processador</dt><dd>{detail.system?.cpu ?? "—"}</dd>
                   <dt className="text-faint">Memória RAM</dt><dd>{detail.system?.ram_bytes ? formatBytes(detail.system.ram_bytes) : "—"}</dd>
@@ -194,7 +194,7 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
 
               <section aria-label="Recomendações" className="rounded-lg border border-line bg-panel p-4">
                 <h3 className="text-[13px] font-medium">Recomendações ({detail.recommendations?.length ?? 0})</h3>
-                <p className="mt-0.5 text-[12px] text-faint">Nada é executado aqui. O que o aplicativo poderá fazer exige sua seleção e dupla confirmação (Fase 4).</p>
+                <p className="mt-0.5 text-[12px] text-faint">Nada é executado aqui. O que o aplicativo pode fazer exige sua seleção e dupla confirmação, na tela de cada módulo ou em Otimização inteligente.</p>
                 <ul className="mt-3 space-y-2">
                   {(detail.recommendations ?? []).map((r) => <RecommendationCard key={r.id} r={r} onNavigate={onNavigate} />)}
                 </ul>

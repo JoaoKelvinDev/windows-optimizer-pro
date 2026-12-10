@@ -114,7 +114,7 @@ export function Dashboard({ onNavigate }: { onNavigate?: Navigate } = {}) {
           label="Processos ativos"
           value={s?.processes ?? null}
           isCount
-          sub="Detalhes no módulo Processos (Fase 2B)"
+          sub="Detalhes na tela Processos"
           source={s?.sources.processes}
         />
       </section>

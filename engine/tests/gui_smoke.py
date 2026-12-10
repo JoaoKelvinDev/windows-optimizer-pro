@@ -408,6 +408,81 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
 } catch (e) { return JSON.stringify({ fatal: "erro na sonda JavaScript: " + e + " " + (e && e.stack || "") }); }
 })()])
 """
+# Compatibilidade de tela (5C): com a janela no tamanho mínimo, abre cada tela e mede se algo passa da largura
+# (rolagem horizontal da página). O Python roda a sonda duas vezes: zoom 100% e zoom real de 125% do WebView2
+# (o mesmo do Ctrl+roda, que muda os pontos de quebra do CSS; `body.style.zoom` não muda e dava falso positivo).
+LAYOUT_PROBE = r"""
+(async () => { try {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const names = [...document.querySelectorAll("nav button")].map((b) => b.textContent.trim());
+  const out = [];
+  for (const name of names) {
+    [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === name).click();
+    for (let i = 0; i < 30 && !((document.querySelector("main h1") || {}).textContent || "").length; i++) await wait(100);
+    await wait(1200);
+    const main = document.querySelector("main");
+    const overflow = Math.max(main.scrollWidth - main.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    // quem passa da borda: os elementos mais internos cuja borda direita sai da área visível
+    let culprits = [];
+    if (overflow > 1) {
+      const right = main.getBoundingClientRect().left + main.clientWidth;
+      const out_ = [...main.querySelectorAll("*")].filter((el) => el.getBoundingClientRect().right > right + 1);
+      culprits = out_.filter((el) => !out_.some((o) => o !== el && el.contains(o))).slice(0, 6)
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).slice(0, 80)} «${(el.textContent || "").trim().slice(0, 40)}» w=${Math.round(el.getBoundingClientRect().width)}`);
+    }
+    out.push({ name, h1: (document.querySelector("main h1") || {}).textContent || null, overflow, culprits });
+  }
+  [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Configurações").click();
+  await wait(1500);
+  return JSON.stringify({ width: window.innerWidth, height: window.innerHeight, pages: out,
+                          settingsH1: (document.querySelector("main h1") || {}).textContent,
+                          settingsRegions: [...document.querySelectorAll("main section")].map((x) => x.getAttribute("aria-label")),
+                          settingsError: !!document.querySelector('[role="alert"]'), settingsText: document.body.textContent.slice(0, 1500) });
+} catch (e) { return JSON.stringify({ fatal: "sonda de layout: " + e }); } })()
+"""
+
+
+def set_zoom(window, factor: float) -> None:
+    """Zoom real do WebView2 (ZoomFactor), na thread da janela."""
+    from System import Func, Type  # pythonnet, já carregado pelo pywebview
+
+    form = window.native
+
+    def _apply():
+        form.webview.ZoomFactor = factor
+        return None
+
+    form.Invoke(Func[Type](_apply))
+
+
+def run_layout(window) -> dict:
+    def once() -> dict:
+        # a janela pode ter mudado de tamanho (ex.: maximizada) desde a última medição: volta ao mínimo sempre
+        window.restore()
+        window.resize(960, 640)  # o mínimo da janela (min_size)
+        time.sleep(1.5)
+        box: list = []
+        done = threading.Event()
+        window.evaluate_js(LAYOUT_PROBE, lambda value: (box.append(value), done.set()))
+        if done.wait(120) and isinstance(box[0], str):
+            return json.loads(box[0])
+        return {"fatal": "sonda de layout não respondeu em 120 s"}
+
+    normal = once()
+    if "fatal" in normal:
+        return normal
+    set_zoom(window, 1.25)
+    time.sleep(1)
+    try:
+        zoomed = once()
+    finally:
+        set_zoom(window, 1.0)
+    if "fatal" in zoomed:
+        return zoomed
+    pages = normal.pop("pages")
+    return {**normal, "normal": pages, "zoomed": zoomed["pages"], "zoomedWidth": zoomed["width"]}
+
+
 SCAN_ROOT = os.path.dirname(os.path.abspath(app.__file__))  # pasta pequena e sempre presente
 PROBE = PROBE.replace("__SCAN_ROOT__", json.dumps(SCAN_ROOT))
 
@@ -437,6 +512,8 @@ def probe(window, out_path: str) -> None:
             else:
                 raw = box[0]
                 result = json.loads(raw) if isinstance(raw, str) else {"fatal": f"retorno inesperado: {raw!r}"}
+                if "fatal" not in result:
+                    result["layout"] = run_layout(window)
     except Exception as exc:  # o teste precisa do motivo, não de um travamento
         result = {"fatal": f"{type(exc).__name__}: {exc}"}
     finally:

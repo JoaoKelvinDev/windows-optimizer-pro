@@ -166,6 +166,17 @@ def test_real_window(tmp_path: Path):
     assert result["hiH1"] == "Histórico" and not result["hiError"], result["hiText"]
     assert result["hiModuleChips"] == 6 and result["hiTotal"] == 0, result
     assert "Nenhuma alteração" in result["hiText"], result["hiText"]
+    # 5C: Configurações e compatibilidade de tela (janela mínima e zoom de 125%)
+    lay = result["layout"]
+    assert "fatal" not in lay, lay
+    assert lay["settingsH1"] == "Configurações" and not lay["settingsError"], lay["settingsText"]
+    assert lay["settingsRegions"] == ["Geral", "Histórico", "Dados do aplicativo", "Sobre"], lay["settingsRegions"]
+    assert len(lay["normal"]) == 13 and all(x["h1"] for x in lay["normal"]), lay["normal"]
+    # o zoom real do WebView2 reduz a largura em pixels CSS (prova de que a 2ª medição foi mesmo com zoom)
+    assert lay["width"] < 1000, lay["width"]  # a medição foi mesmo com a janela no tamanho mínimo
+    assert len(lay["zoomed"]) == 13 and lay["zoomedWidth"] < lay["width"] * 0.9, (lay["width"], lay["zoomedWidth"])
+    wide = [x for x in lay["normal"] + lay["zoomed"] if x["overflow"] > 1]
+    assert not wide, (lay["width"], wide)
 
 
 def test_gui_probe_is_valid_javascript(tmp_path: Path):
@@ -180,7 +191,8 @@ def test_gui_probe_is_valid_javascript(tmp_path: Path):
         import gui_smoke
     finally:
         sys.path.pop(0)
-    js = tmp_path / "probe.js"
-    js.write_text(gui_smoke.PROBE, encoding="utf-8")
-    proc = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=60)
-    assert proc.returncode == 0, proc.stderr
+    for name in ("PROBE", "LAYOUT_PROBE"):
+        js = tmp_path / f"{name}.js"
+        js.write_text(getattr(gui_smoke, name), encoding="utf-8")
+        proc = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=60)
+        assert proc.returncode == 0, (name, proc.stderr)

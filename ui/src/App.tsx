@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Sidebar } from "./components/Sidebar";
-import { ModulePlaceholder } from "./components/ModulePlaceholder";
 import { NAV_ITEMS, NAVIGATE_EVENT, type Navigate } from "./nav";
 import { Analysis } from "./pages/Analysis";
 import { Apps } from "./pages/Apps";
@@ -11,6 +10,7 @@ import { Optimize } from "./pages/Optimize";
 import { Performance } from "./pages/Performance";
 import { Processes } from "./pages/Processes";
 import { Reports } from "./pages/Reports";
+import { Settings } from "./pages/Settings";
 import { Services } from "./pages/Services";
 import { Startup } from "./pages/Startup";
 import { Storage } from "./pages/Storage";
@@ -65,7 +65,7 @@ export default function App() {
         ) : item.id === "reports" ? (
           <Reports onNavigate={setActive} />
         ) : (
-          <ModulePlaceholder item={item} />
+          <Settings />
         )}
       </main>
     </div>

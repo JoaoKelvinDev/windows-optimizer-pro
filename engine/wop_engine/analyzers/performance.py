@@ -358,7 +358,7 @@ def analyze_boot(boot: dict[str, Any] | None) -> list[dict[str, Any]]:
                                       "Estimativa pelo log do Sistema: inclui o tempo que você leva para entrar na conta."],
                             period=f"Últimas {len(times)} inicializações", impact="low",
                             cause="Não é possível separar o tempo do Windows do tempo na tela de bloqueio sem o log oficial.",
-                            recommendation="Para um diagnóstico preciso, a leitura do log oficial exige administrador (Fase 4).",
+                            recommendation="Para um diagnóstico preciso, a leitura do log oficial exige abrir o aplicativo como administrador.",
                             priority=3, confidence="low", screen="startup"))
     return out
 

@@ -68,7 +68,7 @@ IMPACT = {
     "status": "not_measured",
     "reason": (
         "O Windows só disponibiliza a medição de impacto na inicialização para administradores. "
-        "A medição própria do aplicativo chega na Fase 3 (Desempenho)."
+        "A tela Desempenho estima o tempo de inicialização pelo log do Sistema."
     ),
 }
 

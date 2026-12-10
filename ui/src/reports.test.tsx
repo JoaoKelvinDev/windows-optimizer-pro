@@ -25,7 +25,7 @@ function rec(id: number, over: Partial<Recommendation> = {}): Recommendation {
     reason: "O programa abre sozinho a cada início do Windows.", benefit: "Pode deixar o início mais rápido. O ganho não foi medido.",
     side_effects: "O programa não abrirá sozinho.", reversible: true, reversal: "Reativar na tela Inicialização.", requires_admin: false,
     priority: 3, priority_label: "baixa", risk: "low", confidence: "high", evidence: [`Origem: Run ${id}.`],
-    current_state: "Ativado", target_state: "Desativado", how: "app", how_label: "Pelo aplicativo, na Fase 4 (seleção + dupla confirmação)",
+    current_state: "Ativado", target_state: "Desativado", how: "app", how_label: "Pelo aplicativo (seleção + dupla confirmação)",
     screen: "startup", title: null, ...over,
   };
 }

@@ -240,7 +240,7 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
                 {data.microsoft_tasks_hidden} tarefa(s) agendada(s) do próprio Windows (pasta \Microsoft) não aparecem na lista.
               </span>
             )}
-            <span>Impacto na inicialização: medição na Fase 3 (Desempenho).</span>
+            <span>Tempo de inicialização do Windows: tela Desempenho.</span>
           </p>
         )}
       </div>

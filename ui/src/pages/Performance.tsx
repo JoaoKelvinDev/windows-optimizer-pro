@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { LineChart } from "../components/LineChart";
 import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
-import type { Bottleneck, PerfProcessRow, PerfProgress, PerfReport, PerfRun, PerfSample, PerfSystem } from "../lib/types";
+import type { AppSettings, Bottleneck, PerfProcessRow, PerfProgress, PerfReport, PerfRun, PerfSample, PerfSystem } from "../lib/types";
 import { useAppHidden } from "../lib/useAppVisibility";
 import { NAV_ITEMS, type Navigate } from "../nav";
 
@@ -37,6 +37,12 @@ export function Performance({ onNavigate }: { onNavigate?: Navigate }) {
   const [error, setError] = useState<string | null>(null);
   const [tick, setTick] = useState(0);
   const hidden = useAppHidden();
+
+  useEffect(() => {  // 5C: duração padrão escolhida em Configurações
+    call<AppSettings>("settings.get_all")
+      .then((s) => { const d = s["performance.default_seconds"]; if (d) setDuration(d); })
+      .catch(() => {});
+  }, []);
 
   const loadHistory = useCallback(() => {
     call<{ runs: PerfRun[] }>("perf.history").then((r) => setRuns(r.runs)).catch((e) => setError(errorText(e)));
@@ -267,7 +273,7 @@ function BottleneckCard({ b, onNavigate }: { b: Bottleneck; onNavigate?: Navigat
           </button>
         )}
       </div>
-      <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] sm:grid-cols-[auto_1fr]">
+      <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)]">
         <dt className="text-faint">Evidências</dt>
         <dd><ul className="space-y-0.5 selectable">{b.evidence.map((e, i) => <li key={i}>• {e}</li>)}</ul></dd>
         <dt className="text-faint">Período observado</dt><dd>{b.period}</dd>

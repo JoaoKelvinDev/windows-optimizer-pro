@@ -2,7 +2,7 @@
 
 Uma recomendação por achado acionável, com os campos da especificação: o que fazer, por quê,
 evidências, benefício esperado (qualitativo), risco, efeito colateral, reversão, necessidade de
-administrador, estado atual e pretendido, prioridade e COMO será feito (pelo aplicativo na Fase 4 ou
+administrador, estado atual e pretendido, prioridade e COMO será feito (pelo aplicativo ou
 manualmente com as ferramentas do Windows). Nada aqui executa ações.
 
 Achados só informativos (ex.: consumo pontual, arquivo grande) não geram recomendação.
@@ -14,9 +14,9 @@ from typing import Any
 
 GB = 1024**3
 
-HOW_APP = "app"          # o aplicativo poderá executar, na Fase 4, com seleção e dupla confirmação
+HOW_APP = "app"          # o aplicativo executa, com seleção e dupla confirmação
 HOW_MANUAL = "manual"    # orientação: feito pelo usuário, com as ferramentas do Windows ou do fabricante
-HOW_LABEL = {HOW_APP: "Pelo aplicativo, na Fase 4 (seleção + dupla confirmação)",
+HOW_LABEL = {HOW_APP: "Pelo aplicativo (seleção + dupla confirmação)",
              HOW_MANUAL: "Manualmente, com as ferramentas do Windows ou do fabricante"}
 PRIORITY_LABEL = {1: "alta", 2: "média", 3: "baixa"}
 

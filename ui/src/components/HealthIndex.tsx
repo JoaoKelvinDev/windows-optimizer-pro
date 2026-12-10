@@ -82,7 +82,7 @@ export function RecommendationCard({ r, onNavigate, brief = false }: { r: Recomm
         )}
       </div>
       {!brief && (
-        <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] sm:grid-cols-[auto_1fr]">
+        <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)]">
           <dt className="text-faint">Evidências</dt>
           <dd><ul className="space-y-0.5 selectable">{r.evidence.map((e, i) => <li key={i}>• {e}</li>)}</ul></dd>
           <dt className="text-faint">Benefício esperado</dt><dd>{r.benefit}</dd>

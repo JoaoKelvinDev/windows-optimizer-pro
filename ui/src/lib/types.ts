@@ -32,6 +32,9 @@ export interface Alert {
 
 export interface AppSettings {
   "dashboard.refresh_seconds": number;
+  "performance.default_seconds"?: number;
+  "scan.include_storage"?: boolean;
+  "history.retention_days"?: number;
 }
 
 // ------------------------------------------------------------ inventário (1B)
@@ -1011,3 +1014,20 @@ export interface ScanComparison {
   warnings: string[];
   note: string;
 }
+
+/* ---------- Etapa 5C: Configurações ---------- */
+
+export interface AppInfo {
+  data_dir: string;
+  database_bytes: number;
+  quarantine_bytes: number;
+  quarantine_files: number;
+  logs_bytes: number;
+  engine: string;
+  python: string;
+  frozen: boolean;
+  schema_version: number;
+  health_methodology: number;
+}
+
+export interface RetentionResult { days: number; plans: number; operations: number }
