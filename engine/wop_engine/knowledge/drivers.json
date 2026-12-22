@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "about": "Base curada da tela Drivers (Etapa D-1). codes: códigos do Gerenciador de Dispositivos (ConfigManagerErrorCode). classes: o que pode dar errado sem o driver, por tipo de dispositivo. support: páginas oficiais, únicas que a tela pode abrir.",
+  "codes": {
+    "1": {"status": "missing", "reason": "O dispositivo não está configurado: o driver não foi instalado ou a instalação não terminou."},
+    "3": {"status": "problem", "reason": "O driver pode estar corrompido, ou o Windows ficou com pouca memória ao carregá-lo."},
+    "9": {"status": "problem", "reason": "O dispositivo não se identificou corretamente. Pode ser defeito no aparelho ou no firmware dele."},
+    "10": {"status": "problem", "reason": "O dispositivo não conseguiu iniciar."},
+    "12": {"status": "problem", "reason": "O dispositivo não encontrou recursos livres (conflito com outro dispositivo)."},
+    "14": {"status": "restart", "reason": "O dispositivo só vai funcionar depois de reiniciar o computador."},
+    "16": {"status": "problem", "reason": "O Windows não identificou todos os recursos que o dispositivo usa."},
+    "18": {"status": "missing", "reason": "O Windows pede que o driver deste dispositivo seja reinstalado."},
+    "19": {"status": "problem", "reason": "A configuração do dispositivo no Registro está incompleta ou danificada."},
+    "21": {"status": "restart", "reason": "O Windows está removendo o dispositivo. Reinicie para terminar."},
+    "22": {"status": "disabled", "reason": "O dispositivo foi desativado no Windows, por você ou por um programa."},
+    "24": {"status": "problem", "reason": "O dispositivo não está presente, não funciona direito ou está com o driver incompleto."},
+    "28": {"status": "missing", "reason": "Nenhum driver está instalado para este dispositivo."},
+    "29": {"status": "disabled", "reason": "O dispositivo está desativado na BIOS/UEFI do computador."},
+    "31": {"status": "problem", "reason": "O Windows não conseguiu carregar os drivers que o dispositivo precisa."},
+    "32": {"status": "problem", "reason": "O serviço do driver está desativado no Windows."},
+    "33": {"status": "problem", "reason": "O Windows não conseguiu determinar os recursos do dispositivo. Pode ser defeito no aparelho."},
+    "34": {"status": "problem", "reason": "O dispositivo precisa ser configurado manualmente."},
+    "35": {"status": "problem", "reason": "A BIOS/UEFI do computador não traz informações suficientes para este dispositivo."},
+    "36": {"status": "problem", "reason": "Há um conflito de interrupção entre a BIOS/UEFI e o dispositivo."},
+    "37": {"status": "problem", "reason": "O driver retornou erro ao iniciar."},
+    "38": {"status": "restart", "reason": "Uma versão anterior do driver ainda está na memória. Reinicie o computador."},
+    "39": {"status": "problem", "reason": "O driver está corrompido ou faltando arquivos."},
+    "40": {"status": "problem", "reason": "As informações do driver no Registro estão incompletas ou danificadas."},
+    "41": {"status": "problem", "reason": "O driver foi carregado, mas o Windows não encontrou o dispositivo."},
+    "42": {"status": "restart", "reason": "O Windows encontrou o mesmo dispositivo duas vezes. Reinicie o computador."},
+    "43": {"status": "problem", "reason": "O dispositivo informou um defeito e o Windows o parou."},
+    "44": {"status": "problem", "reason": "Um programa ou serviço desligou o dispositivo."},
+    "46": {"status": "ignore", "reason": "O Windows está desligando."},
+    "45": {"status": "ignore", "reason": "O dispositivo não está conectado agora."},
+    "47": {"status": "ignore", "reason": "O dispositivo foi preparado para remoção segura."},
+    "48": {"status": "problem", "reason": "O driver foi bloqueado pelo Windows por causar problemas conhecidos."},
+    "49": {"status": "problem", "reason": "O Registro do Windows passou do limite de tamanho para dispositivos."},
+    "50": {"status": "problem", "reason": "O Windows não conseguiu aplicar todas as configurações do dispositivo."},
+    "51": {"status": "restart", "reason": "O dispositivo está esperando outro dispositivo iniciar."},
+    "52": {"status": "problem", "reason": "A assinatura digital do driver não pôde ser confirmada, então o Windows não o carrega."},
+    "53": {"status": "problem", "reason": "O dispositivo está reservado para depuração do Windows."},
+    "54": {"status": "restart", "reason": "O dispositivo falhou e está sendo reiniciado."}
+  },
+  "generic_video": "O Windows está usando o driver básico de vídeo. O driver do fabricante da placa não está instalado.",
+  "classes": {
+    "display": {
+      "label": "Vídeo", "severity": "high",
+      "effects": ["Jogos e programas 3D ou de edição podem não abrir, fechar sozinhos ou ficar muito lentos.",
+                  "A tela pode ficar com resolução baixa, e um segundo monitor pode não funcionar."],
+      "error": "Mensagens comuns: falha de DirectX, OpenGL ou Vulkan, ou \"placa de vídeo não compatível\"."
+    },
+    "net": {
+      "label": "Rede", "severity": "high",
+      "effects": ["O Wi-Fi ou a rede com fio pode não aparecer, cair ou ficar lento.",
+                  "Navegador, jogos online e programas que precisam de internet podem não conectar."],
+      "error": "Mensagens comuns: \"sem internet\" ou \"não foi possível conectar ao servidor\"."
+    },
+    "media": {
+      "label": "Áudio", "severity": "medium",
+      "effects": ["O computador pode ficar sem som ou sem microfone.",
+                  "Chamadas de vídeo, gravadores e alguns jogos podem mostrar erro ao abrir."],
+      "error": "Mensagem comum: \"nenhum dispositivo de saída de áudio instalado\"."
+    },
+    "storage": {
+      "label": "Armazenamento", "severity": "high",
+      "effects": ["Um disco ou SSD pode não aparecer ou ficar lento.",
+                  "Programas instalados nesse disco podem não abrir, e copiar arquivos pode falhar."],
+      "error": null
+    },
+    "usb": {
+      "label": "USB", "severity": "medium",
+      "effects": ["Portas USB podem não reconhecer pendrives, controles, impressoras e outros aparelhos."],
+      "error": "Mensagem comum: \"dispositivo USB não reconhecido\"."
+    },
+    "bluetooth": {
+      "label": "Bluetooth", "severity": "medium",
+      "effects": ["Fones, controles, teclado e mouse Bluetooth podem não conectar."],
+      "error": null
+    },
+    "camera": {
+      "label": "Câmera", "severity": "medium",
+      "effects": ["A câmera pode não funcionar em chamadas de vídeo e no Windows Hello."],
+      "error": "Mensagem comum: \"câmera não encontrada\"."
+    },
+    "input": {
+      "label": "Teclado, mouse e controles", "severity": "medium",
+      "effects": ["Teclado, touchpad, mouse ou controle pode não responder, ou perder teclas e gestos especiais."],
+      "error": null
+    },
+    "printer": {
+      "label": "Impressora e scanner", "severity": "low",
+      "effects": ["Imprimir ou digitalizar pode não funcionar."],
+      "error": null
+    },
+    "monitor": {
+      "label": "Monitor", "severity": "low",
+      "effects": ["A tela pode não oferecer a resolução, a taxa de atualização ou as cores corretas."],
+      "error": null
+    },
+    "battery": {
+      "label": "Bateria e energia", "severity": "medium",
+      "effects": ["A carga da bateria pode não aparecer, e o computador pode desligar sem aviso."],
+      "error": null
+    },
+    "security": {
+      "label": "Segurança (TPM)", "severity": "medium",
+      "effects": ["Windows Hello, BitLocker e jogos com antitrapaça que exigem TPM podem não funcionar."],
+      "error": null
+    },
+    "biometric": {
+      "label": "Leitor biométrico", "severity": "low",
+      "effects": ["Entrar com a impressão digital ou o rosto pode não funcionar."],
+      "error": null
+    },
+    "firmware": {
+      "label": "Firmware (BIOS/UEFI)", "severity": "low",
+      "effects": ["O computador continua usando o firmware atual. Correções de segurança e de compatibilidade da versão indicada podem não estar aplicadas."],
+      "error": null
+    },
+    "system": {
+      "label": "Sistema e chipset", "severity": "medium",
+      "effects": ["Economia de energia, temperatura, teclas de atalho ou sensores podem não funcionar direito.",
+                  "Programas do fabricante do computador podem mostrar erro."],
+      "error": null
+    },
+    "software": {
+      "label": "Componente de software", "severity": "low",
+      "effects": ["Só o programa que instalou este componente pode perder funções ou mostrar erro."],
+      "error": null
+    },
+    "unknown": {
+      "label": "Dispositivo não identificado", "severity": "medium",
+      "effects": ["Sem o driver, o Windows não sabe o que é este dispositivo. A função dele não vai funcionar, e um programa que dependa dele pode mostrar erro."],
+      "error": null
+    }
+  },
+  "pnp_classes": {
+    "display": "display", "net": "net", "media": "media", "audioendpoint": "media", "audioprocessingobject": "software",
+    "scsiadapter": "storage", "hdc": "storage", "diskdrive": "storage", "volume": "storage", "cdrom": "storage",
+    "usb": "usb", "usbdevice": "usb", "ucm": "usb", "bluetooth": "bluetooth", "camera": "camera", "image": "camera",
+    "hidclass": "input", "keyboard": "input", "mouse": "input", "xnacomposite": "input",
+    "printer": "printer", "printqueue": "printer", "monitor": "monitor", "battery": "battery",
+    "securitydevices": "security", "biometric": "biometric", "firmware": "firmware",
+    "system": "system", "processor": "system", "computer": "system",
+    "softwarecomponent": "software", "softwaredevice": "software", "extension": "software"
+  },
+  "hardware_ids": [
+    ["PCI\\CC_03", "display"], ["PCI\\CC_02", "net"], ["PCI\\CC_04", "media"], ["PCI\\CC_01", "storage"],
+    ["PCI\\CC_0C03", "usb"], ["PCI\\CC_0D11", "bluetooth"], ["PCI\\CC_0D", "net"], ["PCI\\CC_10", "security"],
+    ["PCI\\CC_", "system"], ["USB\\CLASS_E0&SUBCLASS_01", "bluetooth"], ["USB\\CLASS_0E", "camera"],
+    ["USB\\CLASS_01", "media"], ["USB\\CLASS_02", "net"], ["USB\\CLASS_03", "input"], ["USB\\CLASS_06", "camera"],
+    ["USB\\CLASS_07", "printer"], ["USB\\CLASS_08", "storage"], ["HDAUDIO\\", "media"], ["INTELAUDIO\\", "media"],
+    ["DISPLAY\\", "monitor"], ["MONITOR\\", "monitor"], ["UEFI\\", "firmware"], ["ACPI\\", "system"]
+  ],
+  "vendors": {
+    "VEN_10DE": "nvidia", "VEN_1002": "amd", "VEN_1022": "amd", "VEN_8086": "intel", "VEN_10EC": "realtek",
+    "VID_0BDA": "realtek", "VID_8087": "intel"
+  },
+  "makers": [
+    ["acer", "acer"], ["dell", "dell"], ["hewlett-packard", "hp"], ["hp", "hp"], ["lenovo", "lenovo"], ["asus", "asus"],
+    ["samsung", "samsung"], ["micro-star", "msi"], ["msi", "msi"], ["gigabyte", "gigabyte"]
+  ],
+  "support": {
+    "acer": {"label": "Acer", "url": "https://www.acer.com/br-pt/support"},
+    "dell": {"label": "Dell", "url": "https://www.dell.com/support/home/pt-br"},
+    "hp": {"label": "HP", "url": "https://support.hp.com/br-pt/drivers"},
+    "lenovo": {"label": "Lenovo", "url": "https://support.lenovo.com/br/pt"},
+    "asus": {"label": "ASUS", "url": "https://www.asus.com/br/support/"},
+    "samsung": {"label": "Samsung", "url": "https://www.samsung.com/br/support/"},
+    "msi": {"label": "MSI", "url": "https://www.msi.com/support"},
+    "gigabyte": {"label": "Gigabyte", "url": "https://www.gigabyte.com/br/Support"},
+    "nvidia": {"label": "NVIDIA", "url": "https://www.nvidia.com/pt-br/drivers/"},
+    "amd": {"label": "AMD", "url": "https://www.amd.com/pt/support"},
+    "intel": {"label": "Intel", "url": "https://www.intel.com.br/content/www/br/pt/download-center/home.html"},
+    "realtek": {"label": "Realtek", "url": "https://www.realtek.com/Download/Index"}
+  }
+}

@@ -1,6 +1,6 @@
 """Índice de saúde (spec 2.1; Etapa 3D). Função pura sobre o resultado de uma análise completa.
 
-Metodologia v1 (documentada em docs/INDICE_SAUDE.md):
+Metodologia v2 (documentada em docs/INDICE_SAUDE.md; v2 = itens que atrasam o início só descontam se ele for lento):
 - Começa em 100 e desconta pontos por fatores verificáveis, em 5 dimensões com teto próprio.
 - Cada desconto traz o motivo; a soma dos descontos de uma dimensão nunca passa do teto dela.
 - Dimensão cuja etapa não rodou (ou falhou) fica "não avaliada": não desconta, e o índice é
@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Any
 
-METHODOLOGY_VERSION = 1
+METHODOLOGY_VERSION = 2
 GB = 1024**3
 
 DIMENSIONS = [

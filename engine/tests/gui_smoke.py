@@ -174,6 +174,20 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   const thirdAside = document.querySelector("aside");
   sv.svThirdControls = !thirdRow || (!!thirdAside && (!!thirdAside.querySelector('select[aria-label="Novo tipo de inicialização"]')
     || /por usuário|não permitiu|mudando de estado/.test(thirdAside.textContent)));
+  window.__wopStep = "Tela de Drivers (D-1)";
+  // Tela de Drivers (D-1): dados reais; só avisa (nenhum botão de instalar) e recusa destino desconhecido.
+  [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === "Drivers").click();
+  for (let i = 0; i < 50 && !h1Is("Drivers"); i++) await wait(100);
+  for (let i = 0; i < 200 && !document.querySelector('[aria-label="Resumo"]') && !document.querySelector('[role="alert"]'); i++) await wait(100);
+  const drBad = await window.pywebview.api.call("drivers.open", { target: "https://exemplo.com" });
+  const dr = {
+    drH1: document.querySelector("h1") && document.querySelector("h1").textContent,
+    drChecked: /[0-9]+ dispositivos verificados/.test(document.querySelector("main").textContent),
+    drInstallButtons: [...document.querySelectorAll("main button")].filter((b) => /instalar|baixar/i.test(b.textContent)).length,
+    drBadTarget: drBad.error && drBad.error.code,
+    drError: !!document.querySelector('[role="alert"]'),
+    drText: document.body.textContent.slice(0, 3000),
+  };
   window.__wopStep = "Tela de Armazenamento (2F): unidades rea";
   // Tela de Armazenamento (2F): unidades reais; a análise completa do disco leva minutos, então a
   // varredura é testada pela ponte real numa pasta pequena (__SCAN_ROOT__).
@@ -195,7 +209,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
     ...proc,
     ...apps,
     ...st,
-    ...sv,
+    ...sv, ...dr,
     stoH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     stoVolumes,
     stoAnalyzeButton,

@@ -62,6 +62,13 @@ def hardware_vendor(*names: str | None) -> str | None:
 
 
 @lru_cache(maxsize=None)
+def drivers() -> dict[str, Any]:
+    """Códigos de problema, efeitos por tipo de dispositivo e páginas oficiais (Etapa D-1)."""
+    raw = resources.files("wop_engine.knowledge").joinpath("drivers.json").read_text(encoding="utf-8")
+    return json.loads(raw)
+
+
+@lru_cache(maxsize=None)
 def cleanup_rules() -> dict[str, Any]:
     """Regras de limpeza (Etapa 3B): caminhos exatos, critério, risco e recomendação."""
     raw = resources.files("wop_engine.knowledge").joinpath("cleanup_rules.json").read_text(encoding="utf-8")

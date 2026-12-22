@@ -140,6 +140,23 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - Alterar tipo de inicialização, iniciar/parar e restaurar ficam para a Fase 4, registrando o
   estado anterior. Nesta etapa não existe nenhum método de escrita (verificado em teste).
 
+## Drivers (`drivers.list`, `drivers.open`, Etapa D-1)
+
+| Dado | Fonte | Limitação | Comportamento |
+|---|---|---|---|
+| Dispositivos e problemas | `Win32_PnPEntity` (o mesmo código do Gerenciador de Dispositivos), sem administrador | O Windows só marca o que ele percebe como problema | Sem código de erro, o dispositivo não aparece |
+| Placa de vídeo sem driver do fabricante | Serviço `BasicDisplay` numa placa real | O Windows não marca erro nesse caso | Aparece como "Faltando" |
+| Versão instalada | `Win32_PnPSignedDriver` | Consulta mais lenta | Só é feita quando há algo a detalhar |
+| Tipo do dispositivo | Classe do Windows; sem ela, IDs do hardware | Alguns aparelhos não se identificam | "Dispositivo não identificado" |
+
+- **O que pode dar errado** vem da base curada `knowledge/drivers.json`, por tipo de dispositivo. São
+  possibilidades ("podem"), não erros já observados neste computador.
+- **Não verifica versões mais novas**: a tela diz isso. A verificação é local, sem internet.
+- **Não instala nada**: os botões abrem o Windows Update, o Gerenciador de Dispositivos ou a página oficial de
+  uma lista fixa. A interface envia só a chave do destino, nunca um endereço.
+- **Firmware (BIOS/UEFI)**: gravidade baixa e orientação de não forçar a instalação.
+- Os drivers não entram na análise completa nem no índice de saúde.
+
 ## Armazenamento (`storage.*`, Etapa 2F)
 
 | Aspecto | Como funciona | Limitação | Comportamento |
@@ -229,6 +246,9 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
   **exige administrador**. Sem ele, o tempo é estimado pelo log do Sistema, do início do Windows
   (Kernel-General 12) ao logon (Winlogon 7001). Essa estimativa inclui o tempo na tela de bloqueio,
   tem confiança baixa e só vira alerta com mediana acima de 2 min.
+- **Itens que atrasam a inicialização** (log oficial): só viram alerta se a inicialização for lenta
+  (mediana de 90 s ou mais) e o item não for do Windows; a prioridade usa o atraso médio por
+  inicialização. Senão, ficam para conhecimento e não descontam do índice de saúde (metodologia v2).
 - **Eventos** (7 dias):
   - categorias lidas: desligamentos inesperados (41 e 6008 do mesmo desligamento contam uma vez),
     telas azuis, erros de disco e NTFS, WHEA, serviços que falharam e aplicativos que travaram;
@@ -463,7 +483,7 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
 - Relatórios de análises e medições têm limites próprios (20 análises, 10 medições/limpezas por tipo) e não
   dependem dessa retenção.
 - "Abrir pasta de dados" só abre `%LOCALAPPDATA%\WindowsOptimizerPro` no Explorador.
-- Compatibilidade de tela conferida pelo teste da janela real: as 13 telas na janela mínima (960×640) e com
+- Compatibilidade de tela conferida pelo teste da janela real: as 14 telas na janela mínima (960×640) e com
   zoom real de 125% do WebView2 (Ctrl + roda do mouse), sem rolagem horizontal. Escalas do Windows acima de
   125% com a janela mínima não foram testadas; textos muito longos (nomes de pacotes) quebram no meio.
 

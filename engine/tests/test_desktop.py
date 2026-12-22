@@ -76,7 +76,7 @@ def test_real_window(tmp_path: Path):
     assert result["keys"] == ["call"]                         # a página só enxerga `call`
     assert result["badCode"] == errors.METHOD_NOT_FOUND        # método não registrado é recusado
     assert result["badParamsCode"] == errors.INVALID_PARAMS
-    assert result["navCount"] == 13
+    assert result["navCount"] == 14
     assert result["h1"] == "Dashboard"
     assert result["hasCpuCard"] and not result["hasError"], result["text"]
     assert result["liveText"], result["text"]                 # leituras em tempo real chegando
@@ -115,6 +115,11 @@ def test_real_window(tmp_path: Path):
     assert result["svChangeButtons"] == 0  # RpcSs é essencial: sem botões
     assert result["svLocked"], result["svText"]
     assert result["svThirdControls"], result["svText"]
+    # tela de Drivers (D-1)
+    assert result["drH1"] == "Drivers"
+    assert not result["drError"] and result["drChecked"], result["drText"]
+    assert result["drInstallButtons"] == 0  # a tela só avisa e abre as telas oficiais
+    assert result["drBadTarget"] == errors.INVALID_PARAMS
     # tela de Armazenamento (2F)
     assert result["stoH1"] == "Armazenamento"
     assert not result["stoError"], result["stoText"]
@@ -151,7 +156,7 @@ def test_real_window(tmp_path: Path):
     assert result["pfMeasureButton"] and result["pfActionButtons"] == 0
     # Relatórios e Dashboard com índice de saúde (3D)
     assert result["rpH1"] == "Relatórios" and not result["rpError"], result["rpText"]
-    assert result["rpHealth"] and "Como é calculado" not in result["rpHealth"] and "metodologia v1" in result["rpHealth"], result["rpHealth"]
+    assert result["rpHealth"] and "Como é calculado" not in result["rpHealth"] and "metodologia v2" in result["rpHealth"], result["rpHealth"]
     assert result["rpRecs"] >= 0 and result["rpSaveButton"] and result["rpActionButtons"] == 0, result["rpText"]
     assert result["rpPdfButton"] and result["rpCompareArea"], result["rpText"]  # 5B
     assert result["dbHealth"] and "Recomendações pendentes:" in result["dbHealth"] and "Como é calculado" in result["dbHealth"], result["dbHealth"]
@@ -171,10 +176,10 @@ def test_real_window(tmp_path: Path):
     assert "fatal" not in lay, lay
     assert lay["settingsH1"] == "Configurações" and not lay["settingsError"], lay["settingsText"]
     assert lay["settingsRegions"] == ["Geral", "Histórico", "Dados do aplicativo", "Sobre"], lay["settingsRegions"]
-    assert len(lay["normal"]) == 13 and all(x["h1"] for x in lay["normal"]), lay["normal"]
+    assert len(lay["normal"]) == 14 and all(x["h1"] for x in lay["normal"]), lay["normal"]
     # o zoom real do WebView2 reduz a largura em pixels CSS (prova de que a 2ª medição foi mesmo com zoom)
     assert lay["width"] < 1000, lay["width"]  # a medição foi mesmo com a janela no tamanho mínimo
-    assert len(lay["zoomed"]) == 13 and lay["zoomedWidth"] < lay["width"] * 0.9, (lay["width"], lay["zoomedWidth"])
+    assert len(lay["zoomed"]) == 14 and lay["zoomedWidth"] < lay["width"] * 0.9, (lay["width"], lay["zoomedWidth"])
     wide = [x for x in lay["normal"] + lay["zoomed"] if x["overflow"] > 1]
     assert not wide, (lay["width"], wide)
 

@@ -12,10 +12,10 @@ afterEach(() => {
 });
 
 describe("navegação", () => {
-  it("tem os 13 itens na ordem da especificação (13.2)", () => {
+  it("tem os 14 itens na ordem da especificação (13.2), com Drivers após Serviços", () => {
     expect(NAV_ITEMS.map((n) => n.label)).toEqual([
       "Dashboard", "Análise completa", "Processos", "Aplicativos instalados", "Inicialização",
-      "Serviços do Windows", "Limpeza inteligente", "Armazenamento", "Desempenho",
+      "Serviços do Windows", "Drivers", "Limpeza inteligente", "Armazenamento", "Desempenho",
       "Otimização inteligente", "Relatórios", "Histórico", "Configurações",
     ]);
   });

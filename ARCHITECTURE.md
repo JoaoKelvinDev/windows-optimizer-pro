@@ -120,7 +120,7 @@ WINDOWS OPTIMIZER PRO/
 │  │  └─ ai/                  apenas interface (desativada); sem acesso ao executor
 │  └─ tests/
 └─ ui/                        React + Vite (build estático embutido no executável)
-   └─ src/                    pages/ (13 telas da sidebar), components/, lib/rpc.ts
+   └─ src/                    pages/ (14 telas da sidebar), components/, lib/rpc.ts
 ```
 
 ## 6. Módulos e responsabilidades

@@ -12,6 +12,7 @@ Cada gargalo: id, title, problem, evidence, period, impact, cause, recommendatio
 
 from __future__ import annotations
 
+import re
 import statistics
 from typing import Any
 
@@ -32,6 +33,7 @@ GROWTH_MIN_FRACTION = 0.3
 PROCESS_HOG_CPU = 25.0         # % do total de núcleos, em média
 BOOT_SLOW_OFFICIAL_S = 90.0
 BOOT_SLOW_ESTIMATE_S = 120.0
+BOOT_DEGRADER_AVG_S = 5.0      # atraso médio por inicialização
 BATTERY_WEAR_HIGH = 40.0
 BATTERY_WEAR_NOTE = 20.0
 LOW_SPACE_FRACTION = 0.10
@@ -39,6 +41,9 @@ LOW_SPACE_BYTES = 5 * GB
 
 IMPACT_LABEL = {"high": "alto", "medium": "médio", "low": "baixo"}
 PRIORITY_LABEL = {1: "alta", 2: "média", 3: "baixa"}
+
+# Fora das pastas do Windows (ou sem caminho no evento), mas que não faz sentido desativar
+BOOT_COMPONENTS = {"msedgewebview2.exe", "msmpeng.exe", "svchost.exe", "explorer.exe", "powershell.exe", "services.exe"}
 
 # Processos do próprio Windows cujo consumo alto tem causa conhecida e passageira
 TRANSIENT_SYSTEM = {"msmpeng.exe": "verificação do antivírus (Microsoft Defender)",
@@ -324,13 +329,54 @@ def analyze_events(problems: dict[str, Any] | None) -> list[dict[str, Any]]:
     return out
 
 
+def _is_boot_component(d: dict[str, Any]) -> bool:
+    """Parte do Windows (ou o WebView2, usado por outros aplicativos): o usuário não deve desativar."""
+    path = (d.get("path") or "").replace("/", "\\").lower()
+    file = (d.get("file") or "").rsplit("\\", 1)[-1].lower()
+    return (file in BOOT_COMPONENTS or "\\windows defender\\" in path
+            or re.match(r"(?:[a-z]:|\\device\\harddiskvolume\d+|%systemroot%|\\systemroot)\\(?:windows\\)?(?:system32|syswow64|systemapps)\\", path) is not None)
+
+
+def _boot_degraders(boot: dict[str, Any], slow: bool) -> list[dict[str, Any]]:
+    """Itens que o Windows registrou atrasando o início. Só são um problema quando o início é lento e o
+    item não é do próprio Windows; a relevância vem do atraso médio por inicialização, não da soma do mês."""
+    agg: dict[str, dict[str, Any]] = {}
+    for d in boot.get("degraders", []):
+        a = agg.setdefault(d["name"], {"secs": [], "component": False})
+        a["secs"].append(d.get("degradation_s") or 0)
+        a["component"] = a["component"] or _is_boot_component(d)
+    n_boots = max(boot.get("boot_count") or len(boot["boots"]), 1)
+    out = []
+    for name, a in sorted(agg.items(), key=lambda x: (x[1]["component"], -sum(x[1]["secs"])))[:5]:
+        total, times = sum(a["secs"]), len(a["secs"])
+        avg = total / n_boots
+        problem = slow and not a["component"]
+        if a["component"]:
+            rec = "Faz parte do Windows ou é usado por outros programas: não precisa ser desativado."
+        elif slow:
+            rec = "Se for um programa que não precisa abrir com o Windows, avalie desativar a inicialização dele."
+        else:
+            rec = "A inicialização está dentro do esperado; nenhuma ação é necessária."
+        out.append(item(f"boot_degrader:{name}",
+                        title=f"Atrasa a inicialização: {name}" if problem else f"Demorou mais que o normal ao iniciar: {name}",
+                        problem=f"O Windows registrou {name} demorando mais que o normal em {times} ocasião(ões), entre {n_boots} inicialização(ões).",
+                        evidence=[f"Atraso médio por inicialização: {avg:.1f} s (total de {total:.0f} s no período).".replace(".", ",", 1)],
+                        period="Log oficial de inicialização (30 dias)",
+                        impact="medium" if problem and avg >= BOOT_DEGRADER_AVG_S else "low",
+                        cause="Programa, serviço ou driver lento para iniciar.", recommendation=rec,
+                        priority=2 if problem and avg >= BOOT_DEGRADER_AVG_S else 3, confidence="high",
+                        kind="attention" if problem else "info", screen="startup"))
+    return out
+
+
 def analyze_boot(boot: dict[str, Any] | None) -> list[dict[str, Any]]:
     if not boot:
         return []
     out = []
     if boot.get("source") == "diagnostics" and boot.get("boots"):
         times = [b["boot_s"] for b in boot["boots"] if b.get("boot_s")]
-        if times and statistics.median(times) >= BOOT_SLOW_OFFICIAL_S:
+        slow = bool(times) and statistics.median(times) >= BOOT_SLOW_OFFICIAL_S
+        if slow:
             med = statistics.median(times)
             out.append(item("boot_slow", title="Inicialização lenta",
                             problem=f"A inicialização levou em mediana {med:.0f} s nas últimas {len(times)} vezes (log oficial do Windows).",
@@ -338,16 +384,7 @@ def analyze_boot(boot: dict[str, Any] | None) -> list[dict[str, Any]]:
                             impact="medium", cause="Itens que atrasam a inicialização (abaixo, quando o Windows os identificou), disco lento ou atualizações.",
                             recommendation="Revise os programas da inicialização; os que o Windows apontou como causa de atraso são os primeiros candidatos.",
                             priority=2, confidence="high", screen="startup"))
-        agg: dict[str, list[float]] = {}
-        for d in boot.get("degraders", []):
-            agg.setdefault(d["name"], []).append(d.get("degradation_s") or 0)
-        for name, secs in sorted(agg.items(), key=lambda x: -sum(x[1]))[:5]:
-            out.append(item(f"boot_degrader:{name}", title=f"Atrasa a inicialização: {name}",
-                            problem=f"O Windows registrou {name} atrasando a inicialização {len(secs)} vez(es).",
-                            evidence=[f"Atraso total registrado: {sum(secs):.0f} s."], period="Log oficial de inicialização (30 dias)",
-                            impact="medium" if sum(secs) >= 10 else "low", cause="Programa, serviço ou driver lento para iniciar.",
-                            recommendation="Se for um programa que não precisa abrir com o Windows, avalie desativar a inicialização dele.",
-                            priority=2 if sum(secs) >= 10 else 3, confidence="high", screen="startup"))
+        out += _boot_degraders(boot, slow)
     elif boot.get("system_boots"):
         times = [b["to_logon_s"] for b in boot["system_boots"] if b.get("to_logon_s") is not None]
         if times and statistics.median(times) >= BOOT_SLOW_ESTIMATE_S:

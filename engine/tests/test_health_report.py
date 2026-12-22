@@ -44,7 +44,7 @@ def dims(h):
 
 def test_healthy_computer_scores_100():
     h = health.compute(steps=healthy_steps(), findings=[], system=SYSTEM)
-    assert h["score"] == 100 and h["band"] == "good" and not h["partial"] and h["methodology_version"] == 1
+    assert h["score"] == 100 and h["band"] == "good" and not h["partial"] and h["methodology_version"] == 2
     assert sum(d["max"] for d in h["dimensions"]) == 100
     assert "temperatura" in h["not_covered"]
 
@@ -204,7 +204,7 @@ def test_report_html_is_escaped_and_complete(scan):
     out = report_html.render(m.get(scan))
     assert out.startswith("<!DOCTYPE html>") and "<script>" not in out and "&lt;script&gt;" in out
     assert "Windows 11 &lt;Home&gt;" in out
-    for text in ("Índice de saúde", "Recomendações (2)", "Estado atual → pretendido", "Etapas da análise", "metodologia v1"):
+    for text in ("Índice de saúde", "Recomendações (2)", "Estado atual → pretendido", "Etapas da análise", "metodologia v2"):
         assert text in out
     assert "http://" not in out and "https://" not in out  # autocontido
 

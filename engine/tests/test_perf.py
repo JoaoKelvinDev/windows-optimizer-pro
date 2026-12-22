@@ -269,6 +269,45 @@ def test_collect_boot_uses_official_log_with_degraders():
     assert ids(out) == ["boot_slow", "boot_degrader:Steam"] and out[0]["confidence"] == "high"
 
 
+def _official(boot_s, degraders, boot_count=10):
+    return {"source": "diagnostics", "boots": [{"boot_s": boot_s}] * min(boot_count, 10), "boot_count": boot_count,
+            "degraders": [{"name": n, "file": f, "path": p, "degradation_s": s} for n, f, p, s in degraders]}
+
+
+RIOT = ("Riot Client", "RiotClientServices.exe", r"C:\Riot Games\Riot Client\RiotClientServices.exe", 80.0)
+DEFENDER = ("Defender", "MsMpEng.exe", r"C:\ProgramData\Microsoft\Windows Defender\Platform\4.18\MsMpEng.exe", 90.0)
+SVCHOST = ("Host", "svchost.exe", r"C:\Windows\System32\svchost.exe", 90.0)
+
+
+def test_boot_degraders_are_only_info_when_boot_is_fast():
+    out = an.analyze_boot(_official(59.0, [RIOT, DEFENDER, SVCHOST]))
+    assert len(out) == 3 and {b["kind"] for b in out} == {"info"} and {b["priority"] for b in out} == {3}
+    assert "nenhuma ação" in out[0]["recommendation"]
+
+
+def test_boot_degraders_slow_boot_uses_average_and_skips_windows_components():
+    small = ("Pequeno", "p.exe", r"D:\p\p.exe", 20.0)  # 2 s por inicialização, embora some 20 s
+    out = {b["id"]: b for b in an.analyze_boot(_official(120.0, [DEFENDER, SVCHOST, small, RIOT]))}
+    assert out["boot_degrader:Riot Client"]["kind"] == "attention" and out["boot_degrader:Riot Client"]["priority"] == 2
+    assert "8,0 s" in out["boot_degrader:Riot Client"]["evidence"][0]
+    assert out["boot_degrader:Pequeno"]["kind"] == "attention" and out["boot_degrader:Pequeno"]["priority"] == 3
+    for name in ("Defender", "Host"):
+        assert out[f"boot_degrader:{name}"]["kind"] == "info" and "não precisa" in out[f"boot_degrader:{name}"]["recommendation"]
+
+
+def test_boot_average_uses_all_boots_not_only_the_listed_ones():
+    out = an.analyze_boot(_official(120.0, [RIOT], boot_count=40))
+    assert out[1]["priority"] == 3 and "2,0 s" in out[1]["evidence"][0]
+
+
+@pytest.mark.parametrize("file, path, expected", [
+    ("svchost.exe", None, True), ("x.exe", r"\Device\HarddiskVolume3\Windows\System32\x.exe", True),
+    ("x.exe", r"C:\Windows\SysWOW64\x.exe", True), ("x.exe", r"C:\Jogos\Windows\System32\x.exe", False),
+    ("RiotClientServices.exe", None, False), (None, None, False)])
+def test_boot_component_detection(file, path, expected):
+    assert an._is_boot_component({"file": file, "path": path}) is expected
+
+
 def test_collect_problems_reports_log_errors():
     def q(channel, xpath):
         if channel == "Application":

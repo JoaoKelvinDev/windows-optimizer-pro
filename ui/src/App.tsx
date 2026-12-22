@@ -5,6 +5,7 @@ import { Analysis } from "./pages/Analysis";
 import { Apps } from "./pages/Apps";
 import { Cleanup } from "./pages/Cleanup";
 import { Dashboard } from "./pages/Dashboard";
+import { Drivers } from "./pages/Drivers";
 import { History } from "./pages/History";
 import { Optimize } from "./pages/Optimize";
 import { Performance } from "./pages/Performance";
@@ -52,6 +53,8 @@ export default function App() {
           <Startup focusId={focus} />
         ) : item.id === "services" ? (
           <Services />
+        ) : item.id === "drivers" ? (
+          <Drivers />
         ) : item.id === "cleanup" ? (
           <Cleanup />
         ) : item.id === "performance" ? (

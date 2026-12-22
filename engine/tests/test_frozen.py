@@ -43,7 +43,7 @@ def test_executable_self_check_with_window(tmp_path):
     assert Path(checks["elevation_command"]["detail"]["exe"]).resolve() == EXE.resolve()
     assert checks["database"]["detail"]["data_dir"] == str(data)
     win = checks["window"]["detail"]
-    assert win["h1"] == "Dashboard" and win["nav"] == 13 and win["ping"] and win["title"] == "Windows Optimizer Pro"
+    assert win["h1"] == "Dashboard" and win["nav"] == 14 and win["ping"] and win["title"] == "Windows Optimizer Pro"
     # nada foi gravado na pasta de dados real: só na pasta indicada
     assert any(data.glob("*.db"))
 

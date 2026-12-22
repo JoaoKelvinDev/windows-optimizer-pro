@@ -139,12 +139,18 @@ explícita e dupla confirmação.
 - **Etapa 6A** concluída: **executável** `WindowsOptimizerPro.exe` (versão 1.0.0, ~28 MB em pasta única,
   sem console, ícone próprio). Quem usa não precisa de Python nem Node.js. As operações de administrador
   abrem o próprio executável pelo UAC.
-- **Etapa 6B** concluída: **instalador** `WindowsOptimizerPro-Setup-1.0.0.exe` (~13,5 MB, Inno Setup) em
+- **Etapa 6B** concluída: **instalador** `WindowsOptimizerPro-Setup-<versão>.exe` (~13,5 MB, Inno Setup) em
   Arquivos de Programas, com atalho no Menu Iniciar e opcional na Área de Trabalho, atualização por cima e
   desinstalação que mantém os dados por padrão. Ver [docs/INSTALACAO.md](docs/INSTALACAO.md).
 - **Marca JK Systems**: ícone com o monograma JK (executável, atalhos, Menu Iniciar, instalador), logo na
   barra lateral e em Configurações › Sobre, cabeçalho dos relatórios PDF/HTML e telas do instalador.
   Imagens geradas a partir de `packaging\brand\jk-systems-logo.png` por `packaging\brand\make_brand.ps1`.
+- **Versão 1.0.1**: índice de saúde com metodologia v2. Itens que atrasam a inicialização só descontam
+  quando ela é de fato lenta e o item não é do Windows
+  (ver [docs/INDICE_SAUDE.md](docs/INDICE_SAUDE.md)).
+- **Etapa D-1** concluída: tela **Drivers**. Lista só os dispositivos com driver faltando, com problema, que
+  precisam reiniciar ou desativados, com o que pode dar errado nos programas e o que fazer. Só avisa: abre o
+  Windows Update, o Gerenciador de Dispositivos ou o site oficial, sem baixar nem instalar nada.
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 

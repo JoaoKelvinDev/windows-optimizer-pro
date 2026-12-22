@@ -2,6 +2,7 @@ import {
   Activity,
   AppWindow,
   Brush,
+  CircuitBoard,
   FileText,
   Gauge,
   HardDrive,
@@ -21,7 +22,7 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
-/** Ordem exata da sidebar definida na especificação (13.2). */
+/** Ordem da sidebar definida na especificação (13.2), mais Drivers (pedido do usuário, Etapa D-1). */
 export const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "analysis", label: "Análise completa", icon: ScanSearch },
@@ -29,6 +30,7 @@ export const NAV_ITEMS: NavItem[] = [
   { id: "apps", label: "Aplicativos instalados", icon: AppWindow },
   { id: "startup", label: "Inicialização", icon: Rocket },
   { id: "services", label: "Serviços do Windows", icon: Server },
+  { id: "drivers", label: "Drivers", icon: CircuitBoard },
   { id: "cleanup", label: "Limpeza inteligente", icon: Brush },
   { id: "storage", label: "Armazenamento", icon: HardDrive },
   { id: "performance", label: "Desempenho", icon: Gauge },

@@ -271,7 +271,7 @@ def boots_from_diagnostics(events: list[dict[str, Any]]) -> tuple[list[dict[str,
                 deg = round(int(d.get("DegradationTime", "0")) / 1000, 1)
             except ValueError:
                 deg = None
-            degraders.append({"name": name, "file": d.get("Name"), "event_id": e["id"], "degradation_s": deg,
+            degraders.append({"name": name, "file": d.get("Name"), "path": d.get("Path"), "event_id": e["id"], "degradation_s": deg,
                               "time": e["time"].isoformat() if e["time"] else None,
                               "kind": {101: "aplicativo", 102: "driver", 103: "serviço", 109: "dispositivo"}.get(e["id"], "outro")})
     return boots[:MAX_BOOTS], degraders
@@ -283,7 +283,9 @@ def collect_boot(query: Query = query_log) -> dict[str, Any]:
         diag = query("Microsoft-Windows-Diagnostics-Performance/Operational", DIAG_PERF_XPATH.replace("{ms}", str(_ms(BOOT_DAYS))))
         boots, degraders = boots_from_diagnostics(diag)
         if boots:
-            out.update(source="diagnostics", boots=boots, degraders=degraders)
+            # boots é limitado a MAX_BOOTS; os atrasos cobrem o período todo e precisam do total para a média
+            out.update(source="diagnostics", boots=boots, degraders=degraders,
+                       boot_count=sum(1 for e in diag if e["id"] == 100))
     except AccessDenied:
         out["official_reason"] = "O log oficial de inicialização do Windows exige administrador; os tempos abaixo são estimados."
     except Exception as exc:

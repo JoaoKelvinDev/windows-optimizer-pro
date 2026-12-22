@@ -1015,6 +1015,39 @@ export interface ScanComparison {
   note: string;
 }
 
+/* ---------- Etapa D-1: Drivers ---------- */
+
+export type DriverStatus = "missing" | "problem" | "restart" | "disabled";
+
+export interface DriverIssue {
+  id: string;
+  name: string;
+  class: string;
+  class_label: string;
+  status: DriverStatus;
+  status_label: string;
+  severity: "high" | "medium" | "low";
+  severity_label: string;
+  code: number;
+  reason: string;
+  effects: string[];
+  error_hint: string | null;
+  advice: string;
+  support: { key: string; label: string }[];
+  evidence: string[];
+  hardware_id: string | null;
+  manufacturer: string | null;
+  virtual: boolean;
+}
+
+export interface DriverList {
+  items: DriverIssue[];
+  summary: { checked: number } & Record<DriverStatus, number>;
+  computer: { manufacturer: string | null; model: string | null; bios: string | null };
+  collected_at: number;
+  duration_ms: number;
+}
+
 /* ---------- Etapa 5C: Configurações ---------- */
 
 export interface AppInfo {

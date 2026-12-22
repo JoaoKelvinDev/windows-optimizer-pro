@@ -105,5 +105,5 @@ def test_startup_applies_saved_retention():
 
 def test_app_info_reports_sizes(tmp_path):
     info = ms.app_info()
-    assert info["database_bytes"] > 0 and info["quarantine_bytes"] >= 0 and info["health_methodology"] == 1
+    assert info["database_bytes"] > 0 and info["quarantine_bytes"] >= 0 and info["health_methodology"] == 2
     assert info["data_dir"] and info["schema_version"] >= 10

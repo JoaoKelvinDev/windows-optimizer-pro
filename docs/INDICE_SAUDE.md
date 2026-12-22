@@ -1,4 +1,4 @@
-# Índice de saúde: metodologia v1
+# Índice de saúde: metodologia v2
 
 O índice resume, de 0 a 100, **o que a análise completa conseguiu verificar** no computador. Ele
 não é uma nota arbitrária: começa em 100 e desconta pontos só por fatores verificáveis. Cada
@@ -44,6 +44,10 @@ Base: gargalos da medição de 30 s feita no início da análise completa (Etapa
 | Gargalo de prioridade média | 5 |
 | Gargalo de prioridade baixa | 2 |
 | Gargalo com confiança baixa | metade dos pontos acima |
+
+Itens que atrasam a inicialização só descontam quando a **inicialização é lenta** (mediana de 90 s ou
+mais no log oficial) e o item não é do próprio Windows. A prioridade é média com 5 s ou mais de atraso
+médio por inicialização, e baixa abaixo disso. Nos outros casos eles aparecem só para conhecimento.
 
 Conta só o que é gargalo: CPU sustentada, RAM sob pressão, disco ocupado, processo com CPU alta,
 inicialização lenta, itens que atrasam a inicialização e modo de economia de energia. Constatações
@@ -95,6 +99,15 @@ lido como "tudo bem" nas dimensões não avaliadas.
 - Proteção antivírus e atualizações de segurança.
 - Atualização de drivers.
 - Saúde física (SMART) dos discos.
+
+## Histórico da metodologia
+
+- **v2 (1.0.1)**: itens que atrasam a inicialização passam a seguir a regra acima. Na v1, cada um
+  descontava pela soma dos atrasos de 30 dias, mesmo com início rápido e mesmo sendo do Windows. Como o
+  log oficial só é lido com o aplicativo aberto como administrador, o índice caía só por esse motivo.
+- **v1**: primeira versão.
+
+A comparação de análises avisa quando as metodologias são diferentes.
 
 ## Limitações conhecidas
 
