@@ -184,8 +184,12 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   [...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim() === "Desatualizados").click();
   for (let i = 0; i < 50 && !/Usa a internet/.test(document.querySelector("main").textContent); i++) await wait(100);
   const drCheck = await window.pywebview.api.call("drivers.check_status", {});
+  const drUpdatesText = document.querySelector("main").textContent;
+  [...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim() === "Componentes de programas").click();
+  for (let i = 0; i < 100 && !/Instalados \([0-9]+\)/.test(document.querySelector("main").textContent); i++) await wait(100);
   const dr = {
-    drUpdatesTab: /Usa a internet/.test(document.querySelector("main").textContent),
+    drRuntimesTab: /Instalados \([0-9]+\)/.test(document.querySelector("main").textContent),
+    drUpdatesTab: /Usa a internet/.test(drUpdatesText),
     drCheckState: drCheck.ok ? drCheck.result.state : "erro",
     drH1: document.querySelector("h1") && document.querySelector("h1").textContent,
     drChecked: /[0-9]+ dispositivos verificados/.test(drText1),

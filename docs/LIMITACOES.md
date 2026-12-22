@@ -172,6 +172,15 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 - A busca levou 11 a 15 s nesta máquina e **não pode ser cancelada**; dá para usar outras telas enquanto isso. O
   resultado fica na memória até fechar o aplicativo.
 
+### Componentes de programas (`drivers.runtimes`, Etapa D-3)
+
+- Confere as DLLs em `System32` e `SysWOW64` e as versões do .NET e do Visual C++ no Registro e em
+  `Arquivos de Programas\dotnet`. A lista fica em `knowledge/runtimes.json`. Local, sem internet e sem administrador.
+- **Só vira aviso** o que quase todo computador precisa: Visual C++ 2015 ou mais novo, .NET Framework 4.8 e recursos de
+  mídia. O resto aparece como "só se um programa pedir".
+- **Não sabe quais componentes cada programa instalado exige**: isso só aparece na mensagem de erro do programa.
+- Não verifica se as DLLs estão íntegras nem se há versão mais nova. Visual C++ 2005 e 2008 não são conferidos.
+
 ## Armazenamento (`storage.*`, Etapa 2F)
 
 | Aspecto | Como funciona | Limitação | Comportamento |

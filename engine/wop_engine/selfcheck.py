@@ -51,6 +51,7 @@ READ_ONLY_RPC: tuple[tuple[str, dict], ...] = (
     ("services.list", {}),
     ("drivers.list", {}),
     ("drivers.check_status", {}),
+    ("drivers.runtimes", {}),
     ("startup.list", {}),
     ("apps.list", {}),
     ("storage.volumes", {}),

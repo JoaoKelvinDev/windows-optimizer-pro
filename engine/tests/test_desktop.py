@@ -120,6 +120,7 @@ def test_real_window(tmp_path: Path):
     assert not result["drError"] and result["drChecked"], result["drText"]
     assert result["drInstallButtons"] == 0  # a tela só avisa e abre as telas oficiais
     assert result["drBadTarget"] == errors.INVALID_PARAMS
+    assert result["drRuntimesTab"], result["drText"]  # D-3
     assert result["drUpdatesTab"] and result["drCheckState"] == "idle"  # D-2: abrir a aba não consulta a internet
     # tela de Armazenamento (2F)
     assert result["stoH1"] == "Armazenamento"

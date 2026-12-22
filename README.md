@@ -153,6 +153,9 @@ explícita e dupla confirmação.
   Windows Update, o Gerenciador de Dispositivos ou o site oficial, sem baixar nem instalar nada.
 - **Etapa D-2** concluída: aba **Desatualizados** na tela Drivers. Ao clicar em "Verificar atualizações", pergunta ao
   Windows Update quais drivers têm versão mais nova e mostra instalada → disponível. Não baixa nem instala nada.
+- **Etapa D-3** concluída: aba **Componentes de programas** na tela Drivers. Confere Visual C++, .NET, DirectX e recursos
+  de mídia, mostra a mensagem de erro que o programa exibe quando falta um deles e abre a página oficial.
+- **Versão 1.1.0**: tela Drivers completa (D-1 a D-3).
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 

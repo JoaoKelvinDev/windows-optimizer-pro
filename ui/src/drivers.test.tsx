@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DriverCheck, DriverIssue, DriverList, DriverUpdate } from "./lib/types";
+import type { DriverCheck, DriverIssue, DriverList, DriverUpdate, RuntimeItem } from "./lib/types";
 import { CHECK_POLL_MS } from "./components/DriverUpdates";
 import { Drivers } from "./pages/Drivers";
 import { setBridge } from "./test-setup";
@@ -171,5 +171,48 @@ describe("Drivers: desatualizados", () => {
     render(<Drivers />);
     fireEvent.click(screen.getByRole("tab", { name: "Desatualizados" }));
     expect(await screen.findByText(/lista pode estar incompleta/)).toBeInTheDocument();
+  });
+});
+
+describe("Drivers: componentes de programas", () => {
+  const rt = (over: Partial<RuntimeItem>): RuntimeItem => ({
+    id: "vc", name: "Visual C++", status: "missing", status_label: "Faltando", version: null, used_by: "Jogos atuais.",
+    effect: "Muitos jogos não abrem.", error: "VCRUNTIME140.dll não foi encontrado.", advice: "Baixe o pacote.", note: null,
+    evidence: ["Arquivos ausentes: vcruntime140.dll."], link: { key: "rt_visual_cpp", label: "Página do Visual C++" }, ...over,
+  });
+  const engineWith = (items: RuntimeItem[] | null) => {
+    const call = vi.fn(async (method: unknown, _params?: unknown) => {
+      if (method === "drivers.list") return { ok: true, result: list([]) };
+      if (method !== "drivers.runtimes") return { ok: true, result: { opened: "x" } };
+      return items ? { ok: true, result: { items, summary: {} } } : { ok: false, error: { code: -32002, message: "Não foi possível verificar." } };
+    });
+    setBridge(call);
+    render(<Drivers />);
+    fireEvent.click(screen.getByRole("tab", { name: "Componentes de programas" }));
+    return call;
+  };
+
+  it("faltando: mostra o erro que o programa exibe e abre a página oficial", async () => {
+    const call = engineWith([rt({}), rt({ id: "dx", name: "DirectX 9", status: "optional", status_label: "Não instalado" })]);
+    const missing = await screen.findByRole("list", { name: "Componentes faltando" });
+    expect(within(missing).getAllByRole("listitem")).toHaveLength(1);
+    expect(missing).toHaveTextContent("VCRUNTIME140.dll não foi encontrado");
+    expect(screen.getByRole("region", { name: "Só se um programa pedir" })).toHaveTextContent("DirectX 9");
+    expect(screen.queryByRole("button", { name: /instalar|baixar/i })).toBeNull();
+    fireEvent.click(within(missing).getByRole("button", { name: "Página do Visual C++" }));
+    await vi.waitFor(() => expect(call).toHaveBeenCalledWith("drivers.open", { target: "rt_visual_cpp" }));
+  });
+
+  it("tudo instalado: diz isso e lista as versões", async () => {
+    engineWith([rt({ status: "installed", status_label: "Instalado", version: "14.51" })]);
+    expect(await screen.findByText(/estão instalados\./)).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "Componentes instalados" })).toHaveTextContent("14.51");
+    expect(screen.queryByRole("region", { name: "Só se um programa pedir" })).toBeNull();
+  });
+
+  it("erro nunca aparece como tudo certo", async () => {
+    engineWith(null);
+    expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível verificar.");
+    expect(screen.queryByText(/estão instalados/)).toBeNull();
   });
 });

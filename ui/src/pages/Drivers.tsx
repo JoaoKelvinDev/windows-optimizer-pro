@@ -1,5 +1,6 @@
 import { CircleCheck, ExternalLink, Lock, RefreshCw, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { DriverRuntimes } from "../components/DriverRuntimes";
 import { DriverUpdates } from "../components/DriverUpdates";
 import { call, EngineError } from "../lib/rpc";
 import type { DriverIssue, DriverList, DriverStatus } from "../lib/types";
@@ -19,7 +20,7 @@ const SUMMARY: { id: DriverStatus; label: string }[] = [
   { id: "disabled", label: "Desativados" },
 ];
 
-type Tab = "issues" | "updates";
+type Tab = "issues" | "updates" | "runtimes";
 
 const plural = (n: number) => `${n} ${n === 1 ? "dispositivo verificado" : "dispositivos verificados"}`;
 
@@ -39,6 +40,7 @@ export function Drivers() {
   const tabs: { id: Tab; label: string }[] = [
     { id: "issues", label: data ? `Faltando ou com problema (${data.items.length})` : "Faltando ou com problema" },
     { id: "updates", label: "Desatualizados" },
+    { id: "runtimes", label: "Componentes de programas" },
   ];
   const computer = data ? [data.computer.manufacturer, data.computer.model].filter(Boolean).join(" ") : "";
   return (
@@ -87,6 +89,12 @@ export function Drivers() {
       {tab === "updates" && (
         <div className="mt-5">
           <DriverUpdates onOpen={open} />
+        </div>
+      )}
+
+      {tab === "runtimes" && (
+        <div className="mt-5">
+          <DriverRuntimes onOpen={open} />
         </div>
       )}
 

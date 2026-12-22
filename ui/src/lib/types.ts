@@ -1079,6 +1079,27 @@ export interface DriverCheck {
   } | null;
 }
 
+/** Componentes que programas exigem para abrir (D-3). */
+export interface RuntimeItem {
+  id: string;
+  name: string;
+  status: "missing" | "incomplete" | "optional" | "installed";
+  status_label: string;
+  version: string | null;
+  used_by: string;
+  effect: string;
+  error: string;
+  advice: string;
+  note: string | null;
+  evidence: string[];
+  link: { key: string; label: string };
+}
+
+export interface RuntimeList {
+  items: RuntimeItem[];
+  summary: Record<RuntimeItem["status"], number>;
+}
+
 /* ---------- Etapa 5C: Configurações ---------- */
 
 export interface AppInfo {

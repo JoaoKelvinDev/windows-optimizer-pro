@@ -1,0 +1,92 @@
+{
+  "version": 1,
+  "about": "Componentes que programas e jogos exigem para abrir (Etapa D-3). level recommended: quase todo computador precisa; on_demand: só se um programa pedir. files: DLLs conferidas em System32 (x64) e SysWOW64 (x86). links: páginas oficiais, únicas que a tela pode abrir.",
+  "items": [
+    {
+      "id": "vc14_x64", "name": "Visual C++ 2015 ou mais novo (64 bits)", "level": "recommended", "kind": "files", "vc14": "x64",
+      "files": {"x64": ["vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"]},
+      "used_by": "A maioria dos jogos e programas atuais.",
+      "effect": "Muitos jogos e programas atuais não abrem.",
+      "error": "\"VCRUNTIME140.dll não foi encontrado\", \"MSVCP140.dll não foi encontrado\" ou erro 0xc000007b.",
+      "advice": "Baixe o pacote X64 mais recente na página da Microsoft.", "link": "rt_visual_cpp"
+    },
+    {
+      "id": "vc14_x86", "name": "Visual C++ 2015 ou mais novo (32 bits)", "level": "recommended", "kind": "files", "vc14": "x86",
+      "files": {"x86": ["vcruntime140.dll", "msvcp140.dll"]},
+      "used_by": "Programas e jogos de 32 bits, comuns mesmo no Windows de 64 bits.",
+      "effect": "Programas e jogos de 32 bits podem não abrir.",
+      "error": "\"VCRUNTIME140.dll não foi encontrado\", \"MSVCP140.dll não foi encontrado\" ou erro 0xc000007b.",
+      "advice": "Baixe o pacote X86 mais recente na página da Microsoft. Ele convive com o de 64 bits.", "link": "rt_visual_cpp"
+    },
+    {
+      "id": "dotnet4", "name": ".NET Framework 4.8", "level": "recommended", "kind": "dotnet4", "min_release": 528040,
+      "used_by": "Muitos programas do Windows, inclusive de fabricantes de computador.",
+      "effect": "Programas feitos para .NET Framework podem não abrir ou fechar com erro.",
+      "error": "\"Este aplicativo requer .NET Framework 4.8\".",
+      "advice": "Atualize pelo Windows Update ou baixe na página da Microsoft.", "link": "rt_dotnet_framework"
+    },
+    {
+      "id": "media", "name": "Recursos de mídia do Windows", "level": "recommended", "kind": "files",
+      "files": {"x64": ["mfplat.dll"], "x86": ["mfplat.dll"]},
+      "used_by": "Jogos com vídeos, câmera, editores e chamadas de vídeo. Só falta nas edições N do Windows.",
+      "effect": "Vídeos dentro de jogos, câmera e editores podem não funcionar, e alguns jogos não abrem.",
+      "error": "\"MFPLAT.DLL não foi encontrado\".",
+      "advice": "Adicione o \"Pacote de Recursos de Mídia\" nos recursos opcionais do Windows.", "link": "rt_optional_features"
+    },
+    {
+      "id": "directx9", "name": "DirectX 9, 10 e 11 (bibliotecas antigas)", "level": "on_demand", "kind": "files",
+      "files": {"x64": ["d3dx9_43.dll", "d3dcompiler_43.dll", "d3dx11_43.dll", "xinput1_3.dll", "XAudio2_7.dll"],
+                "x86": ["d3dx9_43.dll", "d3dcompiler_43.dll", "d3dx11_43.dll", "xinput1_3.dll", "XAudio2_7.dll"]},
+      "used_by": "Jogos lançados até cerca de 2012. O DirectX 12 do Windows não traz estes arquivos.",
+      "effect": "Jogos mais antigos podem não abrir.",
+      "error": "\"d3dx9_43.dll não foi encontrado\" ou \"XINPUT1_3.dll não foi encontrado\".",
+      "advice": "Use o instalador do DirectX para usuários finais, da Microsoft.", "link": "rt_directx"
+    },
+    {
+      "id": "vc2013", "name": "Visual C++ 2013", "level": "on_demand", "kind": "files",
+      "files": {"x64": ["msvcr120.dll", "msvcp120.dll"], "x86": ["msvcr120.dll", "msvcp120.dll"]},
+      "used_by": "Programas e jogos feitos por volta de 2013 a 2015.",
+      "effect": "Programas dessa época podem não abrir.",
+      "error": "\"MSVCR120.dll não foi encontrado\".",
+      "advice": "Baixe o pacote do Visual Studio 2013 na página da Microsoft.", "link": "rt_visual_cpp"
+    },
+    {
+      "id": "vc2012", "name": "Visual C++ 2012", "level": "on_demand", "kind": "files",
+      "files": {"x64": ["msvcr110.dll", "msvcp110.dll"], "x86": ["msvcr110.dll", "msvcp110.dll"]},
+      "used_by": "Programas e jogos feitos por volta de 2012 e 2013.",
+      "effect": "Programas dessa época podem não abrir.",
+      "error": "\"MSVCR110.dll não foi encontrado\".",
+      "advice": "Baixe o pacote do Visual Studio 2012 na página da Microsoft.", "link": "rt_visual_cpp"
+    },
+    {
+      "id": "vc2010", "name": "Visual C++ 2010", "level": "on_demand", "kind": "files",
+      "files": {"x64": ["msvcr100.dll", "msvcp100.dll"], "x86": ["msvcr100.dll", "msvcp100.dll"]},
+      "used_by": "Programas e jogos feitos por volta de 2010 a 2012.",
+      "effect": "Programas dessa época podem não abrir.",
+      "error": "\"MSVCR100.dll não foi encontrado\".",
+      "advice": "Baixe o pacote do Visual Studio 2010 na página da Microsoft.", "link": "rt_visual_cpp"
+    },
+    {
+      "id": "dotnet_desktop", "name": ".NET Desktop Runtime", "level": "on_demand", "kind": "dotnet_desktop",
+      "used_by": "Programas atuais feitos em .NET. Cada um pede a sua versão (8, 9, 10…), e uma não substitui a outra.",
+      "effect": "O programa que pedir uma versão ausente não abre.",
+      "error": "\"You must install or update .NET to run this application\".",
+      "advice": "Baixe o \".NET Desktop Runtime\" na versão que o programa pedir.", "link": "rt_dotnet"
+    },
+    {
+      "id": "dotnet35", "name": ".NET Framework 3.5", "level": "on_demand", "kind": "dotnet35",
+      "used_by": "Programas antigos feitos em .NET 2.0 a 3.5.",
+      "effect": "Programas antigos podem não abrir.",
+      "error": "\"Um aplicativo no computador precisa do .NET Framework 3.5\".",
+      "advice": "Siga a página da Microsoft para a sua versão do Windows.", "link": "rt_dotnet35"
+    }
+  ],
+  "links": {
+    "rt_visual_cpp": {"label": "Página do Visual C++", "url": "https://learn.microsoft.com/pt-br/cpp/windows/latest-supported-vc-redist"},
+    "rt_dotnet": {"label": "Página do .NET", "url": "https://dotnet.microsoft.com/pt-br/download/dotnet"},
+    "rt_dotnet_framework": {"label": "Página do .NET Framework", "url": "https://dotnet.microsoft.com/pt-br/download/dotnet-framework"},
+    "rt_dotnet35": {"label": "Página do .NET 3.5", "url": "https://learn.microsoft.com/pt-br/dotnet/framework/install/dotnet-35-windows"},
+    "rt_directx": {"label": "Página do DirectX", "url": "https://www.microsoft.com/pt-br/download/details.aspx?id=35"},
+    "rt_optional_features": {"label": "Recursos opcionais do Windows", "url": "ms-settings:optionalfeatures"}
+  }
+}

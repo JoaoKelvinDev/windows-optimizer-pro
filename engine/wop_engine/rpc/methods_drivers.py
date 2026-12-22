@@ -1,4 +1,7 @@
-"""Drivers faltando, com problema (D-1) e desatualizados (D-2). Somente leitura, com atalhos para as telas oficiais."""
+"""Drivers faltando, com problema (D-1) e desatualizados (D-2), e componentes de programas (D-3).
+
+Somente leitura, com atalhos para as telas e páginas oficiais.
+"""
 
 from __future__ import annotations
 
@@ -9,12 +12,15 @@ from typing import Any
 
 from ..analyzers import driver_updates as updates_analyzer
 from ..analyzers import drivers as analyzer
+from ..analyzers import runtimes as runtimes_analyzer
 from ..collectors import driver_updates as updates_collector
 from ..collectors import drivers as collector
+from ..collectors import runtimes as runtimes_collector
 from ..collectors._wmi import WmiError
 from ..core import errors
 from ..core.logging_setup import get_logger
 from ..knowledge.catalog import drivers as catalog
+from ..knowledge.catalog import runtimes as runtimes_catalog
 from .registry import Param, method
 
 log = get_logger("rpc.drivers")
@@ -114,10 +120,38 @@ def check_status() -> dict[str, Any]:
         return _check
 
 
+# --------------------------------------------------------------------------- componentes de programas (D-3)
+
+
+def _runtime_facts(entry: dict[str, Any]) -> dict[str, Any]:
+    kind = entry["kind"]
+    if kind == "files":
+        version = runtimes_collector.vc14_version(entry["vc14"]) if "vc14" in entry else None
+        return {"missing": runtimes_collector.missing_files(entry["files"]), "registered": version is not None, "version": version}
+    if kind == "dotnet4":
+        release, version = runtimes_collector.dotnet4()
+        return {"release": release, "version": version}
+    if kind == "dotnet35":
+        return {"installed": runtimes_collector.dotnet35_installed()}
+    return {"versions": runtimes_collector.dotnet_desktop_versions()}
+
+
+@method("drivers.runtimes", params={"refresh": Param(bool, required=False)})
+def list_runtimes(refresh: bool = False) -> dict[str, Any]:
+    """Componentes que programas exigem (Visual C++, .NET, DirectX). Lê sempre na hora; não instala nada."""
+    try:
+        items = [runtimes_analyzer.analyze(e, _runtime_facts(e)) for e in runtimes_catalog()["items"]]
+    except OSError as exc:
+        log.warning("Componentes de programas indisponíveis: %s", exc)
+        raise errors.WopError("Não foi possível verificar os componentes instalados.", code=errors.NOT_AVAILABLE) from exc
+    return {"items": items, "summary": runtimes_analyzer.summarize(items)}
+
+
 @method("drivers.open", params={"target": Param(str)})
 def open_target(target: str) -> dict[str, Any]:
     """Abre uma tela do Windows ou a página oficial de suporte de um fabricante. Não baixa nem instala nada."""
-    uri = WINDOWS_SCREENS.get(target) or catalog()["support"].get(target, {}).get("url")
+    uri = WINDOWS_SCREENS.get(target) or catalog()["support"].get(target, {}).get("url") \
+        or runtimes_catalog()["links"].get(target, {}).get("url")
     if uri is None:
         raise errors.InvalidParams("Destino desconhecido.")
     try:
