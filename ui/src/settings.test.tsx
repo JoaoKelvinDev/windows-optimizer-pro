@@ -104,7 +104,7 @@ describe("configurações", () => {
     fireEvent.click(within(box).getByRole("button", { name: /Abrir pasta/ }));
     await flush();
     expect(calls(call, "app.open_data_folder")).toHaveLength(1);
-    expect(screen.getByRole("region", { name: "Sobre" })).toHaveTextContent(/nada é enviado para a internet/);
+    expect(screen.getByRole("region", { name: "Sobre" })).toHaveTextContent(/só usa a internet quando você clica/);
     // marca JK Systems
     expect(screen.getByRole("img", { name: "Logo JK Systems" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Sobre" })).toHaveTextContent(/Desenvolvido por JK Systems — Soluções Digitais/);

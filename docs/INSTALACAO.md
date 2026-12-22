@@ -38,7 +38,8 @@ limites de cada módulo.
 - `quarantine\`: arquivos que a Limpeza moveu e que ainda podem ser restaurados;
 - `logs\`: registros do aplicativo.
 
-Nada é enviado para a internet. Em Configurações → "Abrir pasta de dados" você chega a essa pasta.
+Nada é enviado para a internet, com uma exceção: ao clicar em "Verificar atualizações" na tela Drivers, o
+Windows Update do próprio Windows consulta a Microsoft. Em Configurações → "Abrir pasta de dados" você chega a essa pasta.
 
 ## Atualizar
 

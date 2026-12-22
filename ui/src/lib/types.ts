@@ -1048,6 +1048,37 @@ export interface DriverList {
   duration_ms: number;
 }
 
+export interface DriverUpdate {
+  id: string;
+  name: string;
+  status: "outdated" | "offered";
+  class: string;
+  class_label: string;
+  provider: string | null;
+  installed_version: string | null;
+  installed_date: string | null;
+  available_version: string | null;
+  available_date: string | null;
+  size_bytes: number | null;
+  components: string[];
+  effect: string | null;
+  note: string | null;
+}
+
+/** Última busca no Windows Update (D-2): `result` só existe em "done". */
+export interface DriverCheck {
+  state: "idle" | "running" | "done" | "error";
+  started_at: number | null;
+  finished_at: number | null;
+  error: string | null;
+  result: {
+    items: DriverUpdate[];
+    summary: { outdated: number; offered: number };
+    video_cards: { name: string; version: string; date: string | null; support: { key: string; label: string } }[];
+    partial: boolean;
+  } | null;
+}
+
 /* ---------- Etapa 5C: Configurações ---------- */
 
 export interface AppInfo {

@@ -203,7 +203,7 @@ export function Settings() {
         )}
         <p className="flex items-start gap-2 border-t border-line/50 py-3 text-[12px] text-muted">
           <ShieldCheck size={14} className="mt-0.5 shrink-0 text-ok" />
-          Tudo é analisado no próprio computador; nada é enviado para a internet. Analisar não altera nada: qualquer mudança exige sua seleção e dupla confirmação.
+          Tudo é analisado no próprio computador. O aplicativo só usa a internet quando você clica em verificar atualizações de drivers, pelo Windows Update. Analisar não altera nada: qualquer mudança exige sua seleção e dupla confirmação.
         </p>
         <p className="flex items-start gap-2 pb-2 text-[12px] text-faint">
           <Info size={14} className="mt-0.5 shrink-0" /> O tamanho mínimo da janela é 960 × 640.

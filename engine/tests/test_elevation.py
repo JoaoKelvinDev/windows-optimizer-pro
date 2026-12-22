@@ -203,7 +203,7 @@ def test_cancel_reaches_elevated_process(env, monkeypatch):
     p, tok = authorized([{"type": "test.admin_slow", "target": {"name": "adm1"}}, {"type": "test.admin_slow", "target": {"name": "adm2"}}])
     runner.execute(p["id"], tok)
     for _ in range(100):
-        if runner.status(p["id"]).get("elevation") == "running":
+        if runner.status(p["id"])["items"][0]["operation"]:  # o 1º item já começou; antes disso, cancelar os dois seria o certo
             break
         time.sleep(0.01)
     runner.cancel(p["id"])

@@ -151,6 +151,8 @@ explícita e dupla confirmação.
 - **Etapa D-1** concluída: tela **Drivers**. Lista só os dispositivos com driver faltando, com problema, que
   precisam reiniciar ou desativados, com o que pode dar errado nos programas e o que fazer. Só avisa: abre o
   Windows Update, o Gerenciador de Dispositivos ou o site oficial, sem baixar nem instalar nada.
+- **Etapa D-2** concluída: aba **Desatualizados** na tela Drivers. Ao clicar em "Verificar atualizações", pergunta ao
+  Windows Update quais drivers têm versão mais nova e mostra instalada → disponível. Não baixa nem instala nada.
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 
@@ -201,4 +203,5 @@ cd engine; .\.venv\Scripts\python.exe -m pytest -q -m frozen               # exe
 cd ui; npm test                                                               # interface
 ```
 
-Dados locais: `%LOCALAPPDATA%\WindowsOptimizerPro` (banco `wop.db` e `logs\`). Nada é enviado para a internet.
+Dados locais: `%LOCALAPPDATA%\WindowsOptimizerPro` (banco `wop.db` e `logs\`). Nada é enviado para a internet, exceto a busca de drivers
+no Windows Update, feita só quando você clica em "Verificar atualizações".

@@ -151,11 +151,26 @@ aplicativo se comporta nesses casos. Regra geral: **nunca inventar valor** — o
 
 - **O que pode dar errado** vem da base curada `knowledge/drivers.json`, por tipo de dispositivo. São
   possibilidades ("podem"), não erros já observados neste computador.
-- **Não verifica versões mais novas**: a tela diz isso. A verificação é local, sem internet.
+- Esta parte é local, sem internet.
 - **Não instala nada**: os botões abrem o Windows Update, o Gerenciador de Dispositivos ou a página oficial de
   uma lista fixa. A interface envia só a chave do destino, nunca um endereço.
 - **Firmware (BIOS/UEFI)**: gravidade baixa e orientação de não forçar a instalação.
 - Os drivers não entram na análise completa nem no índice de saúde.
+
+### Desatualizados (`drivers.check_start`, `drivers.check_status`, Etapa D-2)
+
+- **Fonte**: busca oficial do Windows Update, sem administrador. É a **única consulta do aplicativo que usa a
+  internet** e só começa com um clique. O Windows informa à Microsoft os componentes do computador, como em
+  qualquer busca dele. O módulo não cria o baixador nem o instalador do Windows Update (verificado em teste).
+- **"Desatualizado"** exige versão mais nova confirmada. Driver antigo não é tratado como desatualizado só pela
+  idade. Se versão e data discordam, ou se é um complemento do fabricante, fica em "Outras ofertas", sem conclusão.
+- **Datas simbólicas**: Intel e Microsoft gravam 1968 ou 2006 em drivers genéricos; essas datas são ignoradas.
+- **A versão disponível vem do título** da atualização: o Windows Update não a informa num campo próprio.
+- **O Windows Update pode estar atrás do fabricante**, principalmente em placas de vídeo. As placas sem oferta
+  aparecem em "Confira também", com a versão instalada e o link oficial. O aplicativo não consulta esses sites.
+- Componentes do mesmo fornecedor, versão e data aparecem como um pacote só. O tamanho é o máximo informado.
+- A busca levou 11 a 15 s nesta máquina e **não pode ser cancelada**; dá para usar outras telas enquanto isso. O
+  resultado fica na memória até fechar o aplicativo.
 
 ## Armazenamento (`storage.*`, Etapa 2F)
 

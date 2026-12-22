@@ -134,6 +134,13 @@
       "error": null
     }
   },
+  "outdated": {
+    "default": "Correções do fabricante para este componente ainda não foram aplicadas.",
+    "display": "Jogos e programas novos podem pedir um driver mais recente, mostrar falhas na imagem ou rodar pior.",
+    "net": "Quedas de conexão, lentidão ou falhas de segurança já corrigidas podem continuar acontecendo.",
+    "media": "Falhas de som ou de microfone já corrigidas pelo fabricante podem continuar acontecendo.",
+    "bluetooth": "Fones, controles e outros aparelhos podem desconectar ou falhar ao parear."
+  },
   "pnp_classes": {
     "display": "display", "net": "net", "media": "media", "audioendpoint": "media", "audioprocessingobject": "software",
     "scsiadapter": "storage", "hdc": "storage", "diskdrive": "storage", "volume": "storage", "cdrom": "storage",

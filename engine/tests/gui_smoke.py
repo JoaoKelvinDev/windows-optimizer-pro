@@ -180,9 +180,15 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
   for (let i = 0; i < 50 && !h1Is("Drivers"); i++) await wait(100);
   for (let i = 0; i < 200 && !document.querySelector('[aria-label="Resumo"]') && !document.querySelector('[role="alert"]'); i++) await wait(100);
   const drBad = await window.pywebview.api.call("drivers.open", { target: "https://exemplo.com" });
+  const drText1 = document.querySelector("main").textContent;
+  [...document.querySelectorAll('[role="tab"]')].find((b) => b.textContent.trim() === "Desatualizados").click();
+  for (let i = 0; i < 50 && !/Usa a internet/.test(document.querySelector("main").textContent); i++) await wait(100);
+  const drCheck = await window.pywebview.api.call("drivers.check_status", {});
   const dr = {
+    drUpdatesTab: /Usa a internet/.test(document.querySelector("main").textContent),
+    drCheckState: drCheck.ok ? drCheck.result.state : "erro",
     drH1: document.querySelector("h1") && document.querySelector("h1").textContent,
-    drChecked: /[0-9]+ dispositivos verificados/.test(document.querySelector("main").textContent),
+    drChecked: /[0-9]+ dispositivos verificados/.test(drText1),
     drInstallButtons: [...document.querySelectorAll("main button")].filter((b) => /instalar|baixar/i.test(b.textContent)).length,
     drBadTarget: drBad.error && drBad.error.code,
     drError: !!document.querySelector('[role="alert"]'),

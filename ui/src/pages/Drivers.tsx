@@ -1,5 +1,6 @@
 import { CircleCheck, ExternalLink, Lock, RefreshCw, TriangleAlert } from "lucide-react";
 import { useState, type ReactNode } from "react";
+import { DriverUpdates } from "../components/DriverUpdates";
 import { call, EngineError } from "../lib/rpc";
 import type { DriverIssue, DriverList, DriverStatus } from "../lib/types";
 import { useEngineList } from "../lib/useEngineList";
@@ -18,12 +19,15 @@ const SUMMARY: { id: DriverStatus; label: string }[] = [
   { id: "disabled", label: "Desativados" },
 ];
 
+type Tab = "issues" | "updates";
+
 const plural = (n: number) => `${n} ${n === 1 ? "dispositivo verificado" : "dispositivos verificados"}`;
 
 /** Só avisa e abre as telas oficiais: não baixa, instala nem altera drivers. */
 export function Drivers() {
   const { data, error, loading, refresh } = useEngineList<DriverList>("drivers.list", () => 0);
   const [openError, setOpenError] = useState<string | null>(null);
+  const [tab, setTab] = useState<Tab>("issues");
 
   const open = (target: string) => {
     setOpenError(null);
@@ -32,6 +36,10 @@ export function Drivers() {
     );
   };
 
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "issues", label: data ? `Faltando ou com problema (${data.items.length})` : "Faltando ou com problema" },
+    { id: "updates", label: "Desatualizados" },
+  ];
   const computer = data ? [data.computer.manufacturer, data.computer.model].filter(Boolean).join(" ") : "";
   return (
     <div className="px-8 py-8">
@@ -42,24 +50,47 @@ export function Drivers() {
             {data ? `${plural(data.summary.checked)}${computer ? ` · ${computer}` : ""}` : error ? "Verificação não concluída." : "Verificando dispositivos…"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={refresh}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
-        >
-          <RefreshCw size={14} /> {loading ? "Verificando…" : "Verificar de novo"}
-        </button>
+        {tab === "issues" && (
+          <button
+            type="button"
+            onClick={refresh}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
+          >
+            <RefreshCw size={14} /> {loading ? "Verificando…" : "Verificar de novo"}
+          </button>
+        )}
       </header>
 
-      {[error, openError].map((msg, i) => msg && (
+      <div role="tablist" aria-label="Verificações de drivers" className="mt-5 flex gap-5 border-b border-line">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`-mb-px border-b-2 pb-2 text-[13px] ${tab === t.id ? "border-accent text-fg" : "border-transparent text-muted hover:text-fg"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {[tab === "issues" ? error : null, openError].map((msg, i) => msg && (
         <div key={i} role="alert" className="mt-4 flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
           <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
           <span className="text-muted">{msg}</span>
         </div>
       ))}
 
-      {data && (
+      {tab === "updates" && (
+        <div className="mt-5">
+          <DriverUpdates onOpen={open} />
+        </div>
+      )}
+
+      {tab === "issues" && data && (
         <>
           <dl aria-label="Resumo" className="mt-5 flex flex-wrap gap-3">
             {SUMMARY.filter((s) => s.id === "missing" || s.id === "problem" || data.summary[s.id] > 0).map((s) => (
@@ -86,8 +117,7 @@ export function Drivers() {
           <p className="mt-5 flex items-start gap-1.5 text-[12px] leading-relaxed text-faint">
             <Lock size={13} className="mt-0.5 shrink-0" />
             <span>
-              O aplicativo só avisa: não baixa nem instala drivers. Esta verificação usa os dados do próprio Windows, sem internet, e não
-              confere se existem versões mais novas.
+              O aplicativo só avisa: não baixa nem instala drivers. Esta verificação usa os dados do próprio Windows, sem internet.
             </span>
           </p>
         </>

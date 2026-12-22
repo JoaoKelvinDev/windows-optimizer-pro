@@ -1,4 +1,4 @@
-"""Drivers faltando ou com problema (somente leitura) e atalhos para as telas oficiais (Etapa D-1)."""
+"""Drivers faltando, com problema (D-1) e desatualizados (D-2). Somente leitura, com atalhos para as telas oficiais."""
 
 from __future__ import annotations
 
@@ -7,7 +7,9 @@ import threading
 import time
 from typing import Any
 
+from ..analyzers import driver_updates as updates_analyzer
 from ..analyzers import drivers as analyzer
+from ..collectors import driver_updates as updates_collector
 from ..collectors import drivers as collector
 from ..collectors._wmi import WmiError
 from ..core import errors
@@ -59,6 +61,57 @@ def list_drivers(refresh: bool = False) -> dict[str, Any]:
         if _snapshot is None or refresh:
             _snapshot = _collect()
         return _snapshot
+
+
+# --------------------------------------------------------------------------- desatualizados (D-2)
+
+
+def _idle() -> dict[str, Any]:
+    return {"state": "idle", "started_at": None, "finished_at": None, "error": None, "result": None}
+
+
+_check_lock = threading.Lock()
+_check: dict[str, Any] = _idle()
+
+
+def _run_check() -> dict[str, Any]:
+    found = updates_collector.search_updates()
+    devices, installed = collector.read_devices(), collector.read_installed()
+    items = updates_analyzer.analyze(found["updates"], devices, installed)
+    return {"items": items, "summary": {s: sum(1 for i in items if i["status"] == s) for s in ("outdated", "offered")},
+            "video_cards": updates_analyzer.video_cards(devices, installed, found["updates"]), "partial": found["partial"]}
+
+
+def _check_worker() -> None:
+    global _check
+    result, error = None, None
+    try:
+        result = _run_check()
+    except (updates_collector.UpdateSearchError, WmiError) as exc:
+        error = str(exc)
+    except Exception:
+        log.exception("Verificação de drivers no Windows Update falhou")
+        error = "Falha inesperada ao consultar o Windows Update."
+    with _check_lock:
+        _check = {**_check, "state": "error" if error else "done", "finished_at": time.time(), "error": error, "result": result}
+
+
+@method("drivers.check_start")
+def check_start() -> dict[str, Any]:
+    """Pergunta ao Windows Update quais drivers têm versão mais nova. Usa a internet; não baixa nem instala nada."""
+    global _check
+    with _check_lock:
+        if _check["state"] != "running":
+            _check = {**_idle(), "state": "running", "started_at": time.time()}
+            threading.Thread(target=_check_worker, name="driver-updates", daemon=True).start()
+        return _check
+
+
+@method("drivers.check_status")
+def check_status() -> dict[str, Any]:
+    """Situação da última verificação de atualizações (só lê; nunca inicia uma)."""
+    with _check_lock:
+        return _check
 
 
 @method("drivers.open", params={"target": Param(str)})

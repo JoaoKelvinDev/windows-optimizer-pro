@@ -1,6 +1,7 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { DriverIssue, DriverList } from "./lib/types";
+import type { DriverCheck, DriverIssue, DriverList, DriverUpdate } from "./lib/types";
+import { CHECK_POLL_MS } from "./components/DriverUpdates";
 import { Drivers } from "./pages/Drivers";
 import { setBridge } from "./test-setup";
 
@@ -63,11 +64,10 @@ describe("Drivers", () => {
     expect(screen.queryByRole("button", { name: "Abrir o Windows Update" })).toBeNull();
   });
 
-  it("tudo certo: diz isso e avisa que não confere versões; verificar de novo refaz a coleta", async () => {
+  it("tudo certo: diz isso; verificar de novo refaz a coleta", async () => {
     const call = engine([list([]), list([issue()])]);
     render(<Drivers />);
     expect(await screen.findByText("Nenhum driver faltando ou com problema.")).toBeInTheDocument();
-    expect(screen.getByText(/não\s+confere se existem versões mais novas/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Verificar de novo" }));
     expect(await screen.findByText("Controlador de vídeo")).toBeInTheDocument();
     expect(call.mock.calls.filter((c) => c[0] === "drivers.list").map((c) => c[1])).toEqual([{}, { refresh: true }]);
@@ -85,5 +85,91 @@ describe("Drivers", () => {
     render(<Drivers />);
     fireEvent.click(await screen.findByRole("button", { name: "Site da NVIDIA" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("não conseguiu abrir");
+  });
+});
+
+const IDLE: DriverCheck = { state: "idle", started_at: null, finished_at: null, error: null, result: null };
+
+function update(over: Partial<DriverUpdate> = {}): DriverUpdate {
+  return {
+    id: "u1", name: "Intel UHD Graphics", status: "outdated", class: "display", class_label: "Vídeo", provider: "Intel",
+    installed_version: "31.0.101.4146", installed_date: "2023-02-22", available_version: "32.0.101.6733", available_date: "2025-04-02",
+    size_bytes: 1024 ** 2, components: [], effect: "Jogos novos podem pedir um driver mais recente.", note: null, ...over,
+  };
+}
+
+const done = (items: DriverUpdate[], over: Partial<NonNullable<DriverCheck["result"]>> = {}): DriverCheck => ({
+  state: "done", started_at: 1, finished_at: 2, error: null,
+  result: { items, summary: { outdated: 0, offered: 0 }, video_cards: [], partial: false, ...over },
+});
+
+/** status: respostas sucessivas de drivers.check_status (a última se repete). */
+function checkEngine(status: DriverCheck[]) {
+  let n = 0;
+  const call = vi.fn(async (method: unknown, _params?: unknown) => {
+    if (method === "drivers.list") return { ok: true, result: list([]) };
+    if (method === "drivers.check_status") return { ok: true, result: status[Math.min(n++, status.length - 1)] };
+    if (method === "drivers.check_start") return { ok: true, result: { ...IDLE, state: "running", started_at: 1 } };
+    return { ok: true, result: { opened: "x" } };
+  });
+  setBridge(call);
+  return call;
+}
+
+const count = (call: ReturnType<typeof checkEngine>, m: string) => call.mock.calls.filter((c) => c[0] === m).length;
+
+describe("Drivers: desatualizados", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("abrir a aba não usa a internet: só busca ao clicar, e acompanha até terminar", async () => {
+    vi.useFakeTimers();
+    const running: DriverCheck = { ...IDLE, state: "running", started_at: 1 };
+    const call = checkEngine([IDLE, running, done([update()])]);
+    render(<Drivers />);
+    fireEvent.click(screen.getByRole("tab", { name: "Desatualizados" }));
+    await act(() => vi.advanceTimersByTimeAsync(5 * CHECK_POLL_MS));
+    expect(count(call, "drivers.check_start")).toBe(0);
+    expect(count(call, "drivers.check_status")).toBe(1);
+    expect(screen.getByText(/Usa a internet/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Verificar atualizações" }));
+    await act(() => vi.advanceTimersByTimeAsync(10));
+    expect(screen.getByRole("status")).toHaveTextContent("Consultando o Windows Update");
+    expect(screen.getByRole("button", { name: "Verificando…" })).toBeDisabled();
+    await act(() => vi.advanceTimersByTimeAsync(2 * CHECK_POLL_MS));
+    const card = within(screen.getByRole("list", { name: "Drivers desatualizados" })).getByRole("listitem");
+    for (const t of ["31.0.101.4146", "22/02/2023", "32.0.101.6733", "02/04/2025", "Jogos novos"]) expect(card).toHaveTextContent(t);
+    const polls = count(call, "drivers.check_status");
+    await act(() => vi.advanceTimersByTimeAsync(5 * CHECK_POLL_MS));
+    expect(count(call, "drivers.check_status")).toBe(polls); // parou de consultar
+    expect(count(call, "drivers.check_start")).toBe(1);
+    expect(screen.queryByRole("button", { name: /instalar|baixar/i })).toBeNull();
+  });
+
+  it("placa sem oferta leva ao site; oferta sem comparação não é chamada de desatualizada", async () => {
+    const call = checkEngine([done([update({ status: "offered", name: "Acer Agent", effect: null, note: "É um complemento do fabricante." })], {
+      video_cards: [{ name: "RTX 3050", version: "621.24", date: "2026-07-11", support: { key: "nvidia", label: "NVIDIA" } }],
+    })]);
+    render(<Drivers />);
+    fireEvent.click(screen.getByRole("tab", { name: "Desatualizados" }));
+    expect(await screen.findByText(/não tem versão mais nova/)).toBeInTheDocument();
+    expect(screen.getByText(/Instalada: 621.24/)).toBeInTheDocument();
+    expect(screen.getByText("Outras ofertas do Windows Update (1)")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Drivers desatualizados" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Site da NVIDIA" }));
+    await vi.waitFor(() => expect(call).toHaveBeenCalledWith("drivers.open", { target: "nvidia" }));
+  });
+
+  it("erro e resposta parcial são mostrados, nunca como tudo certo", async () => {
+    checkEngine([{ ...IDLE, state: "error", finished_at: 2, error: "Sem resposta da Microsoft." }]);
+    render(<Drivers />);
+    fireEvent.click(screen.getByRole("tab", { name: "Desatualizados" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Sem resposta da Microsoft.");
+    expect(screen.queryByText(/não tem versão mais nova/)).toBeNull();
+    cleanup();
+    checkEngine([done([update()], { partial: true })]);
+    render(<Drivers />);
+    fireEvent.click(screen.getByRole("tab", { name: "Desatualizados" }));
+    expect(await screen.findByText(/lista pode estar incompleta/)).toBeInTheDocument();
   });
 });
