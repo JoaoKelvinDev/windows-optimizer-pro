@@ -180,7 +180,7 @@ def test_real_window(tmp_path: Path):
     assert lay["settingsRegions"] == ["Geral", "Histórico", "Dados do aplicativo", "Sobre"], lay["settingsRegions"]
     assert len(lay["normal"]) == 14 and all(x["h1"] for x in lay["normal"]), lay["normal"]
     # o zoom real do WebView2 reduz a largura em pixels CSS (prova de que a 2ª medição foi mesmo com zoom)
-    assert lay["width"] < 1000, lay["width"]  # a medição foi mesmo com a janela no tamanho mínimo
+    assert lay["width"] <= app.MIN_SIZE[0], lay["width"]  # a medição foi mesmo com a janela no tamanho mínimo
     assert len(lay["zoomed"]) == 14 and lay["zoomedWidth"] < lay["width"] * 0.9, (lay["width"], lay["zoomedWidth"])
     wide = [x for x in lay["normal"] + lay["zoomed"] if x["overflow"] > 1]
     assert not wide, (lay["width"], wide)
@@ -203,3 +203,23 @@ def test_gui_probe_is_valid_javascript(tmp_path: Path):
         js.write_text(getattr(gui_smoke, name), encoding="utf-8")
         proc = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=60)
         assert proc.returncode == 0, (name, proc.stderr)
+
+
+@pytest.mark.parametrize("area, size, minimum", [
+    ((1920, 1032), (1280, 820), (640, 480)),  # cabe o tamanho ideal
+    ((1536, 816), (1280, 792), (640, 480)),   # 1920×1080 com escala de 125%: antes o rodapé ficava atrás da barra
+    ((1093, 566), (1069, 542), (640, 480)),   # notebook 1366×768 com 125%
+    ((600, 400), (600, 400), (600, 400)),     # tela menor que o mínimo
+    (None, (1280, 820), (640, 480)),          # sem a informação do Windows
+])
+def test_window_never_opens_larger_than_the_screen(area, size, minimum):
+    from wop_engine.desktop import app
+
+    assert app.window_sizes(area) == (size, minimum)
+
+
+def test_work_area_is_readable():
+    from wop_engine.desktop import app
+
+    area = app.work_area()
+    assert area is None or min(area) > 0

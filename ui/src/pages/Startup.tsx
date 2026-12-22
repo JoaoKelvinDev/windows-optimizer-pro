@@ -1,5 +1,7 @@
-import { ArrowDown, ArrowUp, Info, Lock, RefreshCw, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { Info, Lock, RefreshCw, Search, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { DetailPanel } from "../components/DetailPanel";
+import { SortHeader } from "../components/SortHeader";
 import { PlanFlow } from "../components/PlanFlow";
 import { formatBytes, formatDateTime, formatPercent } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
@@ -159,8 +161,8 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
     setSort((cur) => (cur.key === key ? { key, desc: !cur.desc } : { key, desc: key === "running" }));
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-8 pb-4">
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-8 pt-5 md:pt-8 pb-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Inicialização</h1>
           <p className="mt-1 text-sm text-muted">
@@ -169,7 +171,7 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
               : "Lendo itens de inicialização…"}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p className="flex max-w-xs items-start gap-1.5 text-[12px] text-faint">
             <Lock size={13} className="mt-0.5 shrink-0" /> Desativar não apaga nada e pode ser desfeito. Toda alteração passa por revisão e dupla confirmação.
           </p>
@@ -177,14 +179,14 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
           >
             <RefreshCw size={14} /> {loading ? "Lendo…" : "Atualizar lista"}
           </button>
         </div>
       </header>
 
-      <div className="space-y-3 px-8 pb-3">
+      <div className="space-y-3 px-4 md:px-8 pb-3">
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
             <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
@@ -245,18 +247,18 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4 px-8 pb-6">
-        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
+      <div className="flex min-h-80 grow basis-80 gap-4 px-4 pb-6 md:px-8">
+        <div className="@container min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
           <table className="w-full border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-panel text-left text-[12px] text-muted">
               <tr className="border-b border-line">
                 <th className="w-8 px-2 py-2"><span className="sr-only">Selecionar</span></th>
                 <SortHeader label="Item" k="name" sort={sort} onSort={toggleSort} />
                 <SortHeader label="Status" k="status" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-2 font-medium">Origem</th>
+                <th className="hidden px-3 py-2 font-medium @4xl:table-cell">Origem</th>
                 <SortHeader label="Classificação" k="category" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-2 font-medium">Risco de desativar</th>
-                <SortHeader label="Em execução agora" k="running" sort={sort} onSort={toggleSort} align="right" />
+                <th className="hidden px-3 py-2 font-medium @5xl:table-cell">Risco de desativar</th>
+                <SortHeader label="Em execução agora" k="running" sort={sort} onSort={toggleSort} align="right" className="hidden @3xl:table-cell" />
               </tr>
             </thead>
             <tbody>
@@ -289,7 +291,7 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
                         </span>
                       ) : null}
                     </td>
-                    <td className="max-w-0 px-3 py-1.5">
+                    <td className="w-full max-w-0 min-w-40 px-3 py-1.5">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-medium">{i.name}</span>
                         {needsAttention(i) && <ShieldAlert size={13} className="shrink-0 text-warn" aria-label="Merece atenção" />}
@@ -299,17 +301,17 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
                     <td className="px-3 py-1.5 whitespace-nowrap">
                       <StatusBadge item={i} />
                     </td>
-                    <td className="px-3 py-1.5 text-[12px] whitespace-nowrap text-muted">{i.source_label}</td>
+                    <td className="hidden max-w-44 truncate px-3 py-1.5 text-[12px] text-muted @4xl:table-cell" title={i.source_label}>{i.source_label}</td>
                     <td className="px-3 py-1.5">
                       <span className={`rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap ${CATEGORY_STYLE[i.category]}`}>
                         {i.category_label}
-                        {i.provisional && " · provisório"}
+                        {i.provisional && <span className="hidden @2xl:inline"> · provisório</span>}
                       </span>
                     </td>
-                    <td className="px-3 py-1.5 text-[12px] whitespace-nowrap text-muted">
+                    <td className="hidden px-3 py-1.5 text-[12px] whitespace-nowrap text-muted @5xl:table-cell">
                       {i.change.allowed ? RISK[i.risk] : <span className="inline-flex items-center gap-1"><Lock size={11} /> Não alterável</span>}
                     </td>
-                    <td className="px-3 py-1.5 text-right text-[12px] whitespace-nowrap tabular-nums">
+                    <td className="hidden px-3 py-1.5 text-right text-[12px] whitespace-nowrap tabular-nums @3xl:table-cell">
                       {i.running ? formatBytes(i.running.memory_bytes) : <span className="text-faint">não</span>}
                     </td>
                   </tr>
@@ -333,12 +335,12 @@ export function Startup({ focusId }: { focusId?: string | null } = {}) {
       </div>
 
       {pickedItems.length > 0 && (
-        <div className="mx-8 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/50 bg-panel px-4 py-3 shadow-lg">
+        <div className="sticky bottom-4 z-20 mx-4 mb-4 flex md:mx-8 flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/50 bg-panel px-4 py-3 shadow-lg">
           <div className="text-[13px]">
             {toDisable > 0 && <span className="font-medium">{toDisable} para desativar</span>}
             {toDisable > 0 && toEnable > 0 && " · "}
             {toEnable > 0 && <span className="font-medium">{toEnable} para reativar</span>}
-            <div className="text-[11px] text-faint">Nada muda antes da revisão e da confirmação final.</div>
+            <div className="text-[11px] text-faint max-md:hidden">Nada muda antes da revisão e da confirmação final.</div>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setPicked(new Set())} className="rounded-md border border-line px-3 py-1.5 text-[13px] hover:border-fg/40">Desmarcar</button>
@@ -364,29 +366,6 @@ function StatusBadge({ item }: { item: StartupItem }) {
   );
 }
 
-function SortHeader({ label, k, sort, onSort, align }: {
-  label: string;
-  k: SortKey;
-  sort: { key: SortKey; desc: boolean };
-  onSort: (k: SortKey) => void;
-  align?: "right";
-}) {
-  const active = sort.key === k;
-  const Icon = sort.desc ? ArrowDown : ArrowUp;
-  return (
-    <th className="px-3 py-2 font-medium" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button
-        type="button"
-        onClick={() => onSort(k)}
-        className={`inline-flex items-center gap-1 hover:text-fg ${align === "right" ? "w-full justify-end" : ""} ${active ? "text-fg" : ""}`}
-      >
-        {label}
-        {active && <Icon size={12} />}
-      </button>
-    </th>
-  );
-}
-
 function StartupDetails({ i, onClose, onChange }: { i: StartupItem; onClose: () => void; onChange?: () => void }) {
   const run = i.running;
   const rows: [string, ReactNode][] = [
@@ -404,7 +383,7 @@ function StartupDetails({ i, onClose, onChange }: { i: StartupItem; onClose: () 
     ["Impacto na inicialização", <span className="text-muted">Não medido. {i.impact.reason}</span>],
   ];
   return (
-    <aside aria-label={`Detalhes de ${i.name}`} className="w-96 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel p-4">
+    <DetailPanel label={`Detalhes de ${i.name}`} onClose={onClose}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-lg leading-snug font-semibold break-words selectable">{i.name}</h2>
@@ -413,9 +392,6 @@ function StartupDetails({ i, onClose, onChange }: { i: StartupItem; onClose: () 
             <span>Confiança {CONFIDENCE[i.confidence]}</span>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Fechar detalhes" className="rounded p-1 text-muted hover:bg-panel-2 hover:text-fg">
-          <X size={16} />
-        </button>
       </div>
 
       <p className="mt-4 text-[13px] leading-relaxed">{i.recommendation}</p>
@@ -451,6 +427,6 @@ function StartupDetails({ i, onClose, onChange }: { i: StartupItem; onClose: () 
           </button>
         )}
       </div>
-    </aside>
+    </DetailPanel>
   );
 }

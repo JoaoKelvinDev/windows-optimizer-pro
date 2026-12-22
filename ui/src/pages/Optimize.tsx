@@ -105,8 +105,8 @@ export function Optimize({ onNavigate }: { onNavigate?: Navigate }) {
   const scan = data?.scan ?? null;
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-8 pb-4">
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-8 pt-5 md:pt-8 pb-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Otimização inteligente</h1>
           <p className="mt-1 text-sm text-muted">
@@ -115,7 +115,7 @@ export function Optimize({ onNavigate }: { onNavigate?: Navigate }) {
               : loading ? "Lendo recomendações…" : "Nenhuma análise completa ainda."}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {onNavigate && (
             <button type="button" onClick={() => onNavigate("analysis")}
               className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60">
@@ -129,7 +129,7 @@ export function Optimize({ onNavigate }: { onNavigate?: Navigate }) {
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-8 pb-6">
+      <div className="grow space-y-4 px-4 pb-6 md:px-8">
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
             <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
@@ -227,14 +227,14 @@ export function Optimize({ onNavigate }: { onNavigate?: Navigate }) {
       </div>
 
       {scan && visible.length > 0 && (
-        <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-panel px-8 py-3 text-[13px]">
+        <footer className="sticky bottom-0 z-20 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-panel px-4 md:px-8 py-3 text-[13px]">
           <span className="text-muted">
             {chosen.length} de {visible.length} selecionada(s)
             {chosen.some((a) => a.check.requires_admin) && (
               <span className="ml-2 inline-flex items-center gap-1 text-warn"><ShieldAlert size={13} /> inclui itens que pedem administrador (UAC)</span>
             )}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {mode === "safe" && safeIds.length > 0 && (
               <button type="button" onClick={() => setPicked((cur) => new Set([...cur, ...safeIds]))}
                 className="rounded-md border border-line px-2.5 py-1.5 hover:border-accent/60">
@@ -283,7 +283,7 @@ function ActionCard({ a, picked, onToggle, advanced }: { a: OptimizeAction; pick
             {open ? "Ocultar detalhes" : "Detalhes"}
           </button>
           {open && (
-            <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] sm:grid-cols-[auto_1fr]">
+            <dl className="mt-2 grid gap-x-4 gap-y-1 text-[12px] [overflow-wrap:anywhere] sm:grid-cols-[auto_minmax(0,1fr)]">
               <dt className="text-faint">O que será feito</dt><dd>{a.action}</dd>
               <dt className="text-faint">Por quê</dt><dd>{a.reason}</dd>
               <dt className="text-faint">Evidências</dt>

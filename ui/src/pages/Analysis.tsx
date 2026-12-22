@@ -97,7 +97,7 @@ export function Analysis({ onNavigate }: { onNavigate?: Navigate }) {
   const cancel = () => call("scan.cancel").catch((e) => setError(errorText(e)));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-8 py-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 md:px-8 py-5 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Análise completa</h1>

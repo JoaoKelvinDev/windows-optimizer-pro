@@ -507,7 +507,7 @@ Por isso a interface deve executá-la fora da thread da janela (Etapa 1C).
 - Relatórios de análises e medições têm limites próprios (20 análises, 10 medições/limpezas por tipo) e não
   dependem dessa retenção.
 - "Abrir pasta de dados" só abre `%LOCALAPPDATA%\WindowsOptimizerPro` no Explorador.
-- Compatibilidade de tela conferida pelo teste da janela real: as 14 telas na janela mínima (960×640) e com
+- Compatibilidade de tela conferida pelo teste da janela real: as 14 telas na janela mínima (640×480) e com
   zoom real de 125% do WebView2 (Ctrl + roda do mouse), sem rolagem horizontal. Escalas do Windows acima de
   125% com a janela mínima não foram testadas; textos muito longos (nomes de pacotes) quebram no meio.
 

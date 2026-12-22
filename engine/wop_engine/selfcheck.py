@@ -158,7 +158,7 @@ WINDOW_PROBE = r"""
   let h1 = "";
   for (let i = 0; i < 150 && !h1; i++) { h1 = ((document.querySelector("main h1") || {}).textContent || "").trim(); if (!h1) await wait(100); }
   const ping = await window.pywebview.api.call("system.ping", {});
-  return JSON.stringify({ h1, nav: document.querySelectorAll("nav button").length, ping: !!(ping && ping.ok),
+  return JSON.stringify({ h1, nav: document.querySelectorAll("nav li button").length, ping: !!(ping && ping.ok),
                           title: document.title, alert: !!document.querySelector('[role="alert"]') });
 })()
 """

@@ -44,7 +44,7 @@ export function Drivers() {
   ];
   const computer = data ? [data.computer.manufacturer, data.computer.model].filter(Boolean).join(" ") : "";
   return (
-    <div className="px-8 py-8">
+    <div className="px-4 md:px-8 py-5 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Drivers</h1>
@@ -64,7 +64,7 @@ export function Drivers() {
         )}
       </header>
 
-      <div role="tablist" aria-label="Verificações de drivers" className="mt-5 flex gap-5 border-b border-line">
+      <div role="tablist" aria-label="Verificações de drivers" className="mt-5 flex flex-wrap gap-x-5 border-b border-line">
         {tabs.map((t) => (
           <button
             key={t.id}

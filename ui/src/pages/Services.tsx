@@ -1,5 +1,7 @@
-import { ArrowDown, ArrowUp, Info, Lock, RefreshCw, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { Info, Lock, RefreshCw, Search, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { DetailPanel } from "../components/DetailPanel";
+import { SortHeader } from "../components/SortHeader";
 import { ServiceActions } from "../components/ServiceActions";
 import { formatBytes, formatPercent } from "../lib/format";
 import { call } from "../lib/rpc";
@@ -119,15 +121,15 @@ export function Services() {
     setSort((cur) => (cur.key === key ? { key, desc: !cur.desc } : { key, desc: key === "memory" }));
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-8 pb-4">
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-8 pt-5 md:pt-8 pb-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Serviços do Windows</h1>
           <p className="mt-1 text-sm text-muted">
             {data ? `${data.summary.total} serviços: ${data.summary.running} em execução e ${data.summary.stopped} parados.` : "Lendo serviços…"}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <p className="flex items-center gap-1.5 text-[12px] text-faint">
             <Lock size={13} /> Nada muda sem sua escolha: alterações são feitas um serviço por vez, com revisão, dupla confirmação e permissão de administrador (UAC).
           </p>
@@ -135,14 +137,14 @@ export function Services() {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
           >
             <RefreshCw size={14} /> {loading ? "Lendo…" : "Atualizar lista"}
           </button>
         </div>
       </header>
 
-      <div className="space-y-2.5 px-8 pb-3">
+      <div className="space-y-2.5 px-4 md:px-8 pb-3">
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
             <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
@@ -179,17 +181,17 @@ export function Services() {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4 px-8 pb-6">
-        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
+      <div className="flex min-h-80 grow basis-80 gap-4 px-4 pb-6 md:px-8">
+        <div className="@container min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
           <table className="w-full border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-panel text-left text-[12px] text-muted">
               <tr className="border-b border-line">
                 <SortHeader label="Serviço" k="name" sort={sort} onSort={toggleSort} />
                 <SortHeader label="Estado" k="state" sort={sort} onSort={toggleSort} />
-                <SortHeader label="Inicialização" k="start" sort={sort} onSort={toggleSort} />
+                <SortHeader label="Inicialização" k="start" sort={sort} onSort={toggleSort} className="hidden @2xl:table-cell" />
                 <SortHeader label="Classe" k="class" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-2 font-medium">Fabricante</th>
-                <SortHeader label="Memória do processo" k="memory" sort={sort} onSort={toggleSort} align="right" />
+                <th className="hidden px-3 py-2 font-medium @5xl:table-cell">Fabricante</th>
+                <SortHeader label="Memória do processo" k="memory" sort={sort} onSort={toggleSort} align="right" className="hidden @4xl:table-cell" />
               </tr>
             </thead>
             <tbody>
@@ -205,7 +207,7 @@ export function Services() {
                     aria-selected={active}
                     className={`cursor-default border-b border-line/60 ${active ? "bg-accent/10" : "hover:bg-panel-2"}`}
                   >
-                    <td className="max-w-0 px-3 py-1.5">
+                    <td className="w-full max-w-0 min-w-40 px-3 py-1.5">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-medium">{s.display_name}</span>
                         {needsAttention(s) && <ShieldAlert size={13} className="shrink-0 text-warn" aria-label="Merece atenção" />}
@@ -218,17 +220,17 @@ export function Services() {
                         {s.state_label}
                       </span>
                     </td>
-                    <td className="max-w-44 truncate px-3 py-1.5 text-[12px] text-muted" title={s.start_label}>
+                    <td className="hidden max-w-44 truncate px-3 py-1.5 text-[12px] text-muted @2xl:table-cell" title={s.start_label}>
                       {s.start_label}
                     </td>
                     <td className="px-3 py-1.5">
                       <span className={`rounded px-1.5 py-0.5 text-[11px] whitespace-nowrap ${CLASS_STYLE[s.class]}`}>
                         {s.class_label}
-                        {s.provisional && " · provisório"}
+                        {s.provisional && <span className="hidden @2xl:inline"> · provisório</span>}
                       </span>
                     </td>
-                    <td className="max-w-40 truncate px-3 py-1.5 text-[12px] text-muted">{s.publisher ?? "—"}</td>
-                    <td className="px-3 py-1.5 text-right text-[12px] whitespace-nowrap tabular-nums">
+                    <td className="hidden max-w-40 truncate px-3 py-1.5 text-[12px] text-muted @5xl:table-cell">{s.publisher ?? "—"}</td>
+                    <td className="hidden px-3 py-1.5 text-right text-[12px] whitespace-nowrap tabular-nums @4xl:table-cell">
                       {s.running?.memory_bytes != null ? formatBytes(s.running.memory_bytes) : <span className="text-faint">—</span>}
                     </td>
                   </tr>
@@ -295,29 +297,6 @@ function ChipGroup<T extends string>({ label, chips, value, onChange }: {
   );
 }
 
-function SortHeader({ label, k, sort, onSort, align }: {
-  label: string;
-  k: SortKey;
-  sort: { key: SortKey; desc: boolean };
-  onSort: (k: SortKey) => void;
-  align?: "right";
-}) {
-  const active = sort.key === k;
-  const Icon = sort.desc ? ArrowDown : ArrowUp;
-  return (
-    <th className="px-3 py-2 font-medium" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button
-        type="button"
-        onClick={() => onSort(k)}
-        className={`inline-flex items-center gap-1 hover:text-fg ${align === "right" ? "w-full justify-end" : ""} ${active ? "text-fg" : ""}`}
-      >
-        {label}
-        {active && <Icon size={12} />}
-      </button>
-    </th>
-  );
-}
-
 function ServiceLink({ name, byName, onSelect }: { name: string; byName: Map<string, ServiceInfo>; onSelect: (n: string) => void }) {
   const target = byName.get(name.toLowerCase());
   if (!target) return <span className="text-faint">{name} (não instalado)</span>;
@@ -352,7 +331,7 @@ function ServiceDetails({ s, byName, onSelect, onClose, actions }: {
       : "Não está em execução"],
   ];
   return (
-    <aside aria-label={`Detalhes de ${s.display_name}`} className="w-[26rem] shrink-0 overflow-y-auto rounded-lg border border-line bg-panel p-4">
+    <DetailPanel label={`Detalhes de ${s.display_name}`} onClose={onClose} wide>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-lg leading-snug font-semibold break-words selectable">{s.display_name}</h2>
@@ -361,9 +340,6 @@ function ServiceDetails({ s, byName, onSelect, onClose, actions }: {
             <span>Confiança {CONFIDENCE[s.confidence]}</span>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Fechar detalhes" className="rounded p-1 text-muted hover:bg-panel-2 hover:text-fg">
-          <X size={16} />
-        </button>
       </div>
 
       {s.description && <p className="mt-3 text-[12px] leading-relaxed text-muted selectable">{s.description}</p>}
@@ -422,6 +398,6 @@ function ServiceDetails({ s, byName, onSelect, onClose, actions }: {
         {s.change.level !== "blocked" && <div className="mt-1 text-faint">{s.change.restore}</div>}
       </div>
       {actions}
-    </aside>
+    </DetailPanel>
   );
 }

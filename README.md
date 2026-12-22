@@ -135,7 +135,7 @@ explícita e dupla confirmação.
   desempenho, incluir armazenamento na análise completa, retenção do histórico, pasta de dados e versão).
   A retenção vem em **"Sempre"**; com um prazo escolhido, só saem registros do próprio app que não podem
   mais ser desfeitos; se algo for sair, o app mostra antes quantos são e pede confirmação. Todas as telas foram conferidas
-  na janela mínima (960×640) e com zoom de 125%, sem rolagem horizontal.
+  na janela mínima (640×480) e com zoom de 125%, sem rolagem horizontal.
 - **Etapa 6A** concluída: **executável** `WindowsOptimizerPro.exe` (versão 1.0.0, ~28 MB em pasta única,
   sem console, ícone próprio). Quem usa não precisa de Python nem Node.js. As operações de administrador
   abrem o próprio executável pelo UAC.
@@ -156,6 +156,8 @@ explícita e dupla confirmação.
 - **Etapa D-3** concluída: aba **Componentes de programas** na tela Drivers. Confere Visual C++, .NET, DirectX e recursos
   de mídia, mostra a mensagem de erro que o programa exibe quando falta um deles e abre a página oficial.
 - **Versão 1.1.0**: tela Drivers completa (D-1 a D-3).
+- **Versão 1.1.1**: interface adaptável. A janela não abre mais maior que a área útil da tela, o menu vira ícones em janelas
+  estreitas, os detalhes abrem por cima da tabela e as barras de ação ficam sempre visíveis.
 
 Todos os módulos da barra lateral estão ativos, **sem dados simulados nem botões fictícios**.
 

@@ -6,7 +6,9 @@ sem servidor HTTP nem porta local. Desenvolvimento (--dev): carrega o Vite em 12
 
 from __future__ import annotations
 
+import ctypes
 import sys
+from ctypes import wintypes
 from pathlib import Path
 from typing import Any, Callable
 
@@ -33,18 +35,45 @@ def ui_index() -> Path:
     return index
 
 
+MIN_SIZE = (640, 480)
+IDEAL_SIZE = (1280, 820)
+EDGE_MARGIN = 24  # folga até as bordas da área útil
+
+
+def work_area() -> tuple[int, int] | None:
+    """Área útil da tela principal (sem a barra de tarefas), em pixels lógicos como os do pywebview."""
+    rect = wintypes.RECT()
+    try:
+        if not ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):  # SPI_GETWORKAREA
+            return None
+        scale = ctypes.windll.user32.GetDpiForSystem() / 96 or 1  # 1 quando o Windows já entrega em pixels lógicos
+    except (AttributeError, OSError):
+        return None
+    return int((rect.right - rect.left) / scale), int((rect.bottom - rect.top) / scale)
+
+
+def window_sizes(area: tuple[int, int] | None) -> tuple[tuple[int, int], tuple[int, int]]:
+    """(tamanho inicial, tamanho mínimo): a janela nunca abre maior que a tela, senão o rodapé fica atrás da barra."""
+    if not area or min(area) <= 0:
+        return IDEAL_SIZE, MIN_SIZE
+    minimum = (min(MIN_SIZE[0], area[0]), min(MIN_SIZE[1], area[1]))
+    size = tuple(max(m, min(i, a - EDGE_MARGIN)) for i, a, m in zip(IDEAL_SIZE, area, minimum))
+    return size, minimum  # type: ignore[return-value]
+
+
 def create_window(*, dev: bool = False) -> Any:
     import webview
 
     url = DEV_URL if dev else ui_index().as_uri()
     log.info("Abrindo janela (%s)", "dev" if dev else "produção")
+    (width, height), min_size = window_sizes(work_area())
     window = webview.create_window(
         TITLE,
         url=url,
         js_api=Bridge(),
-        width=1280,
-        height=820,
-        min_size=(960, 640),
+        width=width,
+        height=height,
+        min_size=min_size,
         background_color="#0B0D12",
         text_select=True,
     )

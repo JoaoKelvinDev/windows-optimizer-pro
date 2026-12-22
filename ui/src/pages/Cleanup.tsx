@@ -124,7 +124,7 @@ export function Cleanup() {
   const selectedBytes = selectedCats.reduce((n, c) => n + c.recoverable_bytes, 0);
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-8 py-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 md:px-8 py-5 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Limpeza inteligente</h1>
@@ -144,7 +144,7 @@ export function Cleanup() {
 
       {running && progress ? (
         <section aria-label="Análise em andamento" className="rounded-lg border border-line bg-panel p-4">
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 text-[13px]">
               <span className="font-medium">Analisando…</span>{" "}
               <span className="text-muted tabular-nums">
@@ -194,11 +194,11 @@ export function Cleanup() {
       <QuarantinePanel refreshKey={qKey} onPlan={openPlan} onError={setError} />
 
       {selectedCats.length > 0 && !running && (
-        <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/50 bg-panel px-4 py-3 shadow-lg">
+        <div className="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-accent/50 bg-panel px-4 py-3 shadow-lg">
           <div className="text-[13px]">
             <span className="font-medium">{selectedCats.length} categoria(s)</span>{" "}
             <span className="text-muted">· até {formatBytes(selectedBytes)} na última análise</span>
-            <div className="text-[11px] text-faint">A lista exata é montada agora e mostrada antes de qualquer alteração.</div>
+            <div className="text-[11px] text-faint max-md:hidden">A lista exata é montada agora e mostrada antes de qualquer alteração.</div>
           </div>
           <div className="flex gap-2">
             <button type="button" onClick={() => setSelected(new Set())} className="rounded-md border border-line px-3 py-1.5 text-[13px] hover:border-fg/40">Limpar seleção</button>

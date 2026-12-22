@@ -1,4 +1,6 @@
-import { ArrowDown, ArrowUp, Info, Lock, Pause, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { Info, Lock, Pause, Search, ShieldAlert, TriangleAlert } from "lucide-react";
+import { DetailPanel } from "../components/DetailPanel";
+import { SortHeader } from "../components/SortHeader";
 import { ProcessActions } from "../components/ProcessActions";
 import type { Navigate } from "../nav";
 import { useMemo, useState, type ReactNode } from "react";
@@ -92,8 +94,8 @@ export function Processes({ onNavigate }: { onNavigate?: Navigate } = {}) {
   ];
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-8 pb-4">
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-8 pt-5 md:pt-8 pb-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Processos</h1>
           <p className="mt-1 flex items-center gap-2 text-sm text-muted">
@@ -114,7 +116,7 @@ export function Processes({ onNavigate }: { onNavigate?: Navigate } = {}) {
         </p>
       </header>
 
-      <div className="space-y-3 px-8 pb-3">
+      <div className="space-y-3 px-4 md:px-8 pb-3">
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
             <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
@@ -166,17 +168,17 @@ export function Processes({ onNavigate }: { onNavigate?: Navigate } = {}) {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4 px-8 pb-6">
-        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
+      <div className="flex min-h-80 grow basis-80 gap-4 px-4 pb-6 md:px-8">
+        <div className="@container min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
           <table className="w-full border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-panel text-left text-[12px] text-muted">
               <tr className="border-b border-line">
                 <SortHeader label="Processo" k="name" sort={sort} onSort={toggleSort} />
-                <SortHeader label="PID" k="pid" sort={sort} onSort={toggleSort} align="right" />
+                <SortHeader label="PID" k="pid" sort={sort} onSort={toggleSort} align="right" className="hidden @xl:table-cell" />
                 <SortHeader label="CPU" k="cpu" sort={sort} onSort={toggleSort} align="right" />
                 <SortHeader label="Memória" k="memory" sort={sort} onSort={toggleSort} align="right" />
                 <SortHeader label="Classificação" k="category" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-2 font-medium">Assinatura</th>
+                <th className="hidden px-3 py-2 font-medium @3xl:table-cell">Assinatura</th>
               </tr>
             </thead>
             <tbody>
@@ -192,7 +194,7 @@ export function Processes({ onNavigate }: { onNavigate?: Navigate } = {}) {
                     aria-selected={active}
                     className={`cursor-default border-b border-line/60 ${active ? "bg-accent/10" : "hover:bg-panel-2"}`}
                   >
-                    <td className="max-w-0 px-3 py-1.5">
+                    <td className="w-full max-w-0 min-w-40 px-3 py-1.5">
                       <div className="flex items-center gap-1.5">
                         <span className="truncate font-medium">{p.name}</span>
                         {p.flags.includes("high_usage") && <span title="Consumo elevado" className="size-1.5 shrink-0 rounded-full bg-warn" />}
@@ -200,17 +202,17 @@ export function Processes({ onNavigate }: { onNavigate?: Navigate } = {}) {
                       </div>
                       <div className="truncate text-[11px] text-faint">{p.related_app ?? p.description ?? p.company ?? " "}</div>
                     </td>
-                    <td className="px-3 py-1.5 text-right font-mono text-[12px] text-muted tabular-nums">{p.pid}</td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
+                    <td className="hidden px-3 py-1.5 text-right font-mono text-[12px] text-muted tabular-nums @xl:table-cell">{p.pid}</td>
+                    <td className="px-3 py-1.5 text-right whitespace-nowrap tabular-nums">
                       {p.cpu_percent === null ? <Dash title="Ainda medindo ou sem acesso" /> : formatPercent(p.cpu_percent)}
                     </td>
-                    <td className="px-3 py-1.5 text-right tabular-nums">
+                    <td className="px-3 py-1.5 text-right whitespace-nowrap tabular-nums">
                       {p.memory_bytes === null ? <Dash title="O Windows negou acesso a este dado" /> : formatBytes(p.memory_bytes)}
                     </td>
                     <td className="px-3 py-1.5">
                       <CategoryBadge p={p} />
                     </td>
-                    <td className="max-w-40 truncate px-3 py-1.5 text-[12px] text-muted">
+                    <td className="hidden max-w-40 truncate px-3 py-1.5 text-[12px] text-muted @3xl:table-cell">
                       {p.exe ? p.signature.status_text : <Dash title="Sem caminho do arquivo" />}
                     </td>
                   </tr>
@@ -254,32 +256,6 @@ function CategoryBadge({ p }: { p: ProcessInfo }) {
   );
 }
 
-function SortHeader({ label, k, sort, onSort, align }: {
-  label: string;
-  k: SortKey;
-  sort: { key: SortKey; desc: boolean };
-  onSort: (k: SortKey) => void;
-  align?: "right";
-}) {
-  const active = sort.key === k;
-  const Icon = sort.desc ? ArrowDown : ArrowUp;
-  return (
-    <th
-      className="px-3 py-2 font-medium"
-      aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}
-    >
-      <button
-        type="button"
-        onClick={() => onSort(k)}
-        className={`inline-flex items-center gap-1 hover:text-fg ${align === "right" ? "w-full justify-end" : ""} ${active ? "text-fg" : ""}`}
-      >
-        {label}
-        {active && <Icon size={12} />}
-      </button>
-    </th>
-  );
-}
-
 function ProcessDetails({ p, ended, onClose, onNavigate }: { p: ProcessInfo; ended: boolean; onClose: () => void; onNavigate?: Navigate }) {
   const rows: [string, ReactNode][] = [
     ["Caminho", p.exe ?? "Não disponível (acesso negado pelo Windows)"],
@@ -296,7 +272,7 @@ function ProcessDetails({ p, ended, onClose, onNavigate }: { p: ProcessInfo; end
     ["Janela aberta", p.has_window ? "Sim" : "Não"],
   ];
   return (
-    <aside aria-label={`Detalhes de ${p.name}`} className="w-96 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel p-4">
+    <DetailPanel label={`Detalhes de ${p.name}`} onClose={onClose}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="truncate font-display text-lg font-semibold selectable">{p.name}</h2>
@@ -305,9 +281,6 @@ function ProcessDetails({ p, ended, onClose, onNavigate }: { p: ProcessInfo; end
             <span>Confiança {CONFIDENCE[p.confidence]}</span>
           </div>
         </div>
-        <button type="button" onClick={onClose} aria-label="Fechar detalhes" className="rounded p-1 text-muted hover:bg-panel-2 hover:text-fg">
-          <X size={16} />
-        </button>
       </div>
 
       {ended && (
@@ -355,6 +328,6 @@ function ProcessDetails({ p, ended, onClose, onNavigate }: { p: ProcessInfo; end
         <div className="text-faint">Risco de encerrar: <span className="text-fg">{RISK[p.risk]}</span></div>
       </div>
       <ProcessActions key={`${p.pid}:${p.create_time}`} p={p} ended={ended} onNavigate={onNavigate} />
-    </aside>
+    </DetailPanel>
   );
 }

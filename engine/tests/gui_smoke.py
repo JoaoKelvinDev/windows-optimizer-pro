@@ -438,7 +438,7 @@ new Promise((resolve) => setTimeout(() => resolve(JSON.stringify({ fatal: "sonda
 LAYOUT_PROBE = r"""
 (async () => { try {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  const names = [...document.querySelectorAll("nav button")].map((b) => b.textContent.trim());
+  const names = [...document.querySelectorAll('nav[aria-label="Módulos"] li button')].map((b) => b.textContent.trim());
   const out = [];
   for (const name of names) {
     [...document.querySelectorAll("nav button")].find((b) => b.textContent.trim() === name).click();
@@ -483,7 +483,7 @@ def run_layout(window) -> dict:
     def once() -> dict:
         # a janela pode ter mudado de tamanho (ex.: maximizada) desde a última medição: volta ao mínimo sempre
         window.restore()
-        window.resize(960, 640)  # o mínimo da janela (min_size)
+        window.resize(*app.MIN_SIZE)  # o mínimo da janela (min_size)
         time.sleep(1.5)
         box: list = []
         done = threading.Event()

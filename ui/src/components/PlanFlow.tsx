@@ -101,7 +101,7 @@ export function PlanFlow({ plan, title, onClose }: Props) {
   const stop = () => call("plan.cancel", { plan_id: plan.id }).catch((e) => setError(errorText(e)));
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/60 p-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-3 sm:p-6">
       <div role="dialog" aria-modal="true" aria-label={title} className="flex max-h-full w-full max-w-3xl flex-col rounded-xl border border-line bg-panel shadow-xl">
         <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
@@ -238,7 +238,7 @@ function Steps({ step }: { step: Step }) {
   const labels: [Step, string][] = [["review", "1. Revisão"], ["final", "2. Confirmação final"], ["running", "3. Execução"]];
   const order = { review: 0, final: 1, running: 2, result: 2 };
   return (
-    <ol className="mt-1 flex gap-3 text-[11px]">
+    <ol className="mt-1 flex flex-wrap gap-x-3 text-[11px]">
       {labels.map(([s, l]) => (
         <li key={s} className={order[s] === order[step] ? "font-medium text-accent" : order[s] < order[step] ? "text-muted" : "text-faint"}>{l}</li>
       ))}

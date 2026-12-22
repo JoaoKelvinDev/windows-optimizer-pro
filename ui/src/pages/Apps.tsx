@@ -1,9 +1,11 @@
-import { ArrowDown, ArrowUp, ExternalLink, Info, Lock, RefreshCw, Search, TriangleAlert, X } from "lucide-react";
+import { ExternalLink, Info, Lock, RefreshCw, Search, TriangleAlert } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { formatBytes, formatDate } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { AppCategory, InstalledApp } from "../lib/types";
 import { useApps } from "../lib/useApps";
+import { DetailPanel } from "../components/DetailPanel";
+import { SortHeader } from "../components/SortHeader";
 import { AppUninstall } from "../components/AppUninstall";
 
 const CATEGORY_ORDER: AppCategory[] = ["third_party", "microsoft", "windows", "runtime", "driver"];
@@ -98,15 +100,15 @@ export function Apps() {
   const openSettings = async () => setSettingsError(await openWindowsAppsSettings());
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-8 pb-4">
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-8 pt-5 md:pt-8 pb-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Aplicativos instalados</h1>
           <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
             <Lock size={13} /> Nada é desinstalado sem sua escolha: um aplicativo por vez, pelo desinstalador oficial e com dupla confirmação.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => void openSettings()}
@@ -118,14 +120,14 @@ export function Apps() {
             type="button"
             onClick={refresh}
             disabled={loading}
-            className="inline-flex items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-line bg-panel-2 px-2.5 py-1.5 text-[13px] hover:border-accent/60 disabled:opacity-50"
           >
             <RefreshCw size={14} /> {loading ? "Lendo…" : "Atualizar lista"}
           </button>
         </div>
       </header>
 
-      <div className="space-y-3 px-8 pb-3">
+      <div className="space-y-3 px-4 md:px-8 pb-3">
         {(error || settingsError) && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
             <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
@@ -182,17 +184,17 @@ export function Apps() {
         )}
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4 px-8 pb-6">
-        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
+      <div className="flex min-h-80 grow basis-80 gap-4 px-4 pb-6 md:px-8">
+        <div className="@container min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
           <table className="w-full border-collapse text-[13px]">
             <thead className="sticky top-0 z-10 bg-panel text-left text-[12px] text-muted">
               <tr className="border-b border-line">
                 <SortHeader label="Aplicativo" k="name" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-2 font-medium">Versão</th>
-                <SortHeader label="Instalado em" k="date" sort={sort} onSort={toggleSort} />
+                <th className="hidden px-3 py-2 font-medium @3xl:table-cell">Versão</th>
+                <SortHeader label="Instalado em" k="date" sort={sort} onSort={toggleSort} className="hidden @2xl:table-cell" />
                 <SortHeader label="Tamanho" k="size" sort={sort} onSort={toggleSort} align="right" />
                 <SortHeader label="Classificação" k="category" sort={sort} onSort={toggleSort} />
-                <th className="px-3 py-2 font-medium">Desinstalação</th>
+                <th className="hidden px-3 py-2 font-medium @5xl:table-cell">Desinstalação</th>
               </tr>
             </thead>
             <tbody>
@@ -208,12 +210,12 @@ export function Apps() {
                     aria-selected={active}
                     className={`cursor-default border-b border-line/60 ${active ? "bg-accent/10" : "hover:bg-panel-2"}`}
                   >
-                    <td className="max-w-0 px-3 py-1.5">
+                    <td className="w-full max-w-0 min-w-40 px-3 py-1.5">
                       <div className="truncate font-medium">{a.name}</div>
                       <div className="truncate text-[11px] text-faint">{a.publisher ?? "Fabricante não registrado"}</div>
                     </td>
-                    <td className="max-w-28 truncate px-3 py-1.5 text-[12px] text-muted">{a.version ?? "—"}</td>
-                    <td className="px-3 py-1.5 text-[12px] whitespace-nowrap text-muted tabular-nums">
+                    <td className="hidden max-w-28 truncate px-3 py-1.5 text-[12px] text-muted @3xl:table-cell">{a.version ?? "—"}</td>
+                    <td className="hidden px-3 py-1.5 text-[12px] whitespace-nowrap text-muted tabular-nums @2xl:table-cell">
                       {a.install_date ? formatDate(a.install_date) : "—"}
                     </td>
                     <td className="px-3 py-1.5 text-right whitespace-nowrap tabular-nums">
@@ -224,7 +226,7 @@ export function Apps() {
                         {a.category_label}
                       </span>
                     </td>
-                    <td className="max-w-44 truncate px-3 py-1.5 text-[12px] text-muted">{a.uninstall.label}</td>
+                    <td className="hidden max-w-44 truncate px-3 py-1.5 text-[12px] text-muted @5xl:table-cell">{a.uninstall.label}</td>
                   </tr>
                 );
               })}
@@ -258,29 +260,6 @@ function SizeCell({ size }: { size: InstalledApp["size"] }) {
   );
 }
 
-function SortHeader({ label, k, sort, onSort, align }: {
-  label: string;
-  k: SortKey;
-  sort: { key: SortKey; desc: boolean };
-  onSort: (k: SortKey) => void;
-  align?: "right";
-}) {
-  const active = sort.key === k;
-  const Icon = sort.desc ? ArrowDown : ArrowUp;
-  return (
-    <th className="px-3 py-2 font-medium" aria-sort={active ? (sort.desc ? "descending" : "ascending") : "none"}>
-      <button
-        type="button"
-        onClick={() => onSort(k)}
-        className={`inline-flex items-center gap-1 hover:text-fg ${align === "right" ? "w-full justify-end" : ""} ${active ? "text-fg" : ""}`}
-      >
-        {label}
-        {active && <Icon size={12} />}
-      </button>
-    </th>
-  );
-}
-
 function sizeText(size: InstalledApp["size"]): ReactNode {
   if (size.status === "pending") return "Calculando…";
   if (size.status === "unavailable" || size.bytes === null) return `Não calculável. ${size.reason ?? ""}`;
@@ -307,15 +286,12 @@ function AppDetails({ a, onClose, onOpenSettings, onFinished }: { a: InstalledAp
     ["Instalado para", a.scope === "machine" ? "Todos os usuários" : "Somente este usuário"],
   ];
   return (
-    <aside aria-label={`Detalhes de ${a.name}`} className="w-96 shrink-0 overflow-y-auto rounded-lg border border-line bg-panel p-4">
+    <DetailPanel label={`Detalhes de ${a.name}`} onClose={onClose}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h2 className="font-display text-lg leading-snug font-semibold break-words selectable">{a.name}</h2>
           <span className={`mt-1 inline-block rounded px-1.5 py-0.5 text-[11px] ${CATEGORY_STYLE[a.category]}`}>{a.category_label}</span>
         </div>
-        <button type="button" onClick={onClose} aria-label="Fechar detalhes" className="rounded p-1 text-muted hover:bg-panel-2 hover:text-fg">
-          <X size={16} />
-        </button>
       </div>
 
       <p className="mt-4 text-[13px] leading-relaxed">{a.recommendation}</p>
@@ -370,6 +346,6 @@ function AppDetails({ a, onClose, onOpenSettings, onFinished }: { a: InstalledAp
       </dl>
 
       <AppUninstall key={a.id} a={a} onOpenSettings={onOpenSettings} onFinished={onFinished} />
-    </aside>
+    </DetailPanel>
   );
 }

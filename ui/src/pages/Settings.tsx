@@ -24,7 +24,7 @@ const selectCls = "rounded-md border border-line bg-panel-2 px-2 py-1 text-[13px
 function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line/50 py-3 first:border-t-0">
-      <div className="min-w-0 max-w-xl">
+      <div className="min-w-0 max-w-xl [overflow-wrap:anywhere]">
         <div className="text-[13px]">{label}</div>
         {hint && <div className="text-[12px] text-faint">{hint}</div>}
       </div>
@@ -103,7 +103,7 @@ export function Settings() {
   const retention = settings?.["history.retention_days"] ?? 0;
 
   return (
-    <div className="mx-auto max-w-4xl space-y-5 px-8 py-8">
+    <div className="mx-auto max-w-4xl space-y-5 px-4 md:px-8 py-5 md:py-8">
       <header>
         <h1 className="font-display text-2xl font-semibold">Configurações</h1>
         <p className="mt-1 text-sm text-muted">Preferências do aplicativo. Nada aqui altera o Windows: tudo fica no banco do próprio aplicativo.</p>
@@ -175,7 +175,7 @@ export function Settings() {
                 <FolderOpen size={14} /> Abrir pasta
               </button>
             </Row>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 border-t border-line/50 py-3 text-[12px]">
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 border-t border-line/50 py-3 text-[12px]">
               <dt className="text-faint">Banco de dados</dt><dd className="tabular-nums">{formatBytes(info.database_bytes)}</dd>
               <dt className="text-faint">Quarentena</dt>
               <dd className="tabular-nums">{formatBytes(info.quarantine_bytes)} · {nf.format(info.quarantine_files)} arquivo(s) <span className="text-faint">— gerenciada na tela Limpeza inteligente; o espaço só volta ao esvaziar.</span></dd>
@@ -195,7 +195,7 @@ export function Settings() {
           </div>
         </div>
         {info && (
-          <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 py-2 text-[12px]">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-1 py-2 text-[12px]">
             <dt className="text-faint">Versão</dt><dd>Windows Optimizer Pro {info.engine}{info.frozen ? "" : " (desenvolvimento)"}</dd>
             <dt className="text-faint">Motor</dt><dd>Python {info.python} · esquema do banco v{info.schema_version}</dd>
             <dt className="text-faint">Índice de saúde</dt><dd>Metodologia v{info.health_methodology}</dd>
@@ -206,7 +206,7 @@ export function Settings() {
           Tudo é analisado no próprio computador. O aplicativo só usa a internet quando você clica em verificar atualizações de drivers, pelo Windows Update. Analisar não altera nada: qualquer mudança exige sua seleção e dupla confirmação.
         </p>
         <p className="flex items-start gap-2 pb-2 text-[12px] text-faint">
-          <Info size={14} className="mt-0.5 shrink-0" /> O tamanho mínimo da janela é 960 × 640.
+          <Info size={14} className="mt-0.5 shrink-0" /> O tamanho mínimo da janela é 640 × 480.
         </p>
       </Section>
     </div>

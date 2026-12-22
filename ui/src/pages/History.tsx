@@ -1,5 +1,6 @@
-import { RefreshCw, RotateCcw, Search, ShieldAlert, TriangleAlert, X } from "lucide-react";
+import { RefreshCw, RotateCcw, Search, ShieldAlert, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { DetailPanel } from "../components/DetailPanel";
 import { formatBytes, formatDateTime } from "../lib/format";
 import { call, EngineError } from "../lib/rpc";
 import type { HistoryDetail, HistoryItem, HistoryList, RestoreGroupResult } from "../lib/types";
@@ -82,8 +83,8 @@ export function History() {
     `rounded-full border px-2.5 py-1 text-[12px] transition-colors ${active ? "border-accent/60 bg-accent/10 text-fg" : "border-line text-muted hover:text-fg"}`;
 
   return (
-    <div className="flex h-full flex-col">
-      <header className="flex flex-wrap items-end justify-between gap-4 px-8 pt-8 pb-4">
+    <div className="flex min-h-full flex-col">
+      <header className="flex flex-wrap items-end justify-between gap-4 px-4 md:px-8 pt-5 md:pt-8 pb-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Histórico</h1>
           <p className="mt-1 text-sm text-muted">
@@ -98,7 +99,7 @@ export function History() {
         </button>
       </header>
 
-      <div className="space-y-2 px-8 pb-3">
+      <div className="space-y-2 px-4 md:px-8 pb-3">
         {error && (
           <div role="alert" className="flex items-start gap-2 rounded-lg border border-bad/40 bg-bad/5 px-4 py-3 text-[13px]">
             <TriangleAlert size={16} className="mt-0.5 shrink-0 text-bad" />
@@ -126,8 +127,8 @@ export function History() {
         </div>
       </div>
 
-      <div className="flex min-h-0 flex-1 gap-4 px-8 pb-6">
-        <div className="min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
+      <div className="flex min-h-80 grow basis-80 gap-4 px-4 pb-6 md:px-8">
+        <div className="@container min-w-0 flex-1 overflow-auto rounded-lg border border-line bg-panel">
           {items.length === 0 && !loading ? (
             <p className="px-4 py-6 text-center text-[13px] text-muted">
               {period || module || result || source || query.trim() ? "Nenhuma alteração com estes filtros." : "Nenhuma alteração feita pelo aplicativo ainda."}
@@ -138,9 +139,9 @@ export function History() {
                 <tr className="border-b border-line">
                   <th className="px-3 py-2 font-medium">Quando</th>
                   <th className="px-3 py-2 font-medium">Alteração</th>
-                  <th className="px-3 py-2 font-medium">Origem</th>
+                  <th className="hidden px-3 py-2 font-medium @4xl:table-cell">Origem</th>
                   <th className="px-3 py-2 font-medium">Resultado</th>
-                  <th className="px-3 py-2 text-right font-medium">Espaço (estimado → medido)</th>
+                  <th className="hidden px-3 py-2 text-right font-medium @3xl:table-cell">Espaço (estimado → medido)</th>
                   <th className="px-3 py-2 font-medium">Desfazer</th>
                 </tr>
               </thead>
@@ -152,14 +153,14 @@ export function History() {
                     <tr key={i.operation_id} tabIndex={0} aria-selected={active} onClick={open}
                       onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), open())}
                       className={`cursor-default border-b border-line/60 ${active ? "bg-accent/10" : "hover:bg-panel-2"}`}>
-                      <td className="px-3 py-2 whitespace-nowrap text-muted tabular-nums">{formatDateTime(i.started_at)}</td>
-                      <td className="px-3 py-2">
+                      <td className="px-3 py-2 text-muted tabular-nums @2xl:whitespace-nowrap">{formatDateTime(i.started_at)}</td>
+                      <td className="w-full min-w-40 px-3 py-2 [overflow-wrap:anywhere]">
                         <span className="font-medium">{i.name ?? "—"}</span>
                         <div className="text-[12px] text-faint">{typeLabel(i.operation_type)} · plano {i.plan_id}</div>
                       </td>
-                      <td className="px-3 py-2 text-muted">{i.source_label ?? "—"}</td>
+                      <td className="hidden px-3 py-2 text-muted @4xl:table-cell">{i.source_label ?? "—"}</td>
                       <td className={`px-3 py-2 ${RESULT_TONE[i.result] ?? ""}`}>{i.result_label}</td>
-                      <td className="px-3 py-2 text-right tabular-nums text-muted">{space(i)}</td>
+                      <td className="hidden px-3 py-2 text-right text-muted tabular-nums @3xl:table-cell">{space(i)}</td>
                       <td className="px-3 py-2 text-[12px]">
                         {i.undo.available ? <span className="text-accent">Disponível</span>
                           : i.undo.reverted_at ? <span className="text-faint">Desfeita</span> : <span className="text-faint">—</span>}
@@ -270,17 +271,14 @@ function Details({ id, onClose, onChanged }: { id: number; onClose: () => void; 
   ] : [];
 
   return (
-    <aside aria-label="Detalhes da alteração" className="w-[26rem] shrink-0 overflow-y-auto rounded-lg border border-line bg-panel p-4 text-[13px]">
-      <div className="flex items-start justify-between gap-2">
-        <h2 className="font-medium">{d?.name ?? "Alteração"}</h2>
-        <button type="button" aria-label="Fechar detalhes" onClick={onClose} className="text-muted hover:text-fg"><X size={16} /></button>
-      </div>
+    <DetailPanel label="Detalhes da alteração" onClose={onClose} wide>
+      <h2 className="font-medium [overflow-wrap:anywhere]">{d?.name ?? "Alteração"}</h2>
       {!d && !error && <p className="mt-2 text-muted">Lendo…</p>}
       {error && <p role="alert" className="mt-2 rounded-md border border-bad/40 bg-bad/5 px-3 py-2 text-[12px] text-muted">{error}</p>}
       {d && (
         <>
           {d.what && <p className="mt-1 text-[12px] text-muted">{d.what}</p>}
-          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-[12px]">
+          <dl className="mt-3 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-[12px]">
             {rows.map(([k, v]) => (
               <div key={k} className="contents"><dt className="text-faint">{k}</dt><dd>{v}</dd></div>
             ))}
@@ -342,6 +340,6 @@ function Details({ id, onClose, onChanged }: { id: number; onClose: () => void; 
           </details>
         </>
       )}
-    </aside>
+    </DetailPanel>
   );
 }

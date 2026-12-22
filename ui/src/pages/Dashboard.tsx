@@ -34,7 +34,7 @@ export function Dashboard({ onNavigate }: { onNavigate?: Navigate } = {}) {
   const series = (key: keyof Omit<HistoryPoint, "t">) => live.points.map((p) => ({ t: p.t, v: p[key] }));
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-8 py-8">
+    <div className="mx-auto max-w-6xl space-y-8 px-4 md:px-8 py-5 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Dashboard</h1>
@@ -83,7 +83,7 @@ export function Dashboard({ onNavigate }: { onNavigate?: Navigate } = {}) {
 
       <QuarantineNotice onNavigate={onNavigate} />
 
-      <section aria-label="Uso atual" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Uso atual" className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatTile
           icon={Cpu}
           label="CPU"

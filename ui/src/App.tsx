@@ -40,7 +40,7 @@ export default function App() {
   return (
     <div className="flex h-full">
       <Sidebar active={active} onSelect={(s) => setActive(s)} />
-      <main className="min-w-0 flex-1 overflow-y-auto">
+      <main className="relative min-w-0 flex-1 scroll-pb-28 overflow-y-auto">
         {item.id === "dashboard" ? (
           <Dashboard onNavigate={setActive} />
         ) : item.id === "analysis" ? (

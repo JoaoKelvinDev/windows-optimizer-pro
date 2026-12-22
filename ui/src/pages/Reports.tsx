@@ -91,7 +91,7 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
   );
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-8 py-8">
+    <div className="mx-auto max-w-6xl space-y-6 px-4 md:px-8 py-5 md:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-semibold">Relatórios</h1>
@@ -118,7 +118,7 @@ export function Reports({ onNavigate }: { onNavigate?: Navigate }) {
 
       {scans && scans.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-[220px_1fr]">
-          <nav aria-label="Análises" className="space-y-1 text-[12px]">
+          <nav aria-label="Análises" className="space-y-1 text-[12px] max-lg:max-h-40 max-lg:overflow-y-auto max-lg:rounded-lg max-lg:border max-lg:border-line max-lg:p-1.5">
             {scans.map((s) => (
               <button key={s.id} type="button" onClick={() => open(s.id)} aria-current={detail?.id === s.id ? "true" : undefined}
                 className={`block w-full rounded-md px-2.5 py-1.5 text-left hover:bg-panel-2 ${detail?.id === s.id ? "bg-accent/10" : ""}`}>
